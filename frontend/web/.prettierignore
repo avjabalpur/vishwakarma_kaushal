@@ -1,0 +1,5 @@
+.next
+node_modules
+pnpm-lock.yaml
+services/api/schema.d.ts
+AGENTS.md

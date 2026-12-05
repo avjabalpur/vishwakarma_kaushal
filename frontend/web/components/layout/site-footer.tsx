@@ -1,0 +1,54 @@
+import { useTranslations } from "next-intl";
+import { Container } from "@/components/shared/container";
+import { Wordmark } from "@/components/shared/wordmark";
+import { Link } from "@/i18n/navigation";
+
+export function SiteFooter() {
+  const t = useTranslations("layout");
+  const tCommon = useTranslations("common");
+
+  return (
+    <footer className="mt-auto bg-navy-950 text-white">
+      <Container className="grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="flex flex-col gap-3 lg:col-span-2">
+          <Wordmark tone="light" />
+          <p className="text-sm text-white/70">{tCommon("tagline")}</p>
+          <p className="max-w-md text-sm text-white/60">{t("footer.about")}</p>
+        </div>
+        <FooterColumn title={t("footer.explore")}>
+          <FooterLink href="/">{t("nav.home")}</FooterLink>
+          <FooterLink href="/services">{t("nav.services")}</FooterLink>
+          <FooterLink href="/#how-it-works">{t("nav.howItWorks")}</FooterLink>
+        </FooterColumn>
+        <FooterColumn title={t("footer.professionals")}>
+          <FooterLink href="/#join-as-professional">{t("footer.registerAsProfessional")}</FooterLink>
+          <FooterLink href="/login">{t("signIn")}</FooterLink>
+        </FooterColumn>
+      </Container>
+      <div className="border-t border-white/10">
+        <Container className="py-5 text-sm text-white/60">
+          © {tCommon("brand")}. {t("footer.rights")}
+        </Container>
+      </div>
+    </footer>
+  );
+}
+
+function FooterColumn({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-sm font-semibold text-white">{title}</p>
+      <ul className="flex flex-col gap-2">{children}</ul>
+    </div>
+  );
+}
+
+function FooterLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <li>
+      <Link href={href} className="text-sm text-white/70 hover:text-white">
+        {children}
+      </Link>
+    </li>
+  );
+}

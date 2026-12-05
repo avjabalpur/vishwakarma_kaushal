@@ -1,0 +1,44 @@
+import type { Locale } from "./routing";
+
+import sharedEn from "@/messages/en.json";
+import sharedHi from "@/messages/hi.json";
+import homeEn from "@/features/home/i18n/en.json";
+import homeHi from "@/features/home/i18n/hi.json";
+import searchEn from "@/features/search/i18n/en.json";
+import searchHi from "@/features/search/i18n/hi.json";
+import servicesEn from "@/features/services/i18n/en.json";
+import servicesHi from "@/features/services/i18n/hi.json";
+import providersEn from "@/features/providers/i18n/en.json";
+import providersHi from "@/features/providers/i18n/hi.json";
+import authEn from "@/features/auth/i18n/en.json";
+import authHi from "@/features/auth/i18n/hi.json";
+
+/**
+ * Message registry: app-level shared text (common, layout, errors, validation) plus one namespace per feature.
+ * Adding a feature = one line per language here. Hindi text is a draft until reviewed (CLAUDE.md section 7).
+ */
+const en = {
+  ...sharedEn,
+  home: homeEn,
+  search: searchEn,
+  services: servicesEn,
+  providers: providersEn,
+  auth: authEn,
+};
+
+const hi: typeof en = {
+  ...sharedHi,
+  home: homeHi,
+  search: searchHi,
+  services: servicesHi,
+  providers: providersHi,
+  auth: authHi,
+};
+
+export type Messages = typeof en;
+
+const byLocale: Record<Locale, Messages> = { en, hi };
+
+export function getMessages(locale: Locale): Messages {
+  return byLocale[locale];
+}

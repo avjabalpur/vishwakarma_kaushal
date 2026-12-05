@@ -1,0 +1,14 @@
+{
+  "featured": {
+    "eyebrow": "Professionals",
+    "title": "Trusted professionals near you",
+    "description": "Every professional is a verified member of the Vishwakarma community, rated by customers like you."
+  },
+  "card": {
+    "verified": "Verified",
+    "reviews": "({count} reviews)",
+    "experience": "{years} years experience",
+    "startingFrom": "Starting from",
+    "priceOnInspection": "Price after inspection"
+  }
+}

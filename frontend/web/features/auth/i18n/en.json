@@ -1,0 +1,34 @@
+{
+  "login": {
+    "metaTitle": "Sign in",
+    "title": "Sign in with your mobile number",
+    "subtitle": "We will send a 6-digit code to verify it's you. New here? Your account is created automatically.",
+    "phoneLabel": "Mobile number",
+    "phoneHint": "10-digit Indian mobile number",
+    "sendCode": "Send code",
+    "codeLabel": "6-digit code",
+    "codeSentTo": "Enter the code sent to {phone}.",
+    "verify": "Verify and sign in",
+    "changeNumber": "Change number",
+    "resend": "Resend code",
+    "resendIn": "Resend code in {seconds}s",
+    "devHint": "Development: the code is always 010101 (no SMS is sent).",
+    "consent": "By continuing you agree to our Terms of use and Privacy policy."
+  },
+  "account": {
+    "metaTitle": "My account",
+    "title": "My account",
+    "welcome": "Welcome",
+    "phone": "Mobile number",
+    "roles": "Roles",
+    "permissions": "Permissions",
+    "nextSteps": "What's next",
+    "nextStepsText": "Booking services and professional registration are coming soon.",
+    "signOutEverywhere": "Sign out of all devices",
+    "role": {
+      "customer": "Customer",
+      "provider": "Professional",
+      "admin": "Administrator"
+    }
+  }
+}

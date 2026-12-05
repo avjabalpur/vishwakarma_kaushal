@@ -5,7 +5,7 @@
 Vishwakarma Kaushal is a community-focused service marketplace. Customers from any community may discover and hire professionals. Only approved Vishwakarma community members may register as service providers.
 
 **Brand:** Vishwakarma Kaushal (विश्वकर्मा कौशल)  
-**Tagline:** Connecting Skills. Empowering Community.  
+**Tagline:** Celebrating skills, craftsmanship and professional excellence. (Hindi: कौशल, कारीगरी और पेशेवर उत्कृष्टता का सम्मान।)  
 **Domain:** `vishwakarmakaushal.com`
 
 **Product-facing names:**

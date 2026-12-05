@@ -1,3 +1,7 @@
+# Dependencies may not run install scripts unless listed here as true (pnpm 12 default: blocked).
+# All of these ship prebuilt binaries, so their scripts are not needed.
 allowBuilds:
   sharp: false
   unrs-resolver: false
+  "@parcel/watcher": false
+  "@swc/core": false

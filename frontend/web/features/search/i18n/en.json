@@ -1,0 +1,8 @@
+{
+  "label": "Search for a service",
+  "serviceLabel": "Service",
+  "servicePlaceholder": "Welding, carpentry, electrician…",
+  "locationLabel": "Location",
+  "locationPlaceholder": "City or area",
+  "submit": "Search"
+}

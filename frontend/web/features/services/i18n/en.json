@@ -1,0 +1,33 @@
+{
+  "section": {
+    "eyebrow": "Services",
+    "title": "Skilled work for every home and business",
+    "description": "From a small repair to building a complete house, find the right professional near you.",
+    "viewAll": "View all services"
+  },
+  "page": {
+    "metaTitle": "All services",
+    "title": "All services",
+    "description": "Choose a trade to find Vishwakarma professionals near you.",
+    "searchedFor": "Showing all services. Provider search for “{query}” is coming soon.",
+    "comingSoon": "Professionals for this trade will appear here after launch."
+  },
+  "trades": {
+    "welding-fabrication": "Welding & Fabrication",
+    "carpentry": "Carpentry",
+    "electrical": "Electrical Work",
+    "plumbing": "Plumbing",
+    "tiles-flooring": "Tiles & Flooring",
+    "masonry": "Masonry (Mistri Work)",
+    "house-construction": "House Construction & Renovation",
+    "painting": "Painting & Polishing",
+    "waterproofing": "Waterproofing",
+    "pop-false-ceiling": "POP & False Ceiling",
+    "aluminium-glass": "Aluminium, Glass & UPVC",
+    "blacksmith": "Blacksmith (Lohar) Work",
+    "stone-sculpture": "Stone Work & Sculpture (Shilpi)",
+    "metal-utensils": "Metal & Utensil Work",
+    "jewellery": "Jewellery (Sunar) Work",
+    "appliance-repair": "Appliance Repair & Installation"
+  }
+}

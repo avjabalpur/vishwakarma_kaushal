@@ -1,0 +1,78 @@
+{
+  "meta": {
+    "title": "Find skilled Vishwakarma professionals near you",
+    "description": "Welding, carpentry, electrical, plumbing, construction and more: book verified Vishwakarma professionals near you."
+  },
+  "hero": {
+    "eyebrow": "Verified Vishwakarma professionals",
+    "title": "Skilled hands for every job, close to home",
+    "description": "Welders, carpenters, electricians, masons and more, from the Vishwakarma community. Compare, request a quote and book with confidence.",
+    "highlights": {
+      "verified": "Community-verified professionals",
+      "local": "Professionals near you",
+      "fair": "Clear prices and quotes"
+    }
+  },
+  "howItWorks": {
+    "eyebrow": "How it works",
+    "title": "Get the job done in three steps",
+    "description": "Simple for customers, fair for professionals.",
+    "steps": {
+      "search": {
+        "title": "Tell us what you need",
+        "text": "Choose a service and your area, or describe the work in your own words."
+      },
+      "compare": {
+        "title": "Compare professionals",
+        "text": "See experience, ratings and prices, or ask for a quote after inspection."
+      },
+      "book": {
+        "title": "Book and get it done",
+        "text": "Confirm a time that suits you. Rate the work when it's finished."
+      }
+    }
+  },
+  "whyUs": {
+    "eyebrow": "Why Vishwakarma Kaushal",
+    "title": "Built on trust, skill and community",
+    "description": "A marketplace created for Vishwakarma artisans and the customers who rely on them.",
+    "points": {
+      "verified": {
+        "title": "Verified professionals",
+        "text": "Every professional is reviewed and approved before they can take work."
+      },
+      "community": {
+        "title": "Rooted in community",
+        "text": "Generations of craftsmanship from the Vishwakarma community, now easy to find."
+      },
+      "fairPrice": {
+        "title": "Fair, clear pricing",
+        "text": "Fixed prices for simple jobs and written quotes for bigger work."
+      },
+      "language": {
+        "title": "In your language",
+        "text": "Use the app in Hindi or English, on any phone."
+      }
+    }
+  },
+  "providerCta": {
+    "eyebrow": "For Vishwakarma professionals",
+    "title": "Grow your work with more customers",
+    "description": "Register as a professional, get verified, and receive job requests from customers near you.",
+    "register": "Register as a professional",
+    "benefits": {
+      "customers": {
+        "title": "More customers",
+        "text": "Get requests from people looking for your skills nearby."
+      },
+      "profile": {
+        "title": "A verified profile",
+        "text": "Show your experience, work photos and ratings in one place."
+      },
+      "free": {
+        "title": "Simple to start",
+        "text": "Sign in with your mobile number and register in a few steps."
+      }
+    }
+  }
+}

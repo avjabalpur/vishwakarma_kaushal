@@ -1,0 +1,59 @@
+{
+  "common": {
+    "brand": "Vishwakarma Kaushal",
+    "tagline": "Celebrating skills, craftsmanship and professional excellence.",
+    "skipToContent": "Skip to content",
+    "loading": "Loading…",
+    "tryAgain": "Try again",
+    "demoProfile": "Demo profile",
+    "demoNotice": "Sample profiles for preview only. Real, verified professionals will appear here after launch."
+  },
+  "layout": {
+    "nav": {
+      "home": "Home",
+      "services": "Services",
+      "howItWorks": "How it works",
+      "forProfessionals": "For professionals"
+    },
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "mainNavigation": "Main navigation",
+    "language": "Language",
+    "switchToHindi": "हिन्दी",
+    "switchToEnglish": "English",
+    "signIn": "Sign in",
+    "account": "My account",
+    "signOut": "Sign out",
+    "footer": {
+      "about": "A marketplace where customers find skilled Vishwakarma professionals for welding, carpentry, electrical, construction and more.",
+      "explore": "Explore",
+      "professionals": "Professionals",
+      "registerAsProfessional": "Register as a professional",
+      "legal": "Legal",
+      "privacy": "Privacy policy",
+      "terms": "Terms of use",
+      "rights": "All rights reserved."
+    }
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "network": "Could not reach the server. Check your connection and try again.",
+    "phone": {
+      "required": "Enter your mobile number.",
+      "invalid": "Enter a valid 10-digit Indian mobile number."
+    },
+    "auth": {
+      "otp_invalid": "The code is incorrect.",
+      "otp_expired": "The code has expired. Request a new one.",
+      "otp_too_many_attempts": "Too many wrong attempts. Request a new code.",
+      "otp_resend_too_soon": "Please wait before requesting another code.",
+      "otp_hourly_limit": "Too many codes requested. Try again later.",
+      "account_blocked": "This account is blocked. Contact support.",
+      "refresh_invalid": "Your session has ended. Please sign in again."
+    }
+  },
+  "validation": {
+    "phone": "Enter a valid 10-digit mobile number.",
+    "otp": "Enter the 6-digit code."
+  }
+}
