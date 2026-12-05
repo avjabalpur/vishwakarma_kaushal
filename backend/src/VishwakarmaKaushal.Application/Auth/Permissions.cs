@@ -1,0 +1,39 @@
+namespace VishwakarmaKaushal.Application.Auth;
+
+/// <summary>
+/// Permission codes the API checks. Each must also exist as a row in the permissions table (added by a migration).
+/// Roles are data; the API never checks role names.
+/// </summary>
+public static class Permissions
+{
+    // customer
+    public const string RequestCreate = "marketplace.request.create";
+    public const string BookingCreate = "marketplace.booking.create";
+    public const string ReviewCreate = "marketplace.review.create";
+    public const string ComplaintCreate = "marketplace.complaint.create";
+
+    // provider
+    public const string ProviderProfileManage = "provider.profile.manage";
+    public const string VerificationApply = "verification.apply";
+    public const string QuotationCreate = "marketplace.quotation.create";
+    public const string BookingFulfil = "marketplace.booking.fulfil";
+
+    // administration
+    public const string VerificationReview = "verification.review";
+    public const string VerificationDocumentsView = "verification.documents.view";
+    public const string ProviderSuspend = "provider.suspend";
+    public const string CatalogManage = "catalog.manage";
+    public const string ReviewModerate = "marketplace.review.moderate";
+    public const string ComplaintManage = "marketplace.complaint.manage";
+    public const string UsersView = "users.view";
+    public const string UsersRolesManage = "users.roles.manage";
+    public const string AuditView = "audit.view";
+
+    public static IReadOnlyList<string> All { get; } =
+    [
+        RequestCreate, BookingCreate, ReviewCreate, ComplaintCreate,
+        ProviderProfileManage, VerificationApply, QuotationCreate, BookingFulfil,
+        VerificationReview, VerificationDocumentsView, ProviderSuspend, CatalogManage,
+        ReviewModerate, ComplaintManage, UsersView, UsersRolesManage, AuditView,
+    ];
+}

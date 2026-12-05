@@ -1,0 +1,54 @@
+using FluentMigrator;
+
+namespace VishwakarmaKaushal.Infrastructure.Persistence.Migrations;
+
+/// <summary>
+/// Runs one reviewed SQL file from backend/database/migrations (embedded at build time).
+/// The SQL file is the source of truth; these classes only give FluentMigrator a version and an order.
+/// Forward-only: fixes are new migrations, never Down().
+/// </summary>
+public abstract class SqlScriptMigration(string scriptName) : ForwardOnlyMigration
+{
+    public override void Up() => Execute.EmbeddedScript(scriptName);
+}
+
+// Version = yyyyMMddNN. Add new migrations at the bottom with a higher number. Never change an applied one.
+
+[Migration(2026120501, "Extensions and shared functions")]
+public sealed class M0001ExtensionsAndFunctions() : SqlScriptMigration("0001_extensions_and_functions.sql");
+
+[Migration(2026120502, "Identity: users, roles, permissions, OTP, refresh tokens, consents")]
+public sealed class M0002Identity() : SqlScriptMigration("0002_identity.sql");
+
+[Migration(2026120503, "Catalog: categories, regions, translations")]
+public sealed class M0003Catalog() : SqlScriptMigration("0003_catalog.sql");
+
+[Migration(2026120504, "Identity: addresses")]
+public sealed class M0004IdentityAddresses() : SqlScriptMigration("0004_identity_addresses.sql");
+
+[Migration(2026120505, "Storage: files")]
+public sealed class M0005Storage() : SqlScriptMigration("0005_storage.sql");
+
+[Migration(2026120506, "Provider: profiles, services, languages, work photos")]
+public sealed class M0006Provider() : SqlScriptMigration("0006_provider.sql");
+
+[Migration(2026120507, "Verification: evidence types, applications, documents")]
+public sealed class M0007Verification() : SqlScriptMigration("0007_verification.sql");
+
+[Migration(2026120508, "Marketplace: requests, quotations, bookings, reviews, complaints")]
+public sealed class M0008Marketplace() : SqlScriptMigration("0008_marketplace.sql");
+
+[Migration(2026120509, "Notification: in-app notifications")]
+public sealed class M0009Notification() : SqlScriptMigration("0009_notification.sql");
+
+[Migration(2026120510, "Audit: audit log")]
+public sealed class M0010Audit() : SqlScriptMigration("0010_audit.sql");
+
+[Migration(2026120511, "Reference data: categories, evidence types")]
+public sealed class M0011ReferenceData() : SqlScriptMigration("0011_reference_data.sql");
+
+[Migration(2026120512, "Append-only permissions for the app role")]
+public sealed class M0012AppendOnlyPermissions() : SqlScriptMigration("0012_append_only_permissions.sql");
+
+[Migration(2026120513, "Regions: states, union territories and major cities (inactive)")]
+public sealed class M0013Regions() : SqlScriptMigration("0013_regions.sql");

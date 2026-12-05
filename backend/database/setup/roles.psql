@@ -1,0 +1,30 @@
+-- One-time (re-runnable) database setup, run by a database administrator (superuser / rds_superuser)
+-- while connected to the target database.
+-- Not a migration: migrations run (at API startup) as vk_migrator, which cannot create roles or the PostGIS extension.
+-- Variables: migrator_pw, app_pw, dbname (passed with psql -v).
+-- See docs/architecture/database-design.md section 16.
+
+\set ON_ERROR_STOP on
+
+-- Roles are cluster-wide: create once, keep passwords in sync on re-runs.
+SELECT format('CREATE ROLE vk_migrator LOGIN PASSWORD %L', :'migrator_pw')
+WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'vk_migrator') \gexec
+SELECT format('CREATE ROLE vk_app LOGIN PASSWORD %L', :'app_pw')
+WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'vk_app') \gexec
+SELECT format('ALTER ROLE vk_migrator PASSWORD %L', :'migrator_pw') \gexec
+SELECT format('ALTER ROLE vk_app PASSWORD %L', :'app_pw') \gexec
+
+GRANT CONNECT, CREATE ON DATABASE :"dbname" TO vk_migrator;   -- CREATE: schemas
+GRANT CONNECT ON DATABASE :"dbname" TO vk_app;
+GRANT CREATE ON SCHEMA public TO vk_migrator;                  -- shared functions, FluentMigrator schema_migrations table
+
+-- Extensions that need administrator rights (migration 0001 then finds them already installed)
+CREATE EXTENSION IF NOT EXISTS postgis;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+CREATE EXTENSION IF NOT EXISTS pg_stat_statements;
+
+-- Everything vk_migrator creates is usable by the API role
+ALTER DEFAULT PRIVILEGES FOR ROLE vk_migrator GRANT USAGE ON SCHEMAS TO vk_app;
+ALTER DEFAULT PRIVILEGES FOR ROLE vk_migrator GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO vk_app;
+ALTER DEFAULT PRIVILEGES FOR ROLE vk_migrator GRANT USAGE, SELECT ON SEQUENCES TO vk_app;
+ALTER DEFAULT PRIVILEGES FOR ROLE vk_migrator GRANT EXECUTE ON FUNCTIONS TO vk_app;

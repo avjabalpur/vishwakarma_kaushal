@@ -1,0 +1,28 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\VishwakarmaKaushal.Application\VishwakarmaKaushal.Application.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Dapper" />
+    <PackageReference Include="FluentMigrator" />
+    <PackageReference Include="FluentMigrator.Runner.Postgres" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" />
+    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
+  </ItemGroup>
+
+  <!-- The reviewed SQL files are the source of truth; they are embedded and run by FluentMigrator classes. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\database\migrations\*.sql" LogicalName="VishwakarmaKaushal.Migrations.%(Filename)%(Extension)" />
+    <!-- Development seed data: only run when Database:SeedDevelopmentData is true (never in Production). -->
+    <EmbeddedResource Include="..\..\database\seeds\*.sql" LogicalName="VishwakarmaKaushal.Seeds.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="VishwakarmaKaushal.IntegrationTests" />
+  </ItemGroup>
+
+</Project>

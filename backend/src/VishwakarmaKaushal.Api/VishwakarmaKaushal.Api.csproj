@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <UserSecretsId>vishwakarma-kaushal-api</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VishwakarmaKaushal.Application\VishwakarmaKaushal.Application.csproj" />
+    <ProjectReference Include="..\VishwakarmaKaushal.Infrastructure\VishwakarmaKaushal.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="VishwakarmaKaushal.IntegrationTests" />
+  </ItemGroup>
+
+</Project>

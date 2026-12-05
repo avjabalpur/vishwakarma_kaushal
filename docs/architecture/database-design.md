@@ -1,0 +1,1016 @@
+# Database Design
+
+**Status:** Draft for discussion  
+**Last updated:** 2026-12-05  
+**Applies to:** `backend/database/` (PostgreSQL 19 + PostGIS 3.7; compatible with 18)
+
+This document defines the Vishwakarma Kaushal database: the decisions behind it, naming and type conventions, every table with its constraints, the index plan, data-protection rules, and the order of the first migrations. The API that uses it is described in [`backend-api-architecture.md`](./backend-api-architecture.md).
+
+---
+
+## Contents
+
+1. [Decisions](#1-decisions)
+2. [Conventions](#2-conventions)
+3. [Module overview](#3-module-overview)
+4. [`identity`: people and login](#4-identity-people-and-login)
+5. [`catalog`: categories and regions](#5-catalog-categories-and-regions)
+6. [`storage`: uploaded files](#6-storage-uploaded-files)
+7. [`provider`: professional profiles](#7-provider-professional-profiles)
+8. [`verification`: approving providers](#8-verification-approving-providers)
+9. [`marketplace`: requests, quotations, bookings, reviews, complaints](#9-marketplace-requests-quotations-bookings-reviews-complaints)
+10. [`notification`: in-app notifications](#10-notification-in-app-notifications)
+11. [`audit`: admin and sensitive actions](#11-audit-admin-and-sensitive-actions)
+12. [Status lifecycles](#12-status-lifecycles)
+13. [Key queries and indexes](#13-key-queries-and-indexes)
+14. [Data protection and retention](#14-data-protection-and-retention)
+15. [Performance and scaling](#15-performance-and-scaling)
+16. [Database roles and security](#16-database-roles-and-security)
+17. [Migrations](#17-migrations)
+18. [Deferred: not built now](#18-deferred-not-built-now)
+19. [Open decisions](#19-open-decisions)
+
+---
+
+## 1. Decisions
+
+| # | Decision | Choice | Why |
+|---|---|---|---|
+| D1 | Accounts | **One account per person** with roles (`customer`, `provider`, `admin`). A provider is a user who also has a provider profile | One login and one phone number; providers can also book services |
+| D1a | Roles and permissions | **Roles are data** (`roles`), **permissions are code-defined**; the API authorizes by permission | A new role is an insert, not a migration or deploy |
+| D1b | Authentication | **JWT for web and mobile**: short-lived access token + rotating refresh token; web keeps both in `httpOnly` cookies; `security_stamp` gives instant revocation | Decision 2026-12-05: one token model for both clients |
+| D2 | Provider service area | **Base location point + travel radius (km)** | Simple for providers to set, fast to search with PostGIS. Pincode/area selection can be added later |
+| D3 | Translated reference data | **Translation tables** (`category_translations`, …) keyed by locale | Adding a third language needs no schema change |
+| D4 | Schema | **All tables in the default `public` schema** (decision 2026-12-05, replacing an earlier one-schema-per-module design). Modules are a grouping in code and docs, not in the database; table names are self-explanatory (e.g. `verification_applications`) | Simpler SQL, tools and permissions; the module split adds little at this size |
+| D5 | Scope | **Full marketplace in the first build**: discovery, provider verification, service requests, quotations, bookings, reviews, complaints | Product decision (2026-12-05): there is no later phase for these |
+| D6 | OTP | **Fixed code `010101`** through a configurable OTP provider. No SMS or WhatsApp yet | Development speed. The API refuses to start in `Production` while the fixed code is enabled |
+| D7 | Verification history | **Separate `applications` per submission**, with an event history | Rejected/re-submitted applications keep their full history for reviewers |
+| D8 | Payments | **Not stored.** Customers pay providers directly; the booking records the agreed amount | Payment gateway, commission and refunds are not decided |
+| D9 | Verification evidence | **Full Aadhaar card required** (identity only, not community proof); every other evidence type optional | Product decision (2026-12-05). Stored as data in `evidence_types`, so it can change without code. **Legal review required before launch** (section 14.1) |
+| D10 | Phone number visibility | Customer and provider see each other's phone number and exact address **only after a booking is confirmed** | Privacy; keeps the agreement inside the app |
+| D11 | Reviews | **Published immediately**; admins can hide abusive ones | Product decision (2026-12-05) |
+| D12 | Retention | Verification documents deleted **90 days after the final decision**; audit log kept **3 years** | Data minimisation (DPDP Act) |
+| D13 | Categories | 16 trades and 86 services, listed in [`docs/product/service-categories.md`](../product/service-categories.md) | Product decision (2026-12-05) |
+
+---
+
+## 2. Conventions
+
+| Topic | Convention |
+|---|---|
+| Names | `snake_case`; plural table names; all in `public`, so names must be unambiguous without a prefix (`verification_applications`, not `applications`) |
+| Primary keys | `id uuid PRIMARY KEY DEFAULT uuidv7()`. The API normally generates UUID v7 (`Guid.CreateVersion7()`); the default is a safety net. Time-ordered, index-friendly, not guessable |
+| Foreign keys | `<entity>_id`, always with a real `FOREIGN KEY` and an index |
+| Timestamps | `timestamptz`, stored in UTC. Most tables have `created_at` and `updated_at` (`DEFAULT now()`; `updated_at` maintained by a trigger) |
+| Dates the user picks | `date` (e.g. preferred booking date), interpreted in `Asia/Kolkata` |
+| Money | `bigint` **paise** with `_paise` suffix (`₹250` = `25000`). Never `numeric` floats for money in the API, never `float` in the database |
+| Enumerations | `text` + `CHECK (... IN (...))`. Readable in queries; adding a value is a small migration. Values in `snake_case` |
+| Booleans | `is_` / `has_` prefix, `NOT NULL` with a default |
+| Soft delete | `deleted_at timestamptz` on user-facing records that may need recovery; queries and unique indexes filter `deleted_at IS NULL` |
+| Optimistic concurrency | `version integer NOT NULL DEFAULT 1` on records several people edit (provider, application, request, booking). `UPDATE … WHERE id = @Id AND version = @Version` |
+| Phone numbers | `text` in E.164 (`+919876543210`), checked with a regex; the API validates Indian mobile numbers |
+| Locale codes | `text` checked as `^[a-z]{2}(-[A-Z]{2})?$` (`en`, `hi`), not a fixed list, so new languages need no migration |
+| Location | `geography(Point, 4326)` (longitude/latitude, distances in metres) |
+| Flexible data | `jsonb` only where rules are not decided (e.g. extra community evidence fields), always with `DEFAULT '{}'` |
+| Snapshots | Bookings and requests **copy** the address they were made for, so later edits to a saved address don't change history |
+
+Shared trigger used by every table with `updated_at`:
+
+```sql
+CREATE FUNCTION public.set_updated_at() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  NEW.updated_at := now();
+  RETURN NEW;
+END $$;
+
+-- per table, e.g.:
+CREATE TRIGGER trg_users_updated_at BEFORE UPDATE ON users
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+```
+
+The DDL below omits these per-table trigger statements for brevity; each migration includes them.
+
+---
+
+## 3. Module overview
+
+```mermaid
+erDiagram
+    USERS ||--o{ USER_ROLES : has
+    USERS ||--o{ ADDRESSES : saves
+    USERS ||--o{ CONSENTS : gives
+    USERS ||--o| PROVIDERS : "may have"
+
+    CATEGORIES ||--o{ CATEGORIES : "parent of"
+    CATEGORIES ||--o{ CATEGORY_TRANSLATIONS : "named in"
+    REGIONS ||--o{ REGIONS : "parent of"
+
+    PROVIDERS ||--o{ PROVIDER_SERVICES : offers
+    CATEGORIES ||--o{ PROVIDER_SERVICES : "offered as"
+    PROVIDERS ||--o{ WORK_PHOTOS : shows
+    PROVIDERS ||--o{ APPLICATIONS : submits
+
+    APPLICATIONS ||--o| COMMUNITY_DETAILS : includes
+    APPLICATIONS ||--o{ VERIFICATION_DOCUMENTS : includes
+    APPLICATIONS ||--o{ APPLICATION_EVENTS : "history"
+    EVIDENCE_TYPES ||--o{ VERIFICATION_DOCUMENTS : "type of"
+
+    USERS ||--o{ SERVICE_REQUESTS : "creates (customer)"
+    CATEGORIES ||--o{ SERVICE_REQUESTS : "for"
+    SERVICE_REQUESTS ||--o{ QUOTATIONS : receives
+    PROVIDERS ||--o{ QUOTATIONS : sends
+    QUOTATIONS ||--o| BOOKINGS : "accepted into"
+    PROVIDERS ||--o{ BOOKINGS : fulfils
+    BOOKINGS ||--o{ BOOKING_EVENTS : "history"
+    BOOKINGS ||--o| REVIEWS : "rated by"
+    BOOKINGS ||--o{ COMPLAINTS : "disputed by"
+
+    FILES ||--o{ VERIFICATION_DOCUMENTS : stores
+    FILES ||--o{ WORK_PHOTOS : stores
+    USERS ||--o{ NOTIFICATIONS : receives
+```
+
+All tables are in the `public` schema. They are grouped by module here (and in the migration files) for readability only:
+
+| Module | Owns | Tables |
+|---|---|---|
+| `identity` | People, roles and permissions, login, consent, saved addresses | `users`, `roles`, `permissions`, `role_permissions`, `user_roles`, `otp_challenges`, `refresh_tokens`, `consents`, `addresses` |
+| `catalog` | What can be offered and where | `categories`, `category_translations`, `regions`, `region_translations` |
+| `storage` | Metadata for every uploaded file (files themselves in S3) | `files` |
+| `provider` | A professional's public business profile | `providers`, `provider_services`, `provider_languages`, `work_photos` |
+| `verification` | Proving community membership and identity | `evidence_types`, `evidence_type_translations`, `verification_applications`, `verification_application_events`, `community_details`, `verification_documents` |
+| `marketplace` | Customers hiring providers | `service_requests`, `request_photos`, `quotations`, `bookings`, `booking_events`, `reviews`, `complaints` |
+| `notification` | In-app notifications | `notifications` |
+| `audit` | Who did what (admins, document views) | `audit_log` |
+
+
+---
+
+## 4. `identity`: people and login
+
+The full DDL is in `backend/database/migrations/0002_identity.sql`; the key parts:
+
+```sql
+CREATE TABLE users (
+  id                uuid PRIMARY KEY DEFAULT uuidv7(),
+  phone_e164        text NOT NULL CHECK (phone_e164 ~ '^\+[1-9][0-9]{7,14}$'),
+  display_name      text CHECK (char_length(display_name) BETWEEN 1 AND 100),
+  preferred_locale  text NOT NULL DEFAULT 'en' CHECK (preferred_locale ~ '^[a-z]{2}(-[A-Z]{2})?$'),
+  status            text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'blocked', 'deleted')),
+  security_stamp    uuid NOT NULL DEFAULT gen_random_uuid(),   -- see 4.2
+  last_login_at     timestamptz,
+  created_at        timestamptz NOT NULL DEFAULT now(),
+  updated_at        timestamptz NOT NULL DEFAULT now()
+);
+-- one live account per phone number; deleted accounts are anonymised (section 14)
+CREATE UNIQUE INDEX ux_users_phone ON users (phone_e164) WHERE status <> 'deleted';
+```
+
+### 4.1 Roles and permissions
+
+**Roles are data; permissions are defined by code.** The API never checks a role name. It checks permissions, such as `verification.review`.
+
+```sql
+CREATE TABLE roles (
+  code         text PRIMARY KEY,          -- 'customer', 'provider', 'admin', later e.g. 'verifier'
+  name         text NOT NULL,
+  description  text,
+  is_system    boolean NOT NULL DEFAULT false
+);
+
+CREATE TABLE permissions (
+  code         text PRIMARY KEY,          -- 'verification.review', 'catalog.manage' …
+  description  text NOT NULL
+);
+
+CREATE TABLE role_permissions (
+  role_code        text REFERENCES roles (code) ON DELETE CASCADE,
+  permission_code  text REFERENCES permissions (code),
+  PRIMARY KEY (role_code, permission_code)
+);
+
+CREATE TABLE user_roles (
+  user_id     uuid REFERENCES users (id),
+  role_code   text REFERENCES roles (code),
+  granted_at  timestamptz NOT NULL DEFAULT now(),
+  granted_by  uuid REFERENCES users (id),
+  PRIMARY KEY (user_id, role_code)
+);
+```
+
+Initial permissions (seeded in `0002`):
+
+| Permission | customer | provider | admin |
+|---|:-:|:-:|:-:|
+| `marketplace.request.create`, `marketplace.booking.create`, `marketplace.review.create`, `marketplace.complaint.create` | ✅ | | |
+| `provider.profile.manage`, `verification.apply`, `marketplace.quotation.create`, `marketplace.booking.fulfil` | | ✅ | |
+| `verification.review`, `verification.documents.view`, `provider.suspend`, `catalog.manage`, `marketplace.review.moderate`, `marketplace.complaint.manage`, `users.view`, `users.roles.manage`, `audit.view` | | | ✅ |
+
+| Change | What it takes |
+|---|---|
+| **Add a role** (e.g. `verifier` for samaj coordinators) | Insert into `roles` + `role_permissions`. No migration, no code change, no deploy |
+| **Change what a role can do** | Insert/delete `role_permissions` rows |
+| **Add a new kind of action** | New permission code in the API **and** a migration that inserts it, because code must check it |
+
+Rules:
+- Every user gets `customer` at sign-up. `provider` is added when they start onboarding; it does **not** mean approved. Approval is `providers.status`, which the Application layer checks for quoting and taking bookings. `admin` is granted only by a user with `users.roles.manage`.
+- `customer`, `provider` and `admin` are `is_system` roles and cannot be deleted.
+- Granting or removing a role changes the user's `security_stamp` (4.2), so the change applies on their next request.
+
+### 4.2 OTP and tokens
+
+```sql
+CREATE TABLE otp_challenges (
+  id            uuid PRIMARY KEY DEFAULT uuidv7(),
+  phone_e164    text NOT NULL,
+  code_hash     text NOT NULL,                                -- never the plain code, even for the fixed code
+  purpose       text NOT NULL DEFAULT 'login' CHECK (purpose IN ('login')),
+  attempts      smallint NOT NULL DEFAULT 0 CHECK (attempts BETWEEN 0 AND 5),
+  expires_at    timestamptz NOT NULL,
+  consumed_at   timestamptz,
+  request_ip    inet,
+  created_at    timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX ix_otp_phone_created ON otp_challenges (phone_e164, created_at DESC);
+```
+
+- The fixed code `010101` goes through **the same path** as a random code: generated by `FixedOtpCodeGenerator`, hashed, stored, verified with attempt limits. Only the generator changes when real SMS arrives.
+
+```sql
+CREATE TABLE refresh_tokens (                         -- web and mobile
+  id            uuid PRIMARY KEY DEFAULT uuidv7(),
+  user_id       uuid NOT NULL REFERENCES users (id),
+  family_id     uuid NOT NULL,                                -- one login on one device; all rotations share it
+  client_type   text NOT NULL CHECK (client_type IN ('web', 'mobile')),
+  token_hash    bytea NOT NULL UNIQUE,                        -- SHA-256; the token itself is never stored
+  user_agent    text,
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  expires_at    timestamptz NOT NULL,
+  rotated_at    timestamptz,
+  revoked_at    timestamptz,
+  replaced_by   uuid REFERENCES refresh_tokens (id)
+);
+CREATE INDEX ix_refresh_family ON refresh_tokens (family_id);
+```
+
+- **Access tokens are JWTs and are not stored.** They carry the user id, the refresh-token family id and the user's `security_stamp`.
+- **Refresh tokens** are random, stored only as a hash, and **rotated** on every use. Presenting an already-rotated token (outside a short grace period for parallel requests) revokes the whole family, which detects theft.
+- **`security_stamp`** gives instant revocation: blocking a user, changing their roles, or "log out of all devices" sets a new stamp, and every access token carrying the old one is rejected on its next request. The stamp check uses a short-lived cache, so it doesn't hit the database on every request.
+- Logout revokes the current family; "log out everywhere" revokes all of the user's families and changes the stamp.
+
+CREATE TABLE consents (
+  id              uuid PRIMARY KEY DEFAULT uuidv7(),
+  user_id         uuid NOT NULL REFERENCES users (id),
+  consent_type    text NOT NULL CHECK (consent_type IN ('terms', 'privacy', 'document_verification')),
+  policy_version  text NOT NULL,                              -- e.g. '2026-12-01'
+  granted_at      timestamptz NOT NULL DEFAULT now(),
+  withdrawn_at    timestamptz
+);
+CREATE INDEX ix_consents_user ON consents (user_id, consent_type);
+
+CREATE TABLE addresses (
+  id            uuid PRIMARY KEY DEFAULT uuidv7(),
+  user_id       uuid NOT NULL REFERENCES users (id),
+  label         text,                                         -- 'Home', 'Shop'
+  line1         text NOT NULL,
+  line2         text,
+  landmark      text,                                         -- very common in Indian addresses
+  locality      text,
+  city          text NOT NULL,
+  district      text,
+  state         text NOT NULL,
+  pincode       text NOT NULL CHECK (pincode ~ '^[1-9][0-9]{5}$'),
+  region_id     uuid REFERENCES regions (id),
+  location      geography(Point, 4326),
+  is_default    boolean NOT NULL DEFAULT false,
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  updated_at    timestamptz NOT NULL DEFAULT now(),
+  deleted_at    timestamptz
+);
+CREATE INDEX ix_addresses_user ON addresses (user_id) WHERE deleted_at IS NULL;
+CREATE UNIQUE INDEX ux_addresses_one_default ON addresses (user_id)
+  WHERE is_default AND deleted_at IS NULL;
+```
+
+---
+
+## 5. `catalog`: categories and regions
+
+```sql
+CREATE TABLE categories (
+  id          uuid PRIMARY KEY DEFAULT uuidv7(),
+  parent_id   uuid REFERENCES categories (id),        -- null = top level (e.g. Carpentry)
+  slug        text NOT NULL UNIQUE CHECK (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+  icon        text,                                           -- icon name used by the apps
+  sort_order  integer NOT NULL DEFAULT 0,
+  is_active   boolean NOT NULL DEFAULT true,
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  updated_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX ix_categories_parent ON categories (parent_id, sort_order);
+
+CREATE TABLE category_translations (
+  category_id  uuid NOT NULL REFERENCES categories (id) ON DELETE CASCADE,
+  locale       text NOT NULL CHECK (locale ~ '^[a-z]{2}(-[A-Z]{2})?$'),
+  name         text NOT NULL,
+  description  text,
+  is_reviewed  boolean NOT NULL DEFAULT false,                -- unreviewed Hindi is tracked, not shipped as final
+  PRIMARY KEY (category_id, locale)
+);
+CREATE INDEX ix_category_translations_name_trgm ON category_translations USING gin (name gin_trgm_ops);
+```
+
+- Two levels: top-level trades (Carpentry, Welding, Electrical …) and specific services (Furniture repair, Gate fabrication …). The API enforces the depth limit.
+- Providers offer **leaf** categories; search by a top-level category includes its children.
+
+```sql
+CREATE TABLE regions (
+  id          uuid PRIMARY KEY DEFAULT uuidv7(),
+  parent_id   uuid REFERENCES regions (id),
+  kind        text NOT NULL CHECK (kind IN ('state', 'district', 'city', 'locality')),
+  slug        text NOT NULL,
+  center      geography(Point, 4326),
+  boundary    geography(MultiPolygon, 4326),                  -- optional, for "is this address in X?"
+  is_active   boolean NOT NULL DEFAULT false,                 -- launch areas are switched on as data
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  updated_at  timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (parent_id, slug)
+);
+CREATE INDEX ix_regions_boundary ON regions USING gist (boundary);
+
+CREATE TABLE region_translations (
+  region_id  uuid NOT NULL REFERENCES regions (id) ON DELETE CASCADE,
+  locale     text NOT NULL CHECK (locale ~ '^[a-z]{2}(-[A-Z]{2})?$'),
+  name       text NOT NULL,
+  PRIMARY KEY (region_id, locale)
+);
+```
+
+- Launch geography is **data** (`is_active`), never code, as `CLAUDE.md` requires.
+- Regions also power SEO pages like "Carpenters in Jaipur" (`/services/carpentry/jaipur`) later.
+
+---
+
+## 6. `storage`: uploaded files
+
+```sql
+CREATE TABLE files (
+  id               uuid PRIMARY KEY DEFAULT uuidv7(),
+  owner_user_id    uuid NOT NULL REFERENCES users (id),
+  purpose          text NOT NULL CHECK (purpose IN (
+                     'identity_document', 'community_evidence', 'work_photo',
+                     'request_photo', 'profile_photo', 'complaint_evidence')),
+  storage_key      text NOT NULL UNIQUE,                      -- random S3 key; never contains names or phones
+  content_type     text NOT NULL CHECK (content_type IN ('image/jpeg', 'image/png', 'image/webp', 'application/pdf')),
+  size_bytes       bigint CHECK (size_bytes > 0),
+  checksum_sha256  bytea,
+  status           text NOT NULL DEFAULT 'pending_upload'
+                     CHECK (status IN ('pending_upload', 'uploaded', 'rejected', 'deleted')),
+  scan_status      text NOT NULL DEFAULT 'not_scanned' CHECK (scan_status IN ('not_scanned', 'clean', 'infected')),
+  created_at       timestamptz NOT NULL DEFAULT now(),
+  uploaded_at      timestamptz,
+  deleted_at       timestamptz
+);
+CREATE INDEX ix_files_owner ON files (owner_user_id, purpose);
+CREATE INDEX ix_files_pending ON files (created_at) WHERE status = 'pending_upload';
+```
+
+- **No URLs are stored.** The API creates short-lived presigned URLs on demand.
+- `purpose` decides who may view a file: `identity_document` and `community_evidence` only the owner and admins; `work_photo` and `profile_photo` are public once the provider is approved.
+- Abandoned `pending_upload` rows are cleaned up by a background job.
+
+---
+
+## 7. `provider`: professional profiles
+
+```sql
+CREATE TABLE providers (
+  id                     uuid PRIMARY KEY DEFAULT uuidv7(),
+  user_id                uuid NOT NULL UNIQUE REFERENCES users (id),
+  display_name           text NOT NULL CHECK (char_length(display_name) BETWEEN 2 AND 100),
+  business_name          text,
+  bio                    text CHECK (char_length(bio) <= 1000),
+  experience_years       smallint CHECK (experience_years BETWEEN 0 AND 80),
+  profile_photo_file_id  uuid REFERENCES files (id),
+  base_location          geography(Point, 4326),
+  base_region_id         uuid REFERENCES regions (id),
+  service_radius_km      smallint NOT NULL DEFAULT 10 CHECK (service_radius_km BETWEEN 1 AND 100),
+  status                 text NOT NULL DEFAULT 'onboarding'
+                           CHECK (status IN ('onboarding', 'approved', 'suspended', 'deactivated')),
+  is_available           boolean NOT NULL DEFAULT true,       -- provider's own "taking work" switch
+  approved_at            timestamptz,
+  suspended_at           timestamptz,
+  suspension_reason      text,
+  -- read-optimised aggregates, updated in the same transaction as the change that affects them
+  rating_avg             numeric(3, 2) NOT NULL DEFAULT 0 CHECK (rating_avg BETWEEN 0 AND 5),
+  rating_count           integer NOT NULL DEFAULT 0 CHECK (rating_count >= 0),
+  completed_jobs_count   integer NOT NULL DEFAULT 0 CHECK (completed_jobs_count >= 0),
+  version                integer NOT NULL DEFAULT 1,
+  created_at             timestamptz NOT NULL DEFAULT now(),
+  updated_at             timestamptz NOT NULL DEFAULT now(),
+  deleted_at             timestamptz,
+  CHECK (status <> 'approved' OR (approved_at IS NOT NULL AND base_location IS NOT NULL))
+);
+```
+
+- `status` is the **listing** state. The review process (submitted, changes requested, rejected …) lives in `verification_applications` (section 8). Approving an application sets `status = 'approved'` in the same transaction.
+- A provider appears in search only when `status = 'approved' AND is_available AND deleted_at IS NULL`.
+
+```sql
+CREATE TABLE provider_services (
+  id               uuid PRIMARY KEY DEFAULT uuidv7(),
+  provider_id      uuid NOT NULL REFERENCES providers (id),
+  category_id      uuid NOT NULL REFERENCES categories (id),
+  pricing_type     text NOT NULL CHECK (pricing_type IN (
+                     'per_visit', 'per_hour', 'per_day', 'fixed', 'per_unit', 'starting_from', 'on_inspection')),
+  price_min_paise  bigint CHECK (price_min_paise >= 0),
+  price_max_paise  bigint CHECK (price_max_paise >= 0),
+  unit             text,                                      -- for per_unit, e.g. 'sq_ft', 'running_ft', 'point'
+  notes            text CHECK (char_length(notes) <= 500),
+  is_active        boolean NOT NULL DEFAULT true,
+  created_at       timestamptz NOT NULL DEFAULT now(),
+  updated_at       timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (provider_id, category_id),
+  CHECK (pricing_type = 'on_inspection' OR price_min_paise IS NOT NULL),
+  CHECK (price_max_paise IS NULL OR price_max_paise >= price_min_paise),
+  CHECK (pricing_type <> 'per_unit' OR unit IS NOT NULL)
+);
+CREATE INDEX ix_provider_services_category ON provider_services (category_id, provider_id) WHERE is_active;
+
+CREATE TABLE provider_languages (
+  provider_id  uuid NOT NULL REFERENCES providers (id) ON DELETE CASCADE,
+  locale       text NOT NULL CHECK (locale ~ '^[a-z]{2}(-[A-Z]{2})?$'),
+  PRIMARY KEY (provider_id, locale)
+);
+
+CREATE TABLE work_photos (
+  id           uuid PRIMARY KEY DEFAULT uuidv7(),
+  provider_id  uuid NOT NULL REFERENCES providers (id),
+  category_id  uuid REFERENCES categories (id),
+  file_id      uuid NOT NULL UNIQUE REFERENCES files (id),
+  caption      text CHECK (char_length(caption) <= 200),
+  sort_order   integer NOT NULL DEFAULT 0,
+  created_at   timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX ix_work_photos_provider ON work_photos (provider_id, sort_order);
+```
+
+---
+
+## 8. `verification`: approving providers
+
+```sql
+CREATE TABLE evidence_types (
+  id           uuid PRIMARY KEY DEFAULT uuidv7(),
+  code         text NOT NULL UNIQUE,                          -- 'aadhaar_card', 'pm_vishwakarma_certificate', 'samaj_letter' …
+  category     text NOT NULL CHECK (category IN ('identity', 'community', 'skill')),
+  is_required  boolean NOT NULL DEFAULT false,                -- policy is data: admins can change it without a migration
+  is_active    boolean NOT NULL DEFAULT true,
+  sort_order   integer NOT NULL DEFAULT 0,
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  updated_at   timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE evidence_type_translations (
+  evidence_type_id  uuid NOT NULL REFERENCES evidence_types (id) ON DELETE CASCADE,
+  locale            text NOT NULL CHECK (locale ~ '^[a-z]{2}(-[A-Z]{2})?$'),
+  name              text NOT NULL,
+  help_text         text,
+  PRIMARY KEY (evidence_type_id, locale)
+);
+```
+
+- Evidence rules are stored as **data**, not code. Initial rows (decision D9):
+
+| `code` | `category` | `is_required` |
+|---|---|---|
+| `aadhaar_card` (full card, front and back) | identity | **true** |
+| `voter_id`, `pan_card`, `driving_licence` | identity | false |
+| `pm_vishwakarma_certificate` | community | false |
+| `samaj_letter` (letter from a samaj / community organisation) | community | false |
+| `caste_certificate` | community | false |
+| `skill_certificate` (ITI, training certificates) | skill | false |
+| `work_reference` | skill | false |
+
+- Aadhaar is **identity** evidence only. It is never treated as proof of community membership (`CLAUDE.md`); community membership is judged by the reviewer from the community details and any optional community evidence.
+- Changing the rule later (e.g. to masked Aadhaar or "any one identity document") is an update to these rows, with no code change.
+
+```sql
+CREATE TABLE verification_applications (
+  id               uuid PRIMARY KEY DEFAULT uuidv7(),
+  provider_id      uuid NOT NULL REFERENCES providers (id),
+  status           text NOT NULL DEFAULT 'draft' CHECK (status IN (
+                     'draft', 'submitted', 'under_review', 'changes_requested', 'approved', 'rejected', 'withdrawn')),
+  submitted_at     timestamptz,
+  decided_at       timestamptz,
+  decided_by       uuid REFERENCES users (id),
+  decision_reason  text,                                      -- required for rejected / changes_requested (API rule)
+  assigned_to      uuid REFERENCES users (id),       -- reviewer currently handling it
+  version          integer NOT NULL DEFAULT 1,
+  created_at       timestamptz NOT NULL DEFAULT now(),
+  updated_at       timestamptz NOT NULL DEFAULT now()
+);
+-- at most one open application per provider
+CREATE UNIQUE INDEX ux_verification_applications_one_open ON verification_applications (provider_id)
+  WHERE status IN ('draft', 'submitted', 'under_review', 'changes_requested');
+-- admin review queue, oldest first
+CREATE INDEX ix_verification_applications_queue ON verification_applications (submitted_at)
+  WHERE status IN ('submitted', 'under_review');
+
+CREATE TABLE verification_application_events (
+  id              uuid PRIMARY KEY DEFAULT uuidv7(),
+  application_id  uuid NOT NULL REFERENCES verification_applications (id),
+  from_status     text,
+  to_status       text NOT NULL,
+  actor_user_id   uuid NOT NULL REFERENCES users (id),
+  note            text,
+  created_at      timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX ix_verification_application_events_app ON verification_application_events (application_id, created_at);
+
+CREATE TABLE community_details (
+  application_id        uuid PRIMARY KEY REFERENCES verification_applications (id),
+  sub_community         text,                                 -- e.g. Lohar, Badhai/Suthar, Sunar, Kansara, Shilpi, Other
+  samaj_name            text,
+  samaj_city            text,
+  reference_name        text,
+  reference_phone_e164  text CHECK (reference_phone_e164 ~ '^\+[1-9][0-9]{7,14}$'),
+  extra                 jsonb NOT NULL DEFAULT '{}',          -- fields added while the policy is open
+  updated_at            timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE verification_documents (
+  id                uuid PRIMARY KEY DEFAULT uuidv7(),
+  application_id    uuid NOT NULL REFERENCES verification_applications (id),
+  evidence_type_id  uuid NOT NULL REFERENCES evidence_types (id),
+  file_id           uuid NOT NULL UNIQUE REFERENCES files (id),
+  consent_id        uuid NOT NULL REFERENCES consents (id),   -- consent is mandatory for every document
+  review_status     text NOT NULL DEFAULT 'pending' CHECK (review_status IN ('pending', 'accepted', 'rejected')),
+  review_note       text,
+  created_at        timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX ix_verification_documents_app ON verification_documents (application_id);
+```
+
+- Each submission attempt is its own application. A rejected provider who reapplies gets a **new** application; the old one and its documents stay for reviewers (until retention deletes the documents, section 14).
+- Community details are stored **per application**, so reviewers see exactly what was submitted each time.
+
+---
+
+## 9. `marketplace`: requests, quotations, bookings, reviews, complaints
+
+Two ways work is agreed, both supported:
+
+```mermaid
+flowchart LR
+    A[Customer] -->|"Fixed-price work"| D[Direct booking<br/>to one provider]
+    A -->|"Needs inspection / quote"| R[Service request]
+    R -->|"to one provider<br/>or open to nearby"| Q[Quotations]
+    Q -->|customer accepts one| B[Booking]
+    D --> B
+    B --> C[Completed] --> V[Review]
+    B -.-> X[Complaint]
+```
+
+```sql
+CREATE TABLE service_requests (
+  id                   uuid PRIMARY KEY DEFAULT uuidv7(),
+  customer_id          uuid NOT NULL REFERENCES users (id),
+  category_id          uuid NOT NULL REFERENCES categories (id),
+  target_provider_id   uuid REFERENCES providers (id),   -- null = open to nearby providers
+  title                text NOT NULL CHECK (char_length(title) BETWEEN 3 AND 120),
+  description          text NOT NULL CHECK (char_length(description) <= 2000),
+  -- address snapshot
+  address_line         text NOT NULL,
+  locality             text,
+  city                 text NOT NULL,
+  pincode              text NOT NULL CHECK (pincode ~ '^[1-9][0-9]{5}$'),
+  location             geography(Point, 4326) NOT NULL,
+  preferred_date       date,
+  preferred_time_slot  text NOT NULL DEFAULT 'flexible'
+                         CHECK (preferred_time_slot IN ('morning', 'afternoon', 'evening', 'flexible')),
+  status               text NOT NULL DEFAULT 'open'
+                         CHECK (status IN ('open', 'quoted', 'booked', 'cancelled', 'expired')),
+  expires_at           timestamptz NOT NULL,
+  cancelled_reason     text,
+  version              integer NOT NULL DEFAULT 1,
+  created_at           timestamptz NOT NULL DEFAULT now(),
+  updated_at           timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX ix_requests_customer ON service_requests (customer_id, created_at DESC);
+-- providers look for open requests near them in their categories
+CREATE INDEX ix_requests_open_location ON service_requests USING gist (location)
+  WHERE status IN ('open', 'quoted') AND target_provider_id IS NULL;
+CREATE INDEX ix_requests_open_category ON service_requests (category_id, created_at DESC)
+  WHERE status IN ('open', 'quoted');
+CREATE INDEX ix_requests_target ON service_requests (target_provider_id, created_at DESC)
+  WHERE target_provider_id IS NOT NULL;
+
+CREATE TABLE request_photos (
+  request_id  uuid NOT NULL REFERENCES service_requests (id),
+  file_id     uuid NOT NULL UNIQUE REFERENCES files (id),
+  sort_order  integer NOT NULL DEFAULT 0,
+  PRIMARY KEY (request_id, file_id)
+);
+
+CREATE TABLE quotations (
+  id                 uuid PRIMARY KEY DEFAULT uuidv7(),
+  request_id         uuid NOT NULL REFERENCES service_requests (id),
+  provider_id        uuid NOT NULL REFERENCES providers (id),
+  quote_type         text NOT NULL CHECK (quote_type IN ('final', 'inspection_visit')),
+  amount_paise       bigint NOT NULL CHECK (amount_paise >= 0),
+  includes_material  boolean NOT NULL DEFAULT false,
+  notes              text CHECK (char_length(notes) <= 1000),
+  valid_until        timestamptz NOT NULL,
+  status             text NOT NULL DEFAULT 'submitted'
+                       CHECK (status IN ('submitted', 'withdrawn', 'accepted', 'declined', 'expired')),
+  created_at         timestamptz NOT NULL DEFAULT now(),
+  updated_at         timestamptz NOT NULL DEFAULT now()
+);
+-- one live quote per provider per request
+CREATE UNIQUE INDEX ux_quotations_one_live ON quotations (request_id, provider_id)
+  WHERE status IN ('submitted', 'accepted');
+-- at most one accepted quote per request
+CREATE UNIQUE INDEX ux_quotations_one_accepted ON quotations (request_id) WHERE status = 'accepted';
+CREATE INDEX ix_quotations_provider ON quotations (provider_id, created_at DESC);
+```
+
+- `inspection_visit`: the provider charges to come and inspect first, then gives a `final` quote. This matches welding, fabrication and carpentry work.
+
+```sql
+CREATE TABLE bookings (
+  id                   uuid PRIMARY KEY DEFAULT uuidv7(),
+  customer_id          uuid NOT NULL REFERENCES users (id),
+  provider_id          uuid NOT NULL REFERENCES providers (id),
+  category_id          uuid NOT NULL REFERENCES categories (id),
+  request_id           uuid REFERENCES service_requests (id),
+  quotation_id         uuid UNIQUE REFERENCES quotations (id),
+  provider_service_id  uuid REFERENCES provider_services (id),   -- for direct bookings
+  -- address snapshot
+  address_line         text NOT NULL,
+  locality             text,
+  city                 text NOT NULL,
+  pincode              text NOT NULL CHECK (pincode ~ '^[1-9][0-9]{5}$'),
+  location             geography(Point, 4326) NOT NULL,
+  scheduled_date       date NOT NULL,
+  time_slot            text NOT NULL CHECK (time_slot IN ('morning', 'afternoon', 'evening', 'flexible')),
+  agreed_amount_paise  bigint CHECK (agreed_amount_paise >= 0),          -- null when price is set on inspection
+  customer_note        text CHECK (char_length(customer_note) <= 1000),
+  status               text NOT NULL DEFAULT 'requested' CHECK (status IN (
+                         'requested', 'confirmed', 'in_progress', 'completed', 'cancelled', 'declined')),
+  cancelled_by         text CHECK (cancelled_by IN ('customer', 'provider', 'admin')),
+  cancellation_reason  text,
+  confirmed_at         timestamptz,
+  completed_at         timestamptz,
+  version              integer NOT NULL DEFAULT 1,
+  created_at           timestamptz NOT NULL DEFAULT now(),
+  updated_at           timestamptz NOT NULL DEFAULT now(),
+  CHECK (quotation_id IS NOT NULL OR provider_service_id IS NOT NULL),   -- from a quote, or a direct booking
+  CHECK (status <> 'cancelled' OR cancelled_by IS NOT NULL),
+  CHECK (status <> 'completed' OR completed_at IS NOT NULL)
+);
+CREATE INDEX ix_bookings_customer ON bookings (customer_id, scheduled_date DESC);
+CREATE INDEX ix_bookings_provider ON bookings (provider_id, scheduled_date DESC);
+CREATE INDEX ix_bookings_provider_active ON bookings (provider_id, scheduled_date)
+  WHERE status IN ('requested', 'confirmed', 'in_progress');
+
+CREATE TABLE booking_events (
+  id             uuid PRIMARY KEY DEFAULT uuidv7(),
+  booking_id     uuid NOT NULL REFERENCES bookings (id),
+  from_status    text,
+  to_status      text NOT NULL,
+  actor_user_id  uuid NOT NULL REFERENCES users (id),
+  note           text,
+  created_at     timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX ix_booking_events_booking ON booking_events (booking_id, created_at);
+
+CREATE TABLE reviews (
+  id           uuid PRIMARY KEY DEFAULT uuidv7(),
+  booking_id   uuid NOT NULL UNIQUE REFERENCES bookings (id),   -- one review per booking
+  customer_id  uuid NOT NULL REFERENCES users (id),
+  provider_id  uuid NOT NULL REFERENCES providers (id),
+  rating       smallint NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  comment      text CHECK (char_length(comment) <= 1000),
+  status       text NOT NULL DEFAULT 'published' CHECK (status IN ('published', 'hidden')),
+  hidden_reason text,
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  updated_at   timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX ix_reviews_provider ON reviews (provider_id, created_at DESC) WHERE status = 'published';
+
+CREATE TABLE complaints (
+  id               uuid PRIMARY KEY DEFAULT uuidv7(),
+  booking_id       uuid NOT NULL REFERENCES bookings (id),
+  raised_by        uuid NOT NULL REFERENCES users (id),
+  reason           text NOT NULL CHECK (reason IN (
+                     'no_show', 'poor_quality', 'overcharging', 'behaviour', 'safety', 'other')),
+  description      text NOT NULL CHECK (char_length(description) <= 2000),
+  status           text NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'in_review', 'resolved', 'rejected')),
+  assigned_to      uuid REFERENCES users (id),
+  resolution_note  text,
+  resolved_by      uuid REFERENCES users (id),
+  resolved_at      timestamptz,
+  created_at       timestamptz NOT NULL DEFAULT now(),
+  updated_at       timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX ix_complaints_queue ON complaints (created_at) WHERE status IN ('open', 'in_review');
+CREATE INDEX ix_complaints_booking ON complaints (booking_id);
+```
+
+- A review is allowed only for a `completed` booking by its customer (API rule, plus the unique index).
+- Adding or hiding a review updates `providers.rating_avg / rating_count` in the same transaction.
+
+---
+
+## 10. `notification`: in-app notifications
+
+```sql
+CREATE TABLE notifications (
+  id          uuid PRIMARY KEY DEFAULT uuidv7(),
+  user_id     uuid NOT NULL REFERENCES users (id),
+  type        text NOT NULL,                                  -- e.g. 'booking.confirmed', 'application.approved'
+  data        jsonb NOT NULL DEFAULT '{}',                    -- ids and values; the apps render translated text
+  read_at     timestamptz,
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX ix_notifications_user ON notifications (user_id, created_at DESC);
+CREATE INDEX ix_notifications_unread ON notifications (user_id) WHERE read_at IS NULL;
+```
+
+- No text is stored: `type` + `data` are turned into English or Hindi by the web and mobile apps, using the same translation files as the rest of the UI.
+- SMS, WhatsApp and push delivery come later (section 18).
+
+---
+
+## 11. `audit`: admin and sensitive actions
+
+```sql
+CREATE TABLE audit_log (
+  id             uuid PRIMARY KEY DEFAULT uuidv7(),
+  occurred_at    timestamptz NOT NULL DEFAULT now(),
+  actor_user_id  uuid REFERENCES users (id),
+  actor_role     text NOT NULL,
+  action         text NOT NULL,                               -- 'application.approved', 'document.viewed', 'review.hidden' …
+  entity_type    text NOT NULL,
+  entity_id      uuid NOT NULL,
+  changes        jsonb NOT NULL DEFAULT '{}',                 -- before/after of changed fields; never document contents
+  request_id     text                                         -- trace id, links to logs
+);
+CREATE INDEX ix_audit_entity ON audit_log (entity_type, entity_id, occurred_at DESC);
+CREATE INDEX ix_audit_actor ON audit_log (actor_user_id, occurred_at DESC);
+```
+
+- Written for every admin action and **every view of an identity or community document**.
+- Append-only: the application role has `INSERT` and `SELECT` only (section 16).
+- Designed to be partitioned by month once it grows (section 15).
+
+---
+
+## 12. Status lifecycles
+
+The API (Domain layer) enforces these transitions; each change is recorded in the matching `*_events` table.
+
+**Verification application**
+
+```mermaid
+stateDiagram-v2
+    [*] --> draft
+    draft --> submitted: provider submits
+    submitted --> under_review: admin opens
+    under_review --> approved
+    under_review --> rejected: reason required
+    under_review --> changes_requested: note required
+    changes_requested --> submitted: provider resubmits
+    draft --> withdrawn
+    changes_requested --> withdrawn
+```
+
+**Provider listing**: `onboarding → approved → suspended ⇄ approved`, `any → deactivated`.
+
+**Service request**
+
+```mermaid
+stateDiagram-v2
+    [*] --> open
+    open --> quoted: first quotation
+    quoted --> booked: customer accepts a quotation
+    open --> cancelled
+    quoted --> cancelled
+    open --> expired
+    quoted --> expired
+```
+
+**Booking**
+
+```mermaid
+stateDiagram-v2
+    [*] --> requested: direct booking
+    [*] --> confirmed: from accepted quotation
+    requested --> confirmed: provider accepts
+    requested --> declined: provider declines
+    confirmed --> in_progress
+    in_progress --> completed
+    requested --> cancelled
+    confirmed --> cancelled
+```
+
+Cancellation **rules** (deadlines, fees, refunds) are not decided; the schema records who cancelled and why, nothing more.
+
+---
+
+## 13. Key queries and indexes
+
+### 13.1 Find approved providers for a category near a point
+
+```sql
+SELECT p.id, p.display_name, p.rating_avg, p.rating_count, p.experience_years,
+       ST_Distance(p.base_location, @Point) AS distance_m
+FROM providers p
+WHERE p.status = 'approved' AND p.is_available AND p.deleted_at IS NULL
+  AND ST_DWithin(p.base_location, @Point, p.service_radius_km * 1000)        -- provider travels this far
+  AND EXISTS (
+        SELECT 1 FROM provider_services ps
+        JOIN categories c ON c.id = ps.category_id
+        WHERE ps.provider_id = p.id AND ps.is_active
+          AND (c.id = @CategoryId OR c.parent_id = @CategoryId))             -- category or its children
+ORDER BY distance_m
+LIMIT @PageSize OFFSET @Offset;
+```
+
+```sql
+CREATE INDEX ix_providers_search_location ON providers USING gist (base_location)
+  WHERE status = 'approved' AND is_available AND deleted_at IS NULL;
+CREATE INDEX ix_providers_name_trgm ON providers USING gin (display_name gin_trgm_ops)
+  WHERE status = 'approved' AND deleted_at IS NULL;
+```
+
+Because each provider has their own radius, the query first narrows candidates with the spatial index. The API also caps the search at a maximum distance (for example 100 km, the largest allowed radius) by adding `ST_DWithin(p.base_location, @Point, @MaxSearchMeters)` so the index is always used.
+
+### 13.2 Open requests a provider can quote on
+
+```sql
+SELECT r.*
+FROM service_requests r
+WHERE r.status IN ('open', 'quoted') AND r.target_provider_id IS NULL
+  AND r.expires_at > now()
+  AND r.category_id = ANY (@ProviderCategoryIds)
+  AND ST_DWithin(r.location, @ProviderBaseLocation, @ProviderRadiusMeters)
+ORDER BY r.created_at DESC
+LIMIT 20;
+```
+
+Uses `ix_requests_open_location`. Requests sent to one specific provider use `ix_requests_target`.
+
+### 13.3 Index summary
+
+| Purpose | Index |
+|---|---|
+| Login by phone | `ux_users_phone` |
+| Search providers by location / name | `ix_providers_search_location` (partial GiST), `ix_providers_name_trgm` |
+| Providers offering a category | `ix_provider_services_category` |
+| Category name search | `ix_category_translations_name_trgm` |
+| Admin verification queue | `ix_verification_applications_queue` (partial) |
+| Open requests near a provider | `ix_requests_open_location` (partial GiST) |
+| My bookings (customer / provider) | `ix_bookings_customer`, `ix_bookings_provider`, `ix_bookings_provider_active` |
+| Provider reviews | `ix_reviews_provider` (partial) |
+| Unread notifications | `ix_notifications_unread` (partial) |
+| Audit by record / by admin | `ix_audit_entity`, `ix_audit_actor` |
+
+Every foreign key not covered above also gets a plain B-tree index in its migration.
+
+---
+
+## 14. Data protection and retention
+
+| Rule | How |
+|---|---|
+| **Minimum personal data** | Only phone, name, addresses, and verification evidence. No date of birth, gender or caste certificate fields unless the verification policy requires them |
+| **No Aadhaar numbers in the database** | The Aadhaar card is stored only as an image/PDF file in S3. The number is **never** typed into, extracted to, or searchable in any column, log or analytics event |
+| **Consent recorded** | `consents`; every verification document references a consent row |
+| **Documents private** | `files` holds keys only; access via short-lived presigned URLs; every view audited |
+| **Phone numbers and exact addresses between users** | Hidden until a booking is **confirmed** (decision D10). Before that, providers see only the locality, city and distance of a request; customers see only the provider's public profile. The API enforces this per response |
+| **Account deletion** | User status → `deleted`; phone replaced by a non-reversible placeholder, name cleared, refresh tokens revoked and security stamp changed, verification files deleted from S3. Bookings and reviews stay for the other party's records, with the person shown as "Deleted user" |
+| **Logs** | OTP codes, access and refresh tokens and document data are never logged; phone numbers are masked |
+
+Clean-up jobs (background service):
+
+| Data | Kept for |
+|---|---|
+| `otp_challenges` | 24 hours |
+| Expired/revoked `refresh_tokens` | 30 days after expiry |
+| `files` stuck in `pending_upload` | 24 hours |
+| Verification documents (files in S3 and their rows) | **90 days after the application's final decision** (approved, rejected or withdrawn). The decision record and `application_events` are kept |
+| `audit_log` | 3 years |
+| Read notifications | 180 days |
+
+### 14.1 Full Aadhaar card: extra protection and legal review
+
+Decision D9 stores full (unmasked) Aadhaar cards. This is the most sensitive data in the system, so it gets extra controls on top of the rules above:
+
+| Control | Detail |
+|---|---|
+| Separate encryption key | Aadhaar files are stored under their own S3 prefix, encrypted with a **dedicated KMS key** that only the API's verification role can use |
+| Least access | Only admins with the verification permission can request a view URL; URLs expire in 2 minutes; viewing is inline only, not offered as a download |
+| Every view audited | `audit_log` row per view (who, when, which application) |
+| No copies | Never sent to email, chat, analytics, error tracking or logs; never cached by the web app or CDN |
+| Short retention | Deleted 90 days after the final decision (D12) |
+| Consent | A specific `document_verification` consent, with the policy version, before upload |
+
+> **Legal review required before launch.** Indian law restricts how private organisations may collect and store Aadhaar, UIDAI recommends using masked Aadhaar, and making Aadhaar mandatory for a private service may not be permitted. The DPDP Act also carries heavy penalties for leaks. Have a lawyer confirm D9. If they advise masked Aadhaar or optional Aadhaar, update the `evidence_types` rows; no code or schema change is needed.
+
+---
+
+## 15. Performance and scaling
+
+| Area | Approach |
+|---|---|
+| Search | Partial GiST and trigram indexes; rating and job counts stored on `providers` so search never aggregates reviews |
+| Pagination | Page/size for admin lists; **keyset** (`WHERE (created_at, id) < (@LastCreatedAt, @LastId)`) for feeds such as notifications and booking history |
+| Counting | Avoid `COUNT(*)` on large lists; show "more results" instead of exact totals where possible |
+| Write contention | Optimistic concurrency (`version`) instead of long locks; short transactions |
+| Growing tables | `audit_log`, `notifications`, `booking_events`, `application_events` are append-heavy; partition by month (declarative partitioning on `created_at`) when they pass a few million rows |
+| Connections | `NpgsqlDataSource` pool per API instance; PgBouncer (transaction mode) when instances multiply |
+| Observability | `pg_stat_statements` enabled; slow-query log above 200 ms; `EXPLAIN ANALYZE` for new queries on realistic data |
+| Backups | Daily full backup + continuous WAL archiving for point-in-time recovery; restore tested regularly |
+| Maintenance | Autovacuum tuned for the append-heavy tables; `ANALYZE` after large imports |
+| Read scaling | A read replica only if measurements show the primary is the bottleneck; public pages are already cached by the web tier |
+
+---
+
+## 16. Database roles and security
+
+| Role | Permissions | Used by |
+|---|---|---|
+| `vk_owner` | Owns all database objects | Nobody day to day |
+| `vk_migrator` | DDL in `public` | The FluentMigrator run at API startup only (separate connection string) |
+| `vk_app` | `SELECT, INSERT, UPDATE, DELETE` on tables; **`INSERT, SELECT` only** on `audit_log` and `*_events` tables | The API at runtime |
+| `vk_readonly` | `SELECT` on non-sensitive tables (not `identity` secrets, not `verification`) | Reporting, support |
+
+- The API never connects as owner or migrator.
+- TLS required for all connections; credentials from the secret store, never in config files.
+- Row-level security is not used at first; ownership is enforced in the Application layer and in SQL `WHERE` clauses. It can be added later for defence in depth.
+
+---
+
+## 17. Migrations
+
+**One-time setup (not a migration):** `backend/database/setup/roles.psql`, run by a database administrator, creates the `vk_migrator` and `vk_app` roles, installs extensions that need administrator rights (PostGIS), and sets default privileges. It is **optional hardening for servers**. Locally (decision 2026-12-05) the API connects as `postgres` from `appsettings.Development.json`, creates the database if missing, and FluentMigrator creates the extensions itself.
+
+Plain SQL files in `backend/database/migrations/`, embedded into the API and applied **automatically at startup by FluentMigrator** under an advisory lock (see `backend-api-architecture.md` §10.4). Applied versions are recorded in `public.schema_migrations`:
+
+| File | Contents |
+|---|---|
+| `0001_extensions_and_functions.sql` | extensions (no-op if already installed); `public.set_updated_at()` |
+| `0002_identity.sql` | users, roles, permissions (with the system roles and permissions seeded), OTP, refresh tokens, consents (addresses come after catalog) |
+| `0003_catalog.sql` | categories, regions and their translations |
+| `0004_identity_addresses.sql` | addresses (needs `regions`) |
+| `0005_storage.sql` | files |
+| `0006_provider.sql` | providers, services, languages, work photos |
+| `0007_verification.sql` | evidence types, applications, events, community details, documents |
+| `0008_marketplace.sql` | requests, photos, quotations, bookings, events, reviews, complaints |
+| `0009_notification.sql` | notifications |
+| `0010_audit.sql` | audit log |
+| `0011_reference_data.sql` | the 16 trades and 86 services from [`service-categories.md`](../product/service-categories.md) with English names (`is_reviewed = true`) and draft Hindi names (`is_reviewed = false`); evidence types (section 8); regions are added once launch cities are chosen |
+| `0012_append_only_permissions.sql` | removes `UPDATE`/`DELETE` on audit and `*_events` tables, and all writes on `public.schema_migrations`, from `vk_app` |
+| `0013_regions.sql` | 36 states/union territories and 26 major cities with centre points (English + draft Hindi), all **inactive** until launch cities are decided; adds `is_reviewed` to `region_translations` |
+
+Rules:
+- **Never edit an applied migration**; add a new one.
+- **Expand, then contract** for changes on live data: add the new column (nullable), deploy code that writes both, backfill, switch reads, then drop the old column in a later migration. No downtime.
+- Large indexes on live tables use `CREATE INDEX CONCURRENTLY` (in its own migration, outside a transaction).
+- Reference data that the product needs (categories, evidence types, regions) is in migrations, so it reaches every environment.
+- **Development seed data** lives in `backend/database/seeds/*.sql`. It is embedded in the API and runs **on every start after migrations, only when `Database:SeedDevelopmentData` is true** (set in `appsettings.Development.json`), in one transaction, in file-name order. Seed scripts must be idempotent (`ON CONFLICT DO NOTHING`, guarded `UPDATE`s). The API **refuses to start** if seeding is enabled in Production.
+- Current seeds: `0001_development_admin.sql` (admin `+919999999999` with all roles, so all permissions; sign in with OTP `010101`) and `0002_development_regions.sql` (activates every region locally).
+- Hindi category names are added with `is_reviewed = false` until a person reviews them.
+
+---
+
+## 18. Deferred: not built now
+
+| Item | When | Will add |
+|---|---|---|
+| SMS / WhatsApp OTP | When a vendor is chosen (needs DLT registration) | A new OTP sender; no schema change |
+| SMS / WhatsApp / push notifications | Later | `device_tokens`, `outbox_messages` |
+| Customer–provider chat | Later | `messaging` schema (conversations, messages) |
+| Payments, commission, subscriptions | When gateway and pricing are decided | `payment` schema |
+| Provider weekly availability schedule | If the simple `is_available` switch is not enough | `availability_slots` |
+| Pincode/area-based service areas | If providers ask for it | `service_areas` |
+
+---
+
+## 19. Open decisions
+
+Resolved on 2026-12-05: phone visibility (D10), evidence types (D9), retention (D12), review publishing (D11), category list (D13).
+
+Still open:
+
+| Decision | Affects | Default until decided |
+|---|---|---|
+| Legal confirmation of full Aadhaar storage (D9) | `evidence_types` rows | Full Aadhaar required, with section 14.1 controls |
+| Launch cities / regions | `regions` rows | No region restriction in search |
+| Request expiry and quotation validity | Configuration | Requests expire after 7 days; quotations valid for 3 days |
+| Cancellation and refund policy | Booking rules (schema already records who and why) | Either side may cancel before `in_progress`, with a reason |
+
+When a decision is made, record it as an ADR in `docs/architecture/decisions/` and update this document.

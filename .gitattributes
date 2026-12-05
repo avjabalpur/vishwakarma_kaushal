@@ -1,0 +1,6 @@
+* text=auto
+
+# Scripts keep stable line endings regardless of the checkout platform.
+*.sh   text eol=lf
+*.psql text eol=lf
+*.ps1  text eol=crlf

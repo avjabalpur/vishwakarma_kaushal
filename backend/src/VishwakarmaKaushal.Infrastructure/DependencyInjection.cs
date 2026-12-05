@@ -1,0 +1,120 @@
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using Npgsql;
+using VishwakarmaKaushal.Application.Auth;
+using VishwakarmaKaushal.Application.Auth.Abstractions;
+using VishwakarmaKaushal.Application.Common.Abstractions;
+using VishwakarmaKaushal.Infrastructure.Auth;
+using VishwakarmaKaushal.Infrastructure.Common;
+using VishwakarmaKaushal.Infrastructure.Persistence;
+using VishwakarmaKaushal.Infrastructure.Persistence.Health;
+using VishwakarmaKaushal.Infrastructure.Persistence.Migrations;
+using VishwakarmaKaushal.Infrastructure.Persistence.Seeding;
+
+namespace VishwakarmaKaushal.Infrastructure;
+
+public static class DependencyInjection
+{
+    /// <summary>Tag used by /health/ready.</summary>
+    public const string ReadinessTag = "ready";
+
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        ArgumentNullException.ThrowIfNull(environment);
+
+        AddPersistence(services, configuration);
+        AddAuth(services, configuration, environment);
+
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<IClock, SystemClock>();
+        return services;
+    }
+
+    /// <summary>Applies pending migrations (and development seeds). Throws, and so stops startup, on failure.</summary>
+    public static Task MigrateDatabaseAsync(this IServiceProvider services, CancellationToken cancellationToken = default)
+        => services.GetRequiredService<DatabaseMigrator>().MigrateAsync(cancellationToken);
+
+    private static void AddPersistence(IServiceCollection services, IConfiguration configuration)
+    {
+        var database = configuration.GetConnectionString("Database");
+        if (string.IsNullOrWhiteSpace(database))
+        {
+            throw new InvalidOperationException(
+                "ConnectionStrings:Database is not configured. Set it in appsettings.Development.json locally, " +
+                "or with the ConnectionStrings__Database environment variable on servers.");
+        }
+
+        var migrations = configuration.GetConnectionString("Migrations");
+        services.AddSingleton(new DatabaseConnectionStrings(
+            Database: database,
+            Migrations: string.IsNullOrWhiteSpace(migrations) ? database : migrations));
+
+        services.AddOptions<DatabaseOptions>()
+            .Bind(configuration.GetSection(DatabaseOptions.SectionName))
+            .Validate(o => o.MigrationLockTimeoutSeconds is > 0 and <= 3600, "Database:MigrationLockTimeoutSeconds must be 1-3600.")
+            .ValidateOnStart();
+
+        // One pooled data source; each request gets one connection through DbSession.
+        services.AddSingleton(_ => NpgsqlDataSource.Create(database));
+        services.AddScoped<DbSession>();
+        services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<DbSession>());
+
+        services.AddSingleton<MigrationCatalog>();
+        services.AddSingleton<MigrationStatusProvider>();
+        services.AddSingleton<DevelopmentDataSeeder>();
+        services.AddSingleton<DatabaseMigrator>();
+
+        services.AddHealthChecks()
+            .AddCheck<DatabaseHealthCheck>("database", tags: [ReadinessTag])
+            .AddCheck<MigrationHealthCheck>("migrations", tags: [ReadinessTag]);
+    }
+
+    private static void AddAuth(IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
+    {
+        var otpSection = configuration.GetSection(OtpOptions.SectionName);
+        var jwtSection = configuration.GetSection(JwtSettings.SectionName);
+        var otp = otpSection.Get<OtpOptions>() ?? new OtpOptions();
+        var jwt = jwtSection.Get<JwtSettings>() ?? new JwtSettings();
+
+        // Fails startup in Production with the fixed OTP, no sender, or missing keys.
+        AuthStartupGuard.EnsureSafe(otp, jwt, environment);
+
+        services.AddOptions<OtpOptions>().Bind(otpSection)
+            .Validate(o => o.CodeLength is >= 4 and <= 8, "Otp:CodeLength must be 4-8.")
+            .Validate(o => !o.UsesFixedCode || o.FixedCode.Length == o.CodeLength, "Otp:FixedCode must have Otp:CodeLength digits.")
+            .ValidateOnStart();
+        services.AddOptions<JwtSettings>().Bind(jwtSection)
+            .Validate(o => o.AccessTokenMinutes is > 0 and <= 60, "Auth:Jwt:AccessTokenMinutes must be 1-60.")
+            .Validate(o => o.RefreshTokenDays is > 0 and <= 90, "Auth:Jwt:RefreshTokenDays must be 1-90.")
+            .ValidateOnStart();
+
+        if (otp.UsesFixedCode)
+        {
+            services.AddSingleton<IOtpCodeGenerator, FixedOtpCodeGenerator>();
+        }
+        else
+        {
+            services.AddSingleton<IOtpCodeGenerator, RandomOtpCodeGenerator>();
+        }
+
+        if (!string.Equals(otp.Sender, "None", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException($"Unknown Otp:Sender '{otp.Sender}'. Only 'None' exists until an SMS/WhatsApp vendor is added.");
+        }
+
+        services.AddSingleton<IOtpSender, NoOpOtpSender>();
+        services.AddSingleton<IOtpHasher, HmacOtpHasher>();
+        services.AddSingleton<JwtSigningKeys>();
+        services.AddSingleton<IAccessTokenIssuer, JwtAccessTokenIssuer>();
+
+        services.AddScoped<IOtpChallengeRepository, OtpChallengeRepository>();
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IRefreshTokenStore, RefreshTokenStore>();
+
+        services.AddHybridCache();
+        services.AddScoped<IUserAccessCache, UserAccessCache>();
+    }
+}

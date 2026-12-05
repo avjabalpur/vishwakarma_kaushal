@@ -1,0 +1,11 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\VishwakarmaKaushal.Domain\VishwakarmaKaushal.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="VishwakarmaKaushal.Application.Tests" />
+  </ItemGroup>
+
+</Project>

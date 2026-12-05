@@ -1,0 +1,31 @@
+root = true
+
+[*]
+charset = utf-8
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{json,xml,csproj,props,slnx,config}]
+indent_size = 2
+
+[*.sql]
+indent_size = 2
+
+[*.cs]
+# File-scoped namespaces and primary constructors are the house style.
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_style_prefer_primary_constructors = true:suggestion
+dotnet_style_qualification_for_field = false:warning
+csharp_using_directive_placement = outside_namespace:warning
+
+# CA1716 (identifiers that are keywords in other .NET languages, e.g. VB "Error") protects public
+# libraries consumed from VB. This is a C#-only application, so the rule adds no value here.
+dotnet_diagnostic.CA1716.severity = none
+
+[tests/**.cs]
+# xUnit test names use underscores for readability.
+dotnet_diagnostic.CA1707.severity = none
+# Test classes are discovered by xUnit through reflection.
+dotnet_diagnostic.CA1515.severity = none
