@@ -34,8 +34,11 @@ export default async function proxy(request: NextRequest) {
     const setCookies = await refreshSession(refreshToken);
     if (setCookies) {
       const response = NextResponse.redirect(request.nextUrl);
-      for (const cookie of setCookies) {
-        response.headers.append("set-cookie", cookie);
+      // Go through response.cookies for every cookie: it re-serialises Set-Cookie from its own list, so headers
+      // appended by hand would be dropped.
+      for (const header of setCookies) {
+        const cookie = parseSetCookie(header);
+        if (cookie) response.cookies.set(cookie);
       }
       response.cookies.set(REFRESH_ATTEMPT_COOKIE, "1", {
         maxAge: 10,
@@ -89,6 +92,40 @@ function isFresh(token: string | undefined): boolean {
   } catch {
     return false;
   }
+}
+
+type ParsedCookie = {
+  name: string;
+  value: string;
+  path?: string;
+  domain?: string;
+  expires?: Date;
+  maxAge?: number;
+  httpOnly?: boolean;
+  secure?: boolean;
+  sameSite?: "lax" | "strict" | "none";
+};
+
+/** Parses one Set-Cookie header from the API ("name=value; path=/; httponly; ...") into cookie options. */
+function parseSetCookie(header: string): ParsedCookie | null {
+  const [pair, ...attributes] = header.split(";").map((part) => part.trim());
+  const separator = pair.indexOf("=");
+  if (separator <= 0) return null;
+
+  const cookie: ParsedCookie = { name: pair.slice(0, separator), value: pair.slice(separator + 1) };
+  for (const attribute of attributes) {
+    const [rawKey, ...rest] = attribute.split("=");
+    const key = rawKey.toLowerCase();
+    const value = rest.join("=");
+    if (key === "path") cookie.path = value;
+    else if (key === "domain") cookie.domain = value;
+    else if (key === "expires") cookie.expires = new Date(value);
+    else if (key === "max-age") cookie.maxAge = Number(value);
+    else if (key === "httponly") cookie.httpOnly = true;
+    else if (key === "secure") cookie.secure = true;
+    else if (key === "samesite") cookie.sameSite = value.toLowerCase() as ParsedCookie["sameSite"];
+  }
+  return cookie;
 }
 
 function isProtected(pathname: string): boolean {
