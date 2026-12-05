@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using VishwakarmaKaushal.Infrastructure;
 
-namespace VishwakarmaKaushal.Api.Health;
+namespace VishwakarmaKaushal.Api.Endpoints;
 
 /// <summary>
 /// /health        liveness: the process is running (no external checks).

@@ -208,10 +208,11 @@ backend/
 │   │
 │   └── VishwakarmaKaushal.Api/
 │       ├── Program.cs                  # composition root only
-│       ├── Endpoints/                  # one file per feature: ProviderEndpoints.cs …
-│       ├── Auth/                       # JWT bearer setup (cookie or header), permission policies, ICurrentUser
-│       ├── Errors/                     # Result → ProblemDetails mapping, global exception handler
-│       ├── OpenApi/
+│       ├── Endpoints/                  # ALL endpoints, one file per feature: AuthEndpoints.cs, MeEndpoints.cs,
+│       │                               #   HealthEndpoints.cs … (endpoint class + handlers + request/response records)
+│       ├── Auth/                       # JWT bearer setup (cookie or header), permission policies, cookies, CSRF, ICurrentUser
+│       ├── Errors/                     # Result → ProblemDetails mapping
+│       ├── OpenApi/                    # OpenAPI document + Swagger UI (Development)
 │       └── appsettings.json
 │
 ├── tests/

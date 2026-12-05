@@ -181,8 +181,11 @@ backend/
   Directory.Build.props             # shared settings: nullable, warnings as errors, analyzers
   Directory.Packages.props          # central NuGet package versions
   src/
-    VishwakarmaKaushal.Api/         # composition root: Program.cs, DI, auth, middleware
-      Endpoints/                    # one static class per feature: MapProviderEndpoints(), …
+    VishwakarmaKaushal.Api/         # composition root
+      Endpoints/                    # ALL endpoints: one file per feature (AuthEndpoints.cs, MeEndpoints.cs, HealthEndpoints.cs, …)
+      Auth/                         # JWT bearer setup, permission policies, cookies, CSRF, ICurrentUser
+      Errors/                       # Error → ProblemDetails mapping
+      OpenApi/                      # OpenAPI document + Swagger UI (Development)
       Program.cs
     VishwakarmaKaushal.Application/ # use cases, handlers, interfaces (ports), DTOs, validation
       Auth/
@@ -202,7 +205,9 @@ backend/
 ```
 
 Minimal API rules:
-- Group endpoints per feature with `MapGroup("/api/v1/<feature>")` inside an extension method. Keep `Program.cs` limited to composition.
+- Every endpoint lives in `src/VishwakarmaKaushal.Api/Endpoints/`, one file per feature named `<Feature>Endpoints.cs`, namespace `VishwakarmaKaushal.Api.Endpoints`. The file holds an `internal static class` with a `Map<Feature>Endpoints(this RouteGroupBuilder api)` extension, the private handler methods, and that feature's request/response records. `Program.cs` only calls `api.Map<Feature>Endpoints()` on the `/api/v1` group.
+- Cross-cutting API code stays outside `Endpoints/`: `Auth/` (authentication, permission policies, cookies, CSRF, current user), `Errors/` (Problem Details), `OpenApi/` (Swagger).
+- Swagger UI is at `/swagger` in Development (OpenAPI document at `/openapi/v1.json`). Use its Authorize button with the `accessToken` from `POST /api/v1/auth/otp/verify`.
 - Endpoints are thin: bind the request, call an Application handler, and map the result. No SQL or business logic in endpoints.
 - Return `TypedResults` with explicit result types so OpenAPI stays accurate.
 - Version the API through the route prefix (`/api/v1`).

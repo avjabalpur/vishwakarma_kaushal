@@ -85,5 +85,16 @@ public sealed class UserRepository(DbSession session) : IUserRepository
             new CommandDefinition(sql, parameters, session.Transaction, cancellationToken: cancellationToken)).ConfigureAwait(false);
     }
 
-    private sealed record AccessRow(string Status, Guid SecurityStamp, string[] Roles, string[] Permissions);
+    // A class with setters (not a positional record): Dapper's constructor mapping cannot match PostgreSQL
+    // array columns (reported as System.Array) to string[], while property assignment converts them correctly.
+    private sealed class AccessRow
+    {
+        public string Status { get; set; } = string.Empty;
+
+        public Guid SecurityStamp { get; set; }
+
+        public string[] Roles { get; set; } = [];
+
+        public string[] Permissions { get; set; } = [];
+    }
 }
