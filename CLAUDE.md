@@ -95,7 +95,7 @@ Do not introduce:
 - MediatR, AutoMapper, or similar libraries. Use plain handler/service classes and explicit mapping.
 
 ### Infrastructure (future implementation)
-- AWS S3 for private document and image storage
+- AWS S3 for private document and image storage. Until then (decision 2026-12-06) files go to local disk through the same `IFileStorage` port (`Storage:Provider=Local`, `Storage:LocalPath=App_Data/uploads`, git-ignored); files are only served by authorized API endpoints, never as public URLs
 - Firebase Cloud Messaging for push notifications
 - Maps/geocoding provider selected through configuration
 - OTP/SMS provider selected through configuration

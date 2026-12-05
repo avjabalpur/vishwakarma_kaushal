@@ -5,6 +5,8 @@ import type {
   AdminStats,
   AdminUserDetail,
   AdminUserListItem,
+  ApplicationDetail,
+  ApplicationQueueItem,
   AuditLogItem,
   Paged,
   PermissionDto,
@@ -61,4 +63,23 @@ export async function getAuditLog(page?: number): Promise<Paged<AuditLogItem> | 
     params: { query: { page, pageSize: 25 } },
   });
   return (data as Paged<AuditLogItem> | undefined) ?? null;
+}
+
+export async function getApplications(filters: {
+  status?: string;
+  page?: number;
+}): Promise<Paged<ApplicationQueueItem> | null> {
+  const { data } = await (
+    await getServerApi()
+  ).GET("/api/v1/admin/verification/applications", {
+    params: { query: { ...filters, pageSize: 20 } },
+  });
+  return (data as Paged<ApplicationQueueItem> | undefined) ?? null;
+}
+
+export async function getApplication(id: string): Promise<ApplicationDetail | null> {
+  const { data } = await (
+    await getServerApi()
+  ).GET("/api/v1/admin/verification/applications/{id}", { params: { path: { id } } });
+  return data ?? null;
 }

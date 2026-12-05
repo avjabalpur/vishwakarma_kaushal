@@ -1,0 +1,110 @@
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
+using VishwakarmaKaushal.Api.Auth;
+using VishwakarmaKaushal.Api.Errors;
+using VishwakarmaKaushal.Application.Auth;
+using VishwakarmaKaushal.Application.Common;
+using VishwakarmaKaushal.Application.Providers;
+using static VishwakarmaKaushal.Api.Errors.EndpointResults;
+
+namespace VishwakarmaKaushal.Api.Endpoints;
+
+public sealed record StartProviderRequest(string? DisplayName);
+
+public sealed record ProviderProfileRequest(
+    string? DisplayName,
+    string? BusinessName = null,
+    string? Bio = null,
+    int? ExperienceYears = null,
+    Guid? BaseRegionId = null,
+    double? Latitude = null,
+    double? Longitude = null,
+    int? ServiceRadiusKm = null,
+    IReadOnlyList<string>? Languages = null);
+
+public sealed record ProviderServiceRequest(
+    Guid CategoryId, string? PricingType, long? PriceMinPaise = null, long? PriceMaxPaise = null, string? Unit = null, string? Notes = null);
+
+public sealed record SetProviderServicesRequest(IReadOnlyList<ProviderServiceRequest>? Services);
+
+public sealed record CommunityRequest(
+    string? SubCommunity, string? SamajName = null, string? SamajCity = null, string? ReferenceName = null, string? ReferencePhone = null);
+
+/// <summary>
+/// The signed-in user's own professional registration ("/me/provider"). Starting needs only a signed-in account;
+/// everything after that needs the provider permissions the start grants.
+/// </summary>
+internal static class ProviderEndpoints
+{
+    public static RouteGroupBuilder MapProviderEndpoints(this RouteGroupBuilder api)
+    {
+        var me = api.MapGroup("/me/provider").WithTags("Provider onboarding");
+
+        me.MapGet("/onboarding", (ProviderOnboarding o, CancellationToken ct) => o.GetStateAsync(ct))
+            .RequireAuthorization()
+            .WithSummary("Registration progress: profile, services, community details, documents and application status.");
+
+        me.MapPost("/start", async Task<Results<NoContent, ProblemHttpResult>> (StartProviderRequest body, ProviderOnboarding o, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await o.StartAsync(body.DisplayName, ct), http))
+            .RequireAuthorization()
+            .WithSummary("Starts professional registration: creates the profile and a draft application, grants the provider role.");
+
+        me.MapPut("/profile", async Task<Results<NoContent, ProblemHttpResult>> (ProviderProfileRequest b, ProviderOnboarding o, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await o.UpdateProfileAsync(new ProfileInput(b.DisplayName, b.BusinessName, b.Bio, b.ExperienceYears, b.BaseRegionId,
+                    b.Latitude, b.Longitude, b.ServiceRadiusKm, b.Languages), ct), http))
+            .RequirePermission(Permissions.ProviderProfileManage)
+            .WithSummary("Profile, city (or GPS point) and travel distance.");
+
+        me.MapPut("/services", async Task<Results<NoContent, ProblemHttpResult>> (SetProviderServicesRequest b, ProviderOnboarding o, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await o.SetServicesAsync(b.Services?.Select(s => new ServiceInput(s.CategoryId, s.PricingType, s.PriceMinPaise,
+                    s.PriceMaxPaise, s.Unit, s.Notes)).ToList(), ct), http))
+            .RequirePermission(Permissions.ProviderProfileManage)
+            .WithSummary("Replaces the offered services and prices (amounts in paise). Services left out are deactivated.");
+
+        me.MapPut("/application/community", async Task<Results<NoContent, ProblemHttpResult>> (CommunityRequest b, ProviderOnboarding o, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await o.SaveCommunityAsync(new CommunityInput(b.SubCommunity, b.SamajName, b.SamajCity, b.ReferenceName, b.ReferencePhone), ct), http))
+            .RequirePermission(Permissions.VerificationApply);
+
+        me.MapPost("/application/documents", UploadDocumentAsync)
+            .RequirePermission(Permissions.VerificationApply)
+            .DisableAntiforgery() // cookie requests are protected by the X-VK-Client header check instead
+            .WithMetadata(new RequestSizeLimitAttribute(FileRules.MaxDocumentBytes + 64 * 1024))
+            .WithSummary("Uploads one verification document (multipart: evidenceType, consent=true, file). Replaces an earlier file of the same type.");
+
+        me.MapGet("/application/documents/{id:guid}", OpenDocumentAsync)
+            .RequirePermission(Permissions.VerificationApply)
+            .WithSummary("Your own uploaded document (for preview).");
+
+        me.MapDelete("/application/documents/{id:guid}", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, ProviderOnboarding o, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await o.DeleteDocumentAsync(id, ct), http))
+            .RequirePermission(Permissions.VerificationApply);
+
+        me.MapPost("/application/submit", async Task<Results<NoContent, ProblemHttpResult>> (ProviderOnboarding o, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await o.SubmitAsync(ct), http))
+            .RequirePermission(Permissions.VerificationApply)
+            .WithSummary("Sends the application to the review team.");
+
+        me.MapPost("/application/reapply", async Task<Results<NoContent, ProblemHttpResult>> (ProviderOnboarding o, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await o.ReapplyAsync(ct), http))
+            .RequirePermission(Permissions.VerificationApply)
+            .WithSummary("After a rejection, opens a new application.");
+
+        return api;
+    }
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> UploadDocumentAsync(
+        [FromForm] string? evidenceType, [FromForm] bool? consent, IFormFile? file, ProviderOnboarding o, HttpContext http, CancellationToken ct)
+    {
+        await using var stream = file?.OpenReadStream();
+        return NoContentOr(await o.UploadDocumentAsync(evidenceType, stream, file?.Length ?? 0, consent == true, ct), http);
+    }
+
+    private static async Task<Results<FileStreamHttpResult, ProblemHttpResult>> OpenDocumentAsync(
+        Guid id, ProviderOnboarding o, HttpContext http, CancellationToken ct)
+    {
+        var result = await o.OpenOwnDocumentAsync(id, ct);
+        if (result.IsFailure) return result.Error!.ToProblem(http);
+        http.Response.Headers.CacheControl = "private, no-store";
+        return TypedResults.File(result.Value.Content, result.Value.ContentType);
+    }
+}

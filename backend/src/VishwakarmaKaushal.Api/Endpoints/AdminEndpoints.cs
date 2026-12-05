@@ -5,6 +5,7 @@ using VishwakarmaKaushal.Application.Admin;
 using VishwakarmaKaushal.Application.Auth;
 using VishwakarmaKaushal.Application.Common;
 using VishwakarmaKaushal.Domain.Common;
+using static VishwakarmaKaushal.Api.Errors.EndpointResults;
 
 namespace VishwakarmaKaushal.Api.Endpoints;
 
@@ -94,10 +95,4 @@ internal static class AdminEndpoints
     }
 
     private static CategoryInput ToInput(CategoryRequest b) => new(b.ParentId, b.Slug, b.Icon, b.SortOrder, b.IsActive, b.NameEn, b.NameHi);
-
-    private static Results<Ok<T>, ProblemHttpResult> Respond<T>(Result<T> result, HttpContext http) =>
-        result.IsSuccess ? TypedResults.Ok(result.Value) : result.Error!.ToProblem(http);
-
-    private static Results<NoContent, ProblemHttpResult> NoContentOr(Result result, HttpContext http) =>
-        result.IsSuccess ? TypedResults.NoContent() : result.Error!.ToProblem(http);
 }

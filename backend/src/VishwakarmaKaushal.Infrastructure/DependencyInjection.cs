@@ -34,6 +34,12 @@ public static class DependencyInjection
         services.AddScoped<IAuditLog, AuditLog>();
         services.AddScoped<IAdminReadStore, AdminReadStore>();
         services.AddScoped<IAdminWriteStore, AdminWriteStore>();
+        services.AddScoped<Application.Catalog.ICatalogReadStore, Catalog.CatalogReadStore>();
+        services.AddScoped<Application.Providers.Abstractions.IProviderStore, Providers.ProviderStore>();
+        services.AddScoped<Application.Providers.Abstractions.INotificationWriter, Providers.NotificationWriter>();
+        services.AddScoped<Application.Verification.IVerificationReviewStore, Providers.VerificationReviewStore>();
+        services.AddOptions<Storage.StorageOptions>().BindConfiguration(Storage.StorageOptions.SectionName);
+        services.AddSingleton<IFileStorage, Storage.LocalFileStorage>();
 
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<IClock, SystemClock>();

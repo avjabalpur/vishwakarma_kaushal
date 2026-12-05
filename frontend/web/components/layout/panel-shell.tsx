@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { Wordmark } from "@/components/shared/wordmark";
 import { LanguageSwitcher } from "@/components/shared/language-switcher";
 import { PanelMobileNav } from "./panel-mobile-nav";
@@ -37,6 +37,28 @@ export function PanelShell({ areaName, navLabel, items, account, children }: Pan
       </PanelNavLink>
     </li>
   ));
+  // The active link and the language switcher read the current URL, so they stream in (needed for dynamic
+  // routes such as /admin/users/[id]); the fallback shows the same items without the active highlight.
+  const fallbackLinks = items.map((item) => (
+    <li key={item.href}>
+      <span className="flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-white/80">
+        <span aria-hidden="true" className="[&>svg]:size-5">
+          {item.icon}
+        </span>
+        {item.label}
+      </span>
+    </li>
+  ));
+  const navList = (
+    <Suspense fallback={<ul className="flex flex-col gap-1">{fallbackLinks}</ul>}>
+      <ul className="flex flex-col gap-1">{links}</ul>
+    </Suspense>
+  );
+  const languageSwitcher = (
+    <Suspense fallback={<div className="h-11" />}>
+      <LanguageSwitcher className="justify-start text-white hover:bg-white/10" />
+    </Suspense>
+  );
 
   return (
     <div className="flex min-h-dvh flex-col lg:flex-row">
@@ -46,10 +68,10 @@ export function PanelShell({ areaName, navLabel, items, account, children }: Pan
           <p className="text-xs font-semibold tracking-wide text-accent uppercase">{areaName}</p>
         </div>
         <nav aria-label={navLabel} className="flex-1 overflow-y-auto">
-          <ul className="flex flex-col gap-1">{links}</ul>
+          {navList}
         </nav>
         <div className="flex flex-col gap-2 border-t border-white/10 pt-4">
-          <LanguageSwitcher className="justify-start text-white hover:bg-white/10" />
+          {languageSwitcher}
           {account}
         </div>
       </aside>
@@ -57,9 +79,9 @@ export function PanelShell({ areaName, navLabel, items, account, children }: Pan
       <div className="sticky top-0 z-40 flex h-14 items-center justify-between bg-navy-950 px-4 text-white lg:hidden">
         <div className="flex items-center gap-2">
           <PanelMobileNav navLabel={navLabel} areaName={areaName}>
-            <ul className="flex flex-col gap-1">{links}</ul>
+            {navList}
             <div className="mt-4 flex flex-col gap-2 border-t border-white/10 pt-4">
-              <LanguageSwitcher className="justify-start text-white hover:bg-white/10" />
+              {languageSwitcher}
               {account}
             </div>
           </PanelMobileNav>

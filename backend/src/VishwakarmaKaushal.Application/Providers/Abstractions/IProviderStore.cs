@@ -1,0 +1,60 @@
+namespace VishwakarmaKaushal.Application.Providers.Abstractions;
+
+/// <summary>Provider profile, services and verification application data (Dapper in Infrastructure).</summary>
+public interface IProviderStore
+{
+    Task<Guid?> GetProviderIdAsync(Guid userId, CancellationToken ct);
+
+    Task<ProviderProfileDto?> GetProfileAsync(Guid providerId, CancellationToken ct);
+
+    Task<IReadOnlyList<ProviderServiceDto>> GetServicesAsync(Guid providerId, CancellationToken ct);
+
+    /// <summary>The open application (draft, submitted, under review or changes requested), if any.</summary>
+    Task<ApplicationDto?> GetOpenApplicationAsync(Guid providerId, CancellationToken ct);
+
+    Task<ApplicationDto?> GetLastDecidedApplicationAsync(Guid providerId, CancellationToken ct);
+
+    Task<CommunityDetailsDto?> GetCommunityAsync(Guid applicationId, CancellationToken ct);
+
+    Task<IReadOnlyList<DocumentDto>> GetDocumentsAsync(Guid applicationId, CancellationToken ct);
+
+    Task<IReadOnlyList<EvidenceTypeDto>> GetEvidenceTypesAsync(CancellationToken ct);
+
+    /// <summary>Creates the provider profile, grants the provider role, and opens a draft application.</summary>
+    Task<Guid> CreateProviderAsync(Guid userId, string displayName, DateTimeOffset now, CancellationToken ct);
+
+    Task<Guid> CreateDraftApplicationAsync(Guid providerId, DateTimeOffset now, CancellationToken ct);
+
+    /// <summary>Centre point of an active city region, or null.</summary>
+    Task<(double Latitude, double Longitude)?> GetCityCenterAsync(Guid regionId, CancellationToken ct);
+
+    Task UpdateProfileAsync(Guid providerId, ProfileInput input, double latitude, double longitude, CancellationToken ct);
+
+    /// <summary>Ids of active services (leaf categories under an active trade) among the given ids.</summary>
+    Task<IReadOnlyList<Guid>> FindActiveServiceCategoriesAsync(IReadOnlyCollection<Guid> categoryIds, CancellationToken ct);
+
+    Task ReplaceServicesAsync(Guid providerId, IReadOnlyList<ServiceInput> services, DateTimeOffset now, CancellationToken ct);
+
+    Task UpsertCommunityAsync(Guid applicationId, CommunityInput input, CancellationToken ct);
+
+    Task<(Guid Id, string Category)?> GetEvidenceTypeAsync(string code, CancellationToken ct);
+
+    /// <summary>Stores the document rows (file, consent, document) and returns storage keys of replaced documents.</summary>
+    Task<IReadOnlyList<string>> AddDocumentAsync(Guid userId, Guid applicationId, Guid evidenceTypeId, string evidenceCategory,
+        string storageKey, string contentType, long sizeBytes, DateTimeOffset now, CancellationToken ct);
+
+    /// <summary>Deletes the document (if it belongs to the application) and returns its storage key.</summary>
+    Task<string?> DeleteDocumentAsync(Guid applicationId, Guid documentId, CancellationToken ct);
+
+    Task SetApplicationStatusAsync(Guid applicationId, string fromStatus, string toStatus, Guid actorUserId, string? note,
+        DateTimeOffset now, CancellationToken ct);
+
+    /// <summary>Storage key and content type of a document owned by this provider's applications.</summary>
+    Task<(string StorageKey, string ContentType)?> GetOwnDocumentFileAsync(Guid providerId, Guid documentId, CancellationToken ct);
+}
+
+/// <summary>In-app notifications. Text is rendered by the apps from Type + Data, in the user's language.</summary>
+public interface INotificationWriter
+{
+    Task AddAsync(Guid userId, string type, object data, CancellationToken ct);
+}

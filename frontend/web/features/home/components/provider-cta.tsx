@@ -23,10 +23,7 @@ export function ProviderCta() {
             </h2>
             <p className="text-white/80">{t("description")}</p>
             <div className="flex flex-wrap gap-3 pt-2">
-              <Link
-                href={{ pathname: "/login", query: { next: "/account" } }}
-                className={buttonVariants({ variant: "accent", size: "lg" })}
-              >
+              <Link href="/provider/onboarding" className={buttonVariants({ variant: "accent", size: "lg" })}>
                 {t("register")}
               </Link>
             </div>

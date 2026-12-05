@@ -91,7 +91,28 @@
       "invalid_category": "Slug must use lowercase letters, digits and hyphens; English and Hindi names are required.",
       "invalid_category_parent": "Services can only be added under a top-level trade."
     },
-    "forbidden": "You don't have permission to do this."
+    "forbidden": "You don't have permission to do this.",
+    "provider": {
+      "not_started": "Start your professional registration first.",
+      "already_started": "You have already started registration.",
+      "invalid_profile": "Check your name (2–100 characters), experience (0–80 years), travel distance (1–100 km) and city.",
+      "invalid_pricing": "Check the prices: enter a price (unless priced after inspection), a maximum not below it, and a unit for per-unit pricing.",
+      "invalid_services": "Choose at least one service (up to 30).",
+      "invalid_community": "Fill in your sub-community; the reference mobile must be a valid 10-digit number.",
+      "invalid_document": "Upload a JPG, PNG, WebP or PDF file up to 5 MB.",
+      "consent_required": "Please agree that your documents are used only for verification.",
+      "incomplete": "Complete your profile, services, community details and the required documents before submitting.",
+      "not_approved": "Your professional profile is not approved yet.",
+      "suspended": "Your professional profile is suspended."
+    },
+    "verification": {
+      "not_editable": "This application is with the review team and can't be changed now.",
+      "not_awaiting_decision": "Only submitted applications can be approved, rejected or sent back.",
+      "reason_required": "Please write a reason (at least 5 characters) for the professional.",
+      "invalid_decision": "Choose approve, reject or request changes.",
+      "application_not_found": "Application not found.",
+      "document_not_found": "Document not found."
+    }
   },
   "validation": {
     "phone": "Enter a valid 10-digit mobile number.",

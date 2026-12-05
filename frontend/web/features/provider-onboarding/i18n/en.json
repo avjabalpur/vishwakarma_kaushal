@@ -1,0 +1,122 @@
+{
+  "metaTitle": "Register as a professional",
+  "title": "Register as a professional",
+  "subtitle": "Join Vishwakarma Kaushal and get work from customers near you.",
+  "start": {
+    "heading": "Before you start",
+    "eligibility": "Registration is open to members of the Vishwakarma community. Our team checks every application before a profile goes live.",
+    "needTitle": "Keep these ready",
+    "need": {
+      "aadhaar": "Full Aadhaar card (front and back), required",
+      "community": "Community proof such as a samaj letter or PM Vishwakarma certificate (optional, speeds up review)",
+      "skills": "Services you offer and your usual prices"
+    },
+    "nameLabel": "Your name (shown to customers)",
+    "nameHint": "For example: Ramesh Vishwakarma",
+    "submit": "Start registration"
+  },
+  "steps": {
+    "label": "Registration steps",
+    "profile": "Profile",
+    "services": "Services and prices",
+    "community": "Community",
+    "documents": "Documents",
+    "review": "Review and submit",
+    "done": "Done",
+    "todo": "To do"
+  },
+  "profile": {
+    "heading": "Your profile",
+    "displayName": "Name shown to customers",
+    "businessName": "Business or shop name (optional)",
+    "bio": "About your work (optional)",
+    "bioHint": "Your experience, specialities and the kind of jobs you take. Up to 1000 characters.",
+    "experience": "Years of experience",
+    "city": "City you work from",
+    "cityPlaceholder": "Choose your city",
+    "useLocation": "Use my current location",
+    "locating": "Finding your location…",
+    "locationSaved": "Your exact location will be used for distance search.",
+    "locationDenied": "Location permission was denied. The city centre will be used instead.",
+    "radius": "How far will you travel? (km)",
+    "languages": "Languages you speak",
+    "lang": {
+      "hi": "Hindi",
+      "en": "English",
+      "mr": "Marathi",
+      "gu": "Gujarati",
+      "pa": "Punjabi",
+      "bn": "Bengali"
+    }
+  },
+  "services": {
+    "heading": "Services and prices",
+    "help": "Choose the services you offer and your usual price. You can change these later.",
+    "selected": "{count, plural, =0 {No services selected} one {# service selected} other {# services selected}}",
+    "pricingType": "Price type",
+    "pricing": {
+      "per_visit": "Per visit",
+      "per_hour": "Per hour",
+      "per_day": "Per day",
+      "fixed": "Fixed price",
+      "per_unit": "Per unit",
+      "starting_from": "Starting from",
+      "on_inspection": "After inspection"
+    },
+    "priceMin": "Price (₹)",
+    "priceMax": "Up to (₹, optional)",
+    "unit": "Unit",
+    "unitHint": "For example: sq ft, door, point",
+    "notes": "Note for customers (optional)"
+  },
+  "community": {
+    "heading": "Community details",
+    "help": "This helps our team confirm community membership. Fields other than sub-community are optional.",
+    "subCommunity": "Sub-community",
+    "subCommunityHint": "For example: Lohar, Badhai, Sutar, Panchal, Jangid",
+    "samajName": "Samaj or community organisation",
+    "samajCity": "Samaj city",
+    "referenceName": "Reference person (optional)",
+    "referencePhone": "Reference person's mobile (optional)"
+  },
+  "documents": {
+    "heading": "Documents",
+    "help": "Upload clear photos or PDFs (JPG, PNG, WebP or PDF, up to 5 MB). Documents are private: only the verification team can see them, and they are deleted 90 days after a decision.",
+    "required": "Required",
+    "optional": "Optional",
+    "uploaded": "Uploaded",
+    "choose": "Choose file",
+    "replace": "Replace",
+    "view": "View",
+    "remove": "Remove",
+    "consent": "I agree that these documents are used only to verify my registration.",
+    "consentNeeded": "Please tick the agreement above before uploading.",
+    "tooLarge": "This file is larger than 5 MB.",
+    "uploading": "Uploading…",
+    "rejectedNote": "Reviewer note: {note}"
+  },
+  "review": {
+    "heading": "Review and submit",
+    "help": "Check that everything is complete. After you submit, the review team will check your application. You can't make changes while it is being reviewed.",
+    "incomplete": "Complete these steps first:",
+    "submit": "Submit application",
+    "allSet": "Everything is ready to submit."
+  },
+  "status": {
+    "submittedTitle": "Application submitted",
+    "submittedText": "Thank you. Our team is reviewing your application. We'll notify you here once there's a decision.",
+    "underReviewTitle": "Your application is being reviewed",
+    "submittedAt": "Submitted on {date}",
+    "approvedTitle": "You're approved!",
+    "approvedText": "Your professional profile is live. Customers can now find you and send you requests.",
+    "openPanel": "Open my professional panel",
+    "changesTitle": "Changes requested",
+    "changesText": "The review team asked for changes. Update your details below and submit again.",
+    "rejectedTitle": "Application not approved",
+    "rejectedText": "Your application was not approved. You can apply again with updated details.",
+    "reason": "Reason: {reason}",
+    "reapply": "Apply again"
+  },
+  "next": "Save and continue",
+  "saveOnly": "Save"
+}

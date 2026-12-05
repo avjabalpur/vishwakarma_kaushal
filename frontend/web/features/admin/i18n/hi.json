@@ -36,7 +36,11 @@
     "lastLogin": "आख़िरी लॉगिन",
     "view": "देखें",
     "empty": "इन फ़िल्टर से कोई उपयोगकर्ता नहीं मिला।",
-    "statuses": { "active": "सक्रिय", "blocked": "ब्लॉक", "deleted": "हटाया गया" }
+    "statuses": {
+      "active": "सक्रिय",
+      "blocked": "ब्लॉक",
+      "deleted": "हटाया गया"
+    }
   },
   "user": {
     "title": "उपयोगकर्ता विवरण",
@@ -113,5 +117,66 @@
     "entity": "रिकॉर्ड",
     "details": "विवरण",
     "empty": "अभी तक कोई कार्य दर्ज नहीं है।"
+  },
+  "applications": {
+    "title": "सत्यापन",
+    "description": "मंज़ूरी का इंतज़ार कर रहे पेशेवर, सबसे पुराने पहले।",
+    "empty": "यहां कोई आवेदन नहीं है।",
+    "filterLabel": "दिखाएं",
+    "filters": {
+      "waiting": "निर्णय बाकी",
+      "changes_requested": "बदलाव मांगे गए",
+      "approved": "मंज़ूर",
+      "rejected": "अस्वीकृत",
+      "draft": "अभी जमा नहीं हुआ"
+    },
+    "statuses": {
+      "draft": "ड्राफ़्ट",
+      "submitted": "जमा हुआ",
+      "under_review": "जांच में",
+      "changes_requested": "बदलाव मांगे गए",
+      "approved": "मंज़ूर",
+      "rejected": "अस्वीकृत",
+      "withdrawn": "वापस लिया"
+    },
+    "name": "पेशेवर",
+    "phone": "मोबाइल",
+    "city": "शहर",
+    "submitted": "जमा किया",
+    "documents": "दस्तावेज़",
+    "status": "स्थिति",
+    "open": "खोलें",
+    "backToList": "सत्यापन पर वापस",
+    "profile": "प्रोफ़ाइल",
+    "experience": "{years, plural, one {# वर्ष} other {# वर्ष}} का अनुभव",
+    "radius": "{km} किमी तक जाते हैं",
+    "languages": "भाषाएं",
+    "location": "लोकेशन",
+    "locationSet": "सेट है",
+    "notSet": "सेट नहीं",
+    "services": "सेवाएं और कीमतें",
+    "onInspection": "जांच के बाद",
+    "community": "समाज",
+    "subCommunity": "उप-समाज",
+    "samajName": "समाज",
+    "samajCity": "समाज का शहर",
+    "reference": "संदर्भ",
+    "documentsTitle": "दस्तावेज़",
+    "noDocument": "अपलोड नहीं हुआ",
+    "viewDocument": "देखें",
+    "documentsNote": "दस्तावेज़ खोलना ऑडिट लॉग में दर्ज होता है।",
+    "history": "इतिहास",
+    "by": "{who} द्वारा",
+    "startReview": "जांच शुरू करें",
+    "startReviewHelp": "आवेदन को 'जांच में' चिह्नित करता है ताकि दूसरों को पता रहे कि यह आपके पास है।",
+    "decision": "निर्णय",
+    "approve": "मंज़ूर करें",
+    "reject": "अस्वीकार करें",
+    "requestChanges": "बदलाव मांगें",
+    "reason": "पेशेवर के लिए कारण",
+    "reasonHint": "अस्वीकार करने और बदलाव मांगने के लिए ज़रूरी। पेशेवर यह टेक्स्ट देखता है।",
+    "decide": "निर्णय की पुष्टि करें",
+    "decided": "निर्णय सेव हुआ।",
+    "required": "ज़रूरी"
   }
 }

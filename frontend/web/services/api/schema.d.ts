@@ -232,6 +232,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Active trades and services, with English and Hindi names. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CategoryItem"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/regions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Active states and cities, with English and Hindi names; cities include their centre point. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RegionItem"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/stats": {
         parameters: {
             query?: never;
@@ -755,6 +827,547 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/provider/onboarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Registration progress: profile, services, community details, documents and application status. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OnboardingState"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/provider/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Starts professional registration: creates the profile and a draft application, grants the provider role. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StartProviderRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/provider/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Profile, city (or GPS point) and travel distance. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProviderProfileRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/provider/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replaces the offered services and prices (amounts in paise). Services left out are deactivated. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetProviderServicesRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/provider/application/community": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CommunityRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/provider/application/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Uploads one verification document (multipart: evidenceType, consent=true, file). Replaces an earlier file of the same type. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        evidenceType?: string;
+                    } & {
+                        consent?: boolean;
+                    } & {
+                        file?: components["schemas"]["IFormFile"];
+                    };
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/provider/application/documents/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your own uploaded document (for preview). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/provider/application/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sends the application to the review team. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/provider/application/reapply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** After a rejection, opens a new application. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/verification/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Applications waiting for a decision (oldest first), or all with the given status. */
+        get: {
+            parameters: {
+                query?: {
+                    status?: string;
+                    page?: number | string;
+                    pageSize?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfApplicationQueueItem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/verification/applications/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApplicationDetail"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/verification/applications/{id}/start-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/verification/applications/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VerificationDecisionRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/verification/documents/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Streams a verification document (never a public URL). Each view is written to the audit log. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -814,6 +1427,51 @@ export interface components {
             /** Format: date-time */
             lastLoginAt: null | string;
         };
+        ApplicationDetail: {
+            application: components["schemas"]["ApplicationDto"];
+            /** Format: uuid */
+            providerUserId: string;
+            phoneE164: string;
+            profile: components["schemas"]["ProviderProfileDto"];
+            services: components["schemas"]["ProviderServiceDto"][];
+            community: null | components["schemas"]["CommunityDetailsDto"];
+            documents: components["schemas"]["DocumentDto"][];
+            evidenceTypes: components["schemas"]["EvidenceTypeDto"][];
+            events: components["schemas"]["ApplicationEventDto"][];
+        };
+        ApplicationDto: {
+            /** Format: uuid */
+            id: string;
+            status: string;
+            /** Format: date-time */
+            submittedAt: null | string;
+            /** Format: date-time */
+            decidedAt: null | string;
+            decisionReason: null | string;
+        };
+        ApplicationEventDto: {
+            fromStatus: null | string;
+            toStatus: string;
+            actorPhone: null | string;
+            note: null | string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ApplicationQueueItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            providerId: string;
+            displayName: string;
+            phoneE164: string;
+            status: string;
+            /** Format: date-time */
+            submittedAt: null | string;
+            /** Format: int32 */
+            documentCount: number | string;
+            cityNameEn: null | string;
+            cityNameHi: null | string;
+        };
         AuditLogItem: {
             /** Format: uuid */
             id: string;
@@ -829,6 +1487,18 @@ export interface components {
             entityId: string;
             changes: string;
         };
+        CategoryItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            parentId: null | string;
+            slug: string;
+            icon: null | string;
+            /** Format: int32 */
+            sortOrder: number | string;
+            nameEn: string;
+            nameHi: string;
+        };
         CategoryRequest: {
             /** Format: uuid */
             parentId?: null | string;
@@ -840,6 +1510,20 @@ export interface components {
             nameEn?: null | string;
             nameHi?: null | string;
         };
+        CommunityDetailsDto: {
+            subCommunity: null | string;
+            samajName: null | string;
+            samajCity: null | string;
+            referenceName: null | string;
+            referencePhone: null | string;
+        };
+        CommunityRequest: {
+            subCommunity: null | string;
+            samajName?: null | string;
+            samajCity?: null | string;
+            referenceName?: null | string;
+            referencePhone?: null | string;
+        };
         CreatedIdResponse: {
             /** Format: uuid */
             id: string;
@@ -850,6 +1534,27 @@ export interface components {
             description?: null | string;
             permissions?: null | string[];
         };
+        DocumentDto: {
+            /** Format: uuid */
+            id: string;
+            evidenceTypeCode: string;
+            contentType: string;
+            /** Format: int64 */
+            sizeBytes: number | string;
+            reviewStatus: string;
+            reviewNote: null | string;
+            /** Format: date-time */
+            uploadedAt: string;
+        };
+        EvidenceTypeDto: {
+            code: string;
+            category: string;
+            isRequired: boolean;
+            nameEn: string;
+            nameHi: string;
+        };
+        /** Format: binary */
+        IFormFile: string;
         LoginResponse: {
             /** Format: uuid */
             userId: string;
@@ -870,6 +1575,24 @@ export interface components {
             roles: string[];
             permissions: string[];
         };
+        OnboardingCompletion: {
+            profile: boolean;
+            services: boolean;
+            community: boolean;
+            documents: boolean;
+            isComplete?: boolean;
+        };
+        OnboardingState: {
+            started: boolean;
+            profile: null | components["schemas"]["ProviderProfileDto"];
+            services: components["schemas"]["ProviderServiceDto"][];
+            application: null | components["schemas"]["ApplicationDto"];
+            lastDecidedApplication: null | components["schemas"]["ApplicationDto"];
+            community: null | components["schemas"]["CommunityDetailsDto"];
+            documents: components["schemas"]["DocumentDto"][];
+            evidenceTypes: components["schemas"]["EvidenceTypeDto"][];
+            completion: components["schemas"]["OnboardingCompletion"];
+        };
         OtpRequestedResponse: {
             /** Format: int32 */
             expiresInSeconds: number | string;
@@ -878,6 +1601,15 @@ export interface components {
         };
         PagedResultOfAdminUserListItem: {
             items: components["schemas"]["AdminUserListItem"][];
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            pageSize: number | string;
+            /** Format: int64 */
+            totalCount: number | string;
+        };
+        PagedResultOfApplicationQueueItem: {
+            items: components["schemas"]["ApplicationQueueItem"][];
             /** Format: int32 */
             page: number | string;
             /** Format: int32 */
@@ -898,8 +1630,91 @@ export interface components {
             code: string;
             description: string;
         };
+        ProviderProfileDto: {
+            /** Format: uuid */
+            id: string;
+            displayName: string;
+            businessName: null | string;
+            bio: null | string;
+            /** Format: int32 */
+            experienceYears: null | number | string;
+            /** Format: uuid */
+            baseRegionId: null | string;
+            /** Format: double */
+            latitude: null | number | string;
+            /** Format: double */
+            longitude: null | number | string;
+            /** Format: int32 */
+            serviceRadiusKm: number | string;
+            status: string;
+            isAvailable: boolean;
+            languages: string[];
+            /** Format: double */
+            ratingAvg: number | string;
+            /** Format: int32 */
+            ratingCount: number | string;
+            /** Format: int32 */
+            completedJobsCount: number | string;
+        };
+        ProviderProfileRequest: {
+            displayName: null | string;
+            businessName?: null | string;
+            bio?: null | string;
+            /** Format: int32 */
+            experienceYears?: null | number | string;
+            /** Format: uuid */
+            baseRegionId?: null | string;
+            /** Format: double */
+            latitude?: null | number | string;
+            /** Format: double */
+            longitude?: null | number | string;
+            /** Format: int32 */
+            serviceRadiusKm?: null | number | string;
+            languages?: null | string[];
+        };
+        ProviderServiceDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            categoryId: string;
+            categoryNameEn: string;
+            categoryNameHi: string;
+            pricingType: string;
+            /** Format: int64 */
+            priceMinPaise: null | number | string;
+            /** Format: int64 */
+            priceMaxPaise: null | number | string;
+            unit: null | string;
+            notes: null | string;
+            isActive: boolean;
+        };
+        ProviderServiceRequest: {
+            /** Format: uuid */
+            categoryId: string;
+            pricingType: null | string;
+            /** Format: int64 */
+            priceMinPaise?: null | number | string;
+            /** Format: int64 */
+            priceMaxPaise?: null | number | string;
+            unit?: null | string;
+            notes?: null | string;
+        };
         RefreshTokenRequest: {
             refreshToken: null | string;
+        };
+        RegionItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            parentId: null | string;
+            kind: string;
+            slug: string;
+            nameEn: string;
+            nameHi: string;
+            /** Format: double */
+            latitude: null | number | string;
+            /** Format: double */
+            longitude: null | number | string;
         };
         RequestOtpRequest: {
             phone: null | string;
@@ -913,11 +1728,21 @@ export interface components {
             /** Format: int64 */
             userCount: number | string;
         };
+        SetProviderServicesRequest: {
+            services: null | components["schemas"]["ProviderServiceRequest"][];
+        };
         SetRolePermissionsRequest: {
             permissions: null | string[];
         };
         SetUserRolesRequest: {
             roles: null | string[];
+        };
+        StartProviderRequest: {
+            displayName: null | string;
+        };
+        VerificationDecisionRequest: {
+            decision: null | string;
+            reason?: null | string;
         };
         VerifyOtpRequest: {
             phone: null | string;

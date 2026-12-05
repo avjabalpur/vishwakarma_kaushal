@@ -61,6 +61,9 @@ var api = app.MapGroup("/api/v1");
 api.MapAuthEndpoints();
 api.MapMeEndpoints();
 api.MapAdminEndpoints();
+api.MapCatalogEndpoints();
+api.MapProviderEndpoints();
+api.MapVerificationEndpoints();
 
 await app.RunAsync();
 

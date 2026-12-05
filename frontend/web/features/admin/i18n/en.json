@@ -36,7 +36,11 @@
     "lastLogin": "Last login",
     "view": "View",
     "empty": "No users match these filters.",
-    "statuses": { "active": "Active", "blocked": "Blocked", "deleted": "Deleted" }
+    "statuses": {
+      "active": "Active",
+      "blocked": "Blocked",
+      "deleted": "Deleted"
+    }
   },
   "user": {
     "title": "User details",
@@ -113,5 +117,66 @@
     "entity": "Record",
     "details": "Details",
     "empty": "No actions recorded yet."
+  },
+  "applications": {
+    "title": "Verification",
+    "description": "Professionals waiting for approval, oldest first.",
+    "empty": "No applications here.",
+    "filterLabel": "Show",
+    "filters": {
+      "waiting": "Waiting for decision",
+      "changes_requested": "Changes requested",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "draft": "Not submitted yet"
+    },
+    "statuses": {
+      "draft": "Draft",
+      "submitted": "Submitted",
+      "under_review": "Under review",
+      "changes_requested": "Changes requested",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    },
+    "name": "Professional",
+    "phone": "Mobile",
+    "city": "City",
+    "submitted": "Submitted",
+    "documents": "Documents",
+    "status": "Status",
+    "open": "Open",
+    "backToList": "Back to verification",
+    "profile": "Profile",
+    "experience": "{years, plural, one {# year} other {# years}} experience",
+    "radius": "Travels up to {km} km",
+    "languages": "Languages",
+    "location": "Location",
+    "locationSet": "Set",
+    "notSet": "Not set",
+    "services": "Services and prices",
+    "onInspection": "After inspection",
+    "community": "Community",
+    "subCommunity": "Sub-community",
+    "samajName": "Samaj",
+    "samajCity": "Samaj city",
+    "reference": "Reference",
+    "documentsTitle": "Documents",
+    "noDocument": "Not uploaded",
+    "viewDocument": "View",
+    "documentsNote": "Opening a document is recorded in the audit log.",
+    "history": "History",
+    "by": "by {who}",
+    "startReview": "Start review",
+    "startReviewHelp": "Marks the application as being reviewed so others know you have it.",
+    "decision": "Decision",
+    "approve": "Approve",
+    "reject": "Reject",
+    "requestChanges": "Request changes",
+    "reason": "Reason for the professional",
+    "reasonHint": "Required for reject and request changes. The professional sees this text.",
+    "decide": "Confirm decision",
+    "decided": "Decision saved.",
+    "required": "Required"
   }
 }

@@ -1,0 +1,66 @@
+using Dapper;
+using VishwakarmaKaushal.Application.Catalog;
+using VishwakarmaKaushal.Infrastructure.Persistence;
+
+namespace VishwakarmaKaushal.Infrastructure.Catalog;
+
+public sealed class CatalogReadStore(DbSession session) : ICatalogReadStore
+{
+    public async Task<IReadOnlyList<CategoryItem>> GetActiveCategoriesAsync(CancellationToken cancellationToken)
+    {
+        // A service is listed only when its trade is active too.
+        const string sql = """
+            SELECT c.id AS Id, c.parent_id AS ParentId, c.slug AS Slug, c.icon AS Icon, c.sort_order AS SortOrder,
+                   COALESCE(en.name, c.slug) AS NameEn, COALESCE(hi.name, en.name, c.slug) AS NameHi
+            FROM categories c
+            LEFT JOIN categories p ON p.id = c.parent_id
+            LEFT JOIN category_translations en ON en.category_id = c.id AND en.locale = 'en'
+            LEFT JOIN category_translations hi ON hi.category_id = c.id AND hi.locale = 'hi'
+            WHERE c.is_active AND (p.id IS NULL OR p.is_active)
+            ORDER BY c.parent_id NULLS FIRST, c.sort_order, c.slug
+            """;
+        var connection = await session.GetConnectionAsync(cancellationToken).ConfigureAwait(false);
+        var rows = await connection.QueryAsync<CategoryRow>(new CommandDefinition(sql, cancellationToken: cancellationToken)).ConfigureAwait(false);
+        return rows.Select(r => new CategoryItem(r.Id, r.ParentId, r.Slug, r.Icon, r.SortOrder, r.NameEn, r.NameHi)).ToList();
+    }
+
+    public async Task<IReadOnlyList<RegionItem>> GetActiveRegionsAsync(CancellationToken cancellationToken)
+    {
+        const string sql = """
+            SELECT r.id AS Id, r.parent_id AS ParentId, r.kind AS Kind, r.slug AS Slug,
+                   COALESCE(en.name, r.slug) AS NameEn, COALESCE(hi.name, en.name, r.slug) AS NameHi,
+                   ST_Y(r.center::geometry) AS Latitude, ST_X(r.center::geometry) AS Longitude
+            FROM regions r
+            LEFT JOIN region_translations en ON en.region_id = r.id AND en.locale = 'en'
+            LEFT JOIN region_translations hi ON hi.region_id = r.id AND hi.locale = 'hi'
+            WHERE r.is_active
+            ORDER BY r.parent_id NULLS FIRST, en.name
+            """;
+        var connection = await session.GetConnectionAsync(cancellationToken).ConfigureAwait(false);
+        var rows = await connection.QueryAsync<RegionRow>(new CommandDefinition(sql, cancellationToken: cancellationToken)).ConfigureAwait(false);
+        return rows.Select(r => new RegionItem(r.Id, r.ParentId, r.Kind, r.Slug, r.NameEn, r.NameHi, r.Latitude, r.Longitude)).ToList();
+    }
+
+    private sealed class CategoryRow
+    {
+        public Guid Id { get; set; }
+        public Guid? ParentId { get; set; }
+        public string Slug { get; set; } = "";
+        public string? Icon { get; set; }
+        public int SortOrder { get; set; }
+        public string NameEn { get; set; } = "";
+        public string NameHi { get; set; } = "";
+    }
+
+    private sealed class RegionRow
+    {
+        public Guid Id { get; set; }
+        public Guid? ParentId { get; set; }
+        public string Kind { get; set; } = "";
+        public string Slug { get; set; } = "";
+        public string NameEn { get; set; } = "";
+        public string NameHi { get; set; } = "";
+        public double? Latitude { get; set; }
+        public double? Longitude { get; set; }
+    }
+}

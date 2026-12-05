@@ -1,0 +1,310 @@
+using System.Text.RegularExpressions;
+using VishwakarmaKaushal.Application.Auth.Abstractions;
+using VishwakarmaKaushal.Application.Common;
+using VishwakarmaKaushal.Application.Common.Abstractions;
+using VishwakarmaKaushal.Application.Providers.Abstractions;
+using VishwakarmaKaushal.Domain.Common;
+using VishwakarmaKaushal.Domain.Providers;
+using VishwakarmaKaushal.Domain.Users;
+using VishwakarmaKaushal.Domain.Verification;
+
+namespace VishwakarmaKaushal.Application.Providers;
+
+/// <summary>
+/// Provider registration: start, profile, services, community details, documents, submit.
+/// Everything is "me"-scoped: the provider is always looked up from the signed-in user, never from a client id.
+/// </summary>
+public sealed partial class ProviderOnboarding(
+    IProviderStore store,
+    IFileStorage files,
+    IUserAccessCache accessCache,
+    IUnitOfWork unitOfWork,
+    ICurrentUser currentUser,
+    IClock clock)
+{
+    private const int MaxServices = 30;
+
+    public async Task<OnboardingState> GetStateAsync(CancellationToken ct)
+    {
+        var userId = currentUser.RequireUserId();
+        var evidenceTypes = await store.GetEvidenceTypesAsync(ct).ConfigureAwait(false);
+        var providerId = await store.GetProviderIdAsync(userId, ct).ConfigureAwait(false);
+        if (providerId is null)
+        {
+            return new OnboardingState(false, null, [], null, null, null, [], evidenceTypes, new OnboardingCompletion(false, false, false, false));
+        }
+
+        var profile = await store.GetProfileAsync(providerId.Value, ct).ConfigureAwait(false);
+        var services = await store.GetServicesAsync(providerId.Value, ct).ConfigureAwait(false);
+        var application = await store.GetOpenApplicationAsync(providerId.Value, ct).ConfigureAwait(false);
+        var lastDecided = await store.GetLastDecidedApplicationAsync(providerId.Value, ct).ConfigureAwait(false);
+        var community = application is null ? null : await store.GetCommunityAsync(application.Id, ct).ConfigureAwait(false);
+        var documents = application is null ? [] : await store.GetDocumentsAsync(application.Id, ct).ConfigureAwait(false);
+
+        var completion = new OnboardingCompletion(
+            Profile: profile is { Latitude: not null, Longitude: not null } && profile.DisplayName.Length >= 2,
+            Services: services.Any(s => s.IsActive),
+            Community: !string.IsNullOrWhiteSpace(community?.SubCommunity),
+            Documents: evidenceTypes.Where(e => e.IsRequired).All(e => documents.Any(d => d.EvidenceTypeCode == e.Code)));
+
+        return new OnboardingState(true, profile, services, application, lastDecided, community, documents, evidenceTypes, completion);
+    }
+
+    /// <summary>Creates the provider profile and grants the provider role. The customer role stays.</summary>
+    public async Task<Result> StartAsync(string? displayName, CancellationToken ct)
+    {
+        var userId = currentUser.RequireUserId();
+        var name = displayName?.Trim() ?? string.Empty;
+        if (name.Length is < 2 or > 100)
+        {
+            return ProviderErrors.InvalidProfile;
+        }
+
+        if (await store.GetProviderIdAsync(userId, ct).ConfigureAwait(false) is not null)
+        {
+            return ProviderErrors.AlreadyStarted;
+        }
+
+        await using (var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false))
+        {
+            await store.CreateProviderAsync(userId, name, clock.UtcNow, ct).ConfigureAwait(false);
+            await transaction.CommitAsync(ct).ConfigureAwait(false);
+        }
+
+        await accessCache.InvalidateAsync(userId, ct).ConfigureAwait(false); // new provider permissions apply now
+        return Result.Success();
+    }
+
+    /// <summary>After a rejection, opens a new draft application (the old one stays for the reviewers' history).</summary>
+    public async Task<Result> ReapplyAsync(CancellationToken ct)
+    {
+        var providerId = await RequireProviderIdAsync(ct).ConfigureAwait(false);
+        if (providerId is null) return ProviderErrors.NotStarted;
+        if (await store.GetOpenApplicationAsync(providerId.Value, ct).ConfigureAwait(false) is not null) return Result.Success();
+
+        await store.CreateDraftApplicationAsync(providerId.Value, clock.UtcNow, ct).ConfigureAwait(false);
+        return Result.Success();
+    }
+
+    public async Task<Result> UpdateProfileAsync(ProfileInput input, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        var providerId = await RequireProviderIdAsync(ct).ConfigureAwait(false);
+        if (providerId is null) return ProviderErrors.NotStarted;
+
+        var name = input.DisplayName?.Trim() ?? string.Empty;
+        var languages = (input.Languages ?? []).Select(l => l.Trim()).Distinct(StringComparer.Ordinal).ToArray();
+        if (name.Length is < 2 or > 100
+            || input.BusinessName?.Trim().Length > 120
+            || input.Bio?.Trim().Length > 1000
+            || input.ExperienceYears is < 0 or > 80
+            || input.ServiceRadiusKm is null or < 1 or > 100
+            || languages.Length > 10 || languages.Any(l => !Locale().IsMatch(l)))
+        {
+            return ProviderErrors.InvalidProfile;
+        }
+
+        // Location: the browser's GPS point when given, otherwise the chosen city's centre.
+        (double Latitude, double Longitude)? point = null;
+        if (input.Latitude is { } lat && input.Longitude is { } lng && lat is >= 6 and <= 38 && lng is >= 68 and <= 98)
+        {
+            point = (lat, lng);
+        }
+        else if (input.BaseRegionId is { } regionId)
+        {
+            point = await store.GetCityCenterAsync(regionId, ct).ConfigureAwait(false);
+        }
+
+        if (point is null || input.BaseRegionId is null)
+        {
+            return ProviderErrors.InvalidProfile;
+        }
+
+        var clean = input with
+        {
+            DisplayName = name,
+            BusinessName = Clean(input.BusinessName),
+            Bio = Clean(input.Bio),
+            Languages = languages,
+        };
+        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        await store.UpdateProfileAsync(providerId.Value, clean, point.Value.Latitude, point.Value.Longitude, ct).ConfigureAwait(false);
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
+        return Result.Success();
+    }
+
+    public async Task<Result> SetServicesAsync(IReadOnlyList<ServiceInput>? services, CancellationToken ct)
+    {
+        var providerId = await RequireProviderIdAsync(ct).ConfigureAwait(false);
+        if (providerId is null) return ProviderErrors.NotStarted;
+
+        var list = services ?? [];
+        if (list.Count is 0 or > MaxServices || list.Select(s => s.CategoryId).Distinct().Count() != list.Count)
+        {
+            return ProviderErrors.InvalidServices;
+        }
+
+        foreach (var s in list)
+        {
+            var pricing = PricingTypes.Validate(s.PricingType, s.PriceMinPaise, s.PriceMaxPaise, s.Unit);
+            if (pricing.IsFailure) return pricing;
+            if (s.Notes?.Length > 500 || s.Unit?.Length > 30) return ProviderErrors.InvalidPricing;
+        }
+
+        var valid = await store.FindActiveServiceCategoriesAsync(list.Select(s => s.CategoryId).ToArray(), ct).ConfigureAwait(false);
+        if (valid.Count != list.Count)
+        {
+            return ProviderErrors.InvalidServices;
+        }
+
+        var cleaned = list.Select(s => s with
+        {
+            PriceMinPaise = s.PricingType == PricingTypes.OnInspection ? null : s.PriceMinPaise,
+            PriceMaxPaise = s.PricingType == PricingTypes.OnInspection ? null : s.PriceMaxPaise,
+            Unit = Clean(s.Unit),
+            Notes = Clean(s.Notes),
+        }).ToList();
+
+        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        await store.ReplaceServicesAsync(providerId.Value, cleaned, clock.UtcNow, ct).ConfigureAwait(false);
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
+        return Result.Success();
+    }
+
+    public async Task<Result> SaveCommunityAsync(CommunityInput input, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        var editable = await RequireEditableApplicationAsync(ct).ConfigureAwait(false);
+        if (editable.IsFailure) return editable.Error!;
+
+        string? referencePhone = null;
+        if (!string.IsNullOrWhiteSpace(input.ReferencePhone))
+        {
+            var parsed = PhoneNumber.Parse(input.ReferencePhone);
+            if (parsed.IsFailure) return ProviderErrors.InvalidCommunity;
+            referencePhone = parsed.Value.E164;
+        }
+
+        if (string.IsNullOrWhiteSpace(input.SubCommunity) || input.SubCommunity.Trim().Length > 80
+            || input.SamajName?.Trim().Length > 120 || input.SamajCity?.Trim().Length > 80 || input.ReferenceName?.Trim().Length > 100)
+        {
+            return ProviderErrors.InvalidCommunity;
+        }
+
+        await store.UpsertCommunityAsync(editable.Value, new CommunityInput(input.SubCommunity.Trim(), Clean(input.SamajName),
+            Clean(input.SamajCity), Clean(input.ReferenceName), referencePhone), ct).ConfigureAwait(false);
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Stores one verification document. The file type is taken from its content (not its name). Uploading the same
+    /// document type again replaces the previous file.
+    /// </summary>
+    public async Task<Result> UploadDocumentAsync(string? evidenceTypeCode, Stream? content, long length, bool consent, CancellationToken ct)
+    {
+        var userId = currentUser.RequireUserId();
+        if (!consent) return ProviderErrors.ConsentRequired;
+        if (content is null || length is <= 0 or > FileRules.MaxDocumentBytes || string.IsNullOrWhiteSpace(evidenceTypeCode))
+        {
+            return ProviderErrors.InvalidDocument;
+        }
+
+        var editable = await RequireEditableApplicationAsync(ct).ConfigureAwait(false);
+        if (editable.IsFailure) return editable.Error!;
+
+        var evidenceType = await store.GetEvidenceTypeAsync(evidenceTypeCode.Trim(), ct).ConfigureAwait(false);
+        if (evidenceType is null) return ProviderErrors.InvalidDocument;
+
+        using var buffer = new MemoryStream();
+        await content.CopyToAsync(buffer, ct).ConfigureAwait(false);
+        if (buffer.Length > FileRules.MaxDocumentBytes) return ProviderErrors.InvalidDocument;
+
+        var contentType = FileRules.DetectContentType(buffer.GetBuffer().AsSpan(0, (int)Math.Min(buffer.Length, 16)));
+        if (contentType is null || !FileRules.DocumentTypes.Contains(contentType)) return ProviderErrors.InvalidDocument;
+
+        buffer.Position = 0;
+        var key = await files.SaveAsync(buffer, "documents", ct).ConfigureAwait(false);
+        IReadOnlyList<string> replaced;
+        try
+        {
+            await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+            replaced = await store.AddDocumentAsync(userId, editable.Value, evidenceType.Value.Id, evidenceType.Value.Category,
+                key, contentType, buffer.Length, clock.UtcNow, ct).ConfigureAwait(false);
+            await transaction.CommitAsync(ct).ConfigureAwait(false);
+        }
+        catch
+        {
+            await files.DeleteAsync(key, CancellationToken.None).ConfigureAwait(false); // don't leave an orphaned file
+            throw;
+        }
+
+        foreach (var oldKey in replaced)
+        {
+            await files.DeleteAsync(oldKey, ct).ConfigureAwait(false);
+        }
+
+        return Result.Success();
+    }
+
+    public async Task<Result> DeleteDocumentAsync(Guid documentId, CancellationToken ct)
+    {
+        var editable = await RequireEditableApplicationAsync(ct).ConfigureAwait(false);
+        if (editable.IsFailure) return editable.Error!;
+
+        var key = await store.DeleteDocumentAsync(editable.Value, documentId, ct).ConfigureAwait(false);
+        if (key is null) return VerificationErrors.DocumentNotFound;
+
+        await files.DeleteAsync(key, ct).ConfigureAwait(false);
+        return Result.Success();
+    }
+
+    /// <summary>The provider's own uploaded document (for preview).</summary>
+    public async Task<Result<StoredFile>> OpenOwnDocumentAsync(Guid documentId, CancellationToken ct)
+    {
+        var providerId = await RequireProviderIdAsync(ct).ConfigureAwait(false);
+        if (providerId is null) return ProviderErrors.NotStarted;
+
+        var file = await store.GetOwnDocumentFileAsync(providerId.Value, documentId, ct).ConfigureAwait(false);
+        if (file is null) return VerificationErrors.DocumentNotFound;
+
+        var stream = await files.OpenReadAsync(file.Value.StorageKey, ct).ConfigureAwait(false);
+        return stream is null ? VerificationErrors.DocumentNotFound : new StoredFile(stream, file.Value.ContentType);
+    }
+
+    public async Task<Result> SubmitAsync(CancellationToken ct)
+    {
+        var userId = currentUser.RequireUserId();
+        var state = await GetStateAsync(ct).ConfigureAwait(false);
+        if (!state.Started || state.Application is null) return ProviderErrors.NotStarted;
+
+        var allowed = ApplicationStatus.CanSubmit(state.Application.Status);
+        if (allowed.IsFailure) return allowed;
+        if (!state.Completion.IsComplete) return ProviderErrors.Incomplete;
+
+        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        await store.SetApplicationStatusAsync(state.Application.Id, state.Application.Status, ApplicationStatus.Submitted, userId, null,
+            clock.UtcNow, ct).ConfigureAwait(false);
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
+        return Result.Success();
+    }
+
+    private async Task<Guid?> RequireProviderIdAsync(CancellationToken ct) =>
+        await store.GetProviderIdAsync(currentUser.RequireUserId(), ct).ConfigureAwait(false);
+
+    /// <summary>The open application, if the provider may still change it.</summary>
+    private async Task<Result<Guid>> RequireEditableApplicationAsync(CancellationToken ct)
+    {
+        var providerId = await RequireProviderIdAsync(ct).ConfigureAwait(false);
+        if (providerId is null) return ProviderErrors.NotStarted;
+
+        var application = await store.GetOpenApplicationAsync(providerId.Value, ct).ConfigureAwait(false);
+        if (application is null) return ProviderErrors.NotStarted;
+        if (!ApplicationStatus.IsEditable(application.Status)) return VerificationErrors.NotEditable;
+        return application.Id;
+    }
+
+    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    [GeneratedRegex("^[a-z]{2}(-[A-Z]{2})?$")]
+    private static partial Regex Locale();
+}

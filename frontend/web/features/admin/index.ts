@@ -6,3 +6,5 @@ export { RolesManager } from "./components/roles-manager";
 export { CategoriesManager } from "./components/categories-manager";
 export { AuditList } from "./components/audit-list";
 export { hasAdminAccess } from "./lib/access";
+export { ApplicationsList } from "./components/applications-list";
+export { ApplicationReview } from "./components/application-review";

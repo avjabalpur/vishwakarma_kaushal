@@ -1,0 +1,159 @@
+using VishwakarmaKaushal.Application.Common;
+using VishwakarmaKaushal.Application.Common.Abstractions;
+using VishwakarmaKaushal.Application.Providers;
+using VishwakarmaKaushal.Application.Providers.Abstractions;
+using VishwakarmaKaushal.Domain.Common;
+using VishwakarmaKaushal.Domain.Verification;
+
+namespace VishwakarmaKaushal.Application.Verification;
+
+public sealed record ApplicationQueueItem(
+    Guid Id,
+    Guid ProviderId,
+    string DisplayName,
+    string PhoneE164,
+    string Status,
+    DateTimeOffset? SubmittedAt,
+    int DocumentCount,
+    string? CityNameEn,
+    string? CityNameHi);
+
+public sealed record ApplicationEventDto(string? FromStatus, string ToStatus, string? ActorPhone, string? Note, DateTimeOffset CreatedAt);
+
+public sealed record ApplicationDetail(
+    ApplicationDto Application,
+    Guid ProviderUserId,
+    string PhoneE164,
+    ProviderProfileDto Profile,
+    IReadOnlyList<ProviderServiceDto> Services,
+    CommunityDetailsDto? Community,
+    IReadOnlyList<DocumentDto> Documents,
+    IReadOnlyList<EvidenceTypeDto> EvidenceTypes,
+    IReadOnlyList<ApplicationEventDto> Events);
+
+public static class VerificationDecisions
+{
+    public const string Approve = "approve";
+    public const string Reject = "reject";
+    public const string RequestChanges = "request_changes";
+}
+
+public interface IVerificationReviewStore
+{
+    Task<PagedResult<ApplicationQueueItem>> GetQueueAsync(string? status, PageRequest page, CancellationToken ct);
+
+    /// <summary>Application with provider id and user id, or null.</summary>
+    Task<(ApplicationDto Application, Guid ProviderId, Guid UserId, string PhoneE164)?> GetApplicationAsync(Guid applicationId, CancellationToken ct);
+
+    Task<IReadOnlyList<ApplicationEventDto>> GetEventsAsync(Guid applicationId, CancellationToken ct);
+
+    Task ApproveProviderAsync(Guid providerId, DateTimeOffset now, CancellationToken ct);
+
+    Task<(string StorageKey, string ContentType, Guid ApplicationId)?> GetDocumentFileAsync(Guid documentId, CancellationToken ct);
+}
+
+/// <summary>
+/// The admin side of provider verification: queue, details, decisions and document viewing.
+/// Every decision and every document view is written to the audit log.
+/// </summary>
+public sealed class VerificationReview(
+    IVerificationReviewStore reviewStore,
+    IProviderStore providerStore,
+    INotificationWriter notifications,
+    IFileStorage files,
+    IAuditLog audit,
+    IUnitOfWork unitOfWork,
+    ICurrentUser currentUser,
+    IClock clock)
+{
+    public Task<PagedResult<ApplicationQueueItem>> GetQueueAsync(string? status, PageRequest page, CancellationToken ct) =>
+        reviewStore.GetQueueAsync(string.IsNullOrWhiteSpace(status) ? null : status, page, ct);
+
+    public async Task<Result<ApplicationDetail>> GetDetailAsync(Guid applicationId, CancellationToken ct)
+    {
+        var found = await reviewStore.GetApplicationAsync(applicationId, ct).ConfigureAwait(false);
+        if (found is null) return VerificationErrors.ApplicationNotFound;
+
+        var (application, providerId, userId, phone) = found.Value;
+        var profile = await providerStore.GetProfileAsync(providerId, ct).ConfigureAwait(false);
+        if (profile is null) return VerificationErrors.ApplicationNotFound;
+
+        return new ApplicationDetail(
+            application,
+            userId,
+            phone,
+            profile,
+            await providerStore.GetServicesAsync(providerId, ct).ConfigureAwait(false),
+            await providerStore.GetCommunityAsync(applicationId, ct).ConfigureAwait(false),
+            await providerStore.GetDocumentsAsync(applicationId, ct).ConfigureAwait(false),
+            await providerStore.GetEvidenceTypesAsync(ct).ConfigureAwait(false),
+            await reviewStore.GetEventsAsync(applicationId, ct).ConfigureAwait(false));
+    }
+
+    /// <summary>Marks a submitted application as being reviewed (so other reviewers can see someone has it).</summary>
+    public async Task<Result> StartReviewAsync(Guid applicationId, CancellationToken ct)
+    {
+        var found = await reviewStore.GetApplicationAsync(applicationId, ct).ConfigureAwait(false);
+        if (found is null) return VerificationErrors.ApplicationNotFound;
+        if (found.Value.Application.Status != ApplicationStatus.Submitted) return Result.Success();
+
+        var actor = currentUser.RequireUserId();
+        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        await providerStore.SetApplicationStatusAsync(applicationId, ApplicationStatus.Submitted, ApplicationStatus.UnderReview, actor, null,
+            clock.UtcNow, ct).ConfigureAwait(false);
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
+        return Result.Success();
+    }
+
+    public async Task<Result> DecideAsync(Guid applicationId, string? decision, string? reason, CancellationToken ct)
+    {
+        var found = await reviewStore.GetApplicationAsync(applicationId, ct).ConfigureAwait(false);
+        if (found is null) return VerificationErrors.ApplicationNotFound;
+
+        var (application, providerId, userId, _) = found.Value;
+        var allowed = ApplicationStatus.CanDecide(application.Status);
+        if (allowed.IsFailure) return allowed;
+
+        var toStatus = decision switch
+        {
+            VerificationDecisions.Approve => ApplicationStatus.Approved,
+            VerificationDecisions.Reject => ApplicationStatus.Rejected,
+            VerificationDecisions.RequestChanges => ApplicationStatus.ChangesRequested,
+            _ => null,
+        };
+        if (toStatus is null) return Error.Validation("verification.invalid_decision", "Choose approve, reject or request changes.");
+
+        var note = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+        if (toStatus != ApplicationStatus.Approved && (note is null || note.Length < 5)) return VerificationErrors.ReasonRequired;
+        if (note?.Length > 1000) return VerificationErrors.ReasonRequired;
+
+        var actor = currentUser.RequireUserId();
+        var now = clock.UtcNow;
+        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        await providerStore.SetApplicationStatusAsync(applicationId, application.Status, toStatus, actor, note, now, ct).ConfigureAwait(false);
+        if (toStatus == ApplicationStatus.Approved)
+        {
+            await reviewStore.ApproveProviderAsync(providerId, now, ct).ConfigureAwait(false);
+        }
+
+        await notifications.AddAsync(userId, $"verification.{toStatus}", new { applicationId, reason = note }, ct).ConfigureAwait(false);
+        await audit.WriteAsync(new AuditEntry(actor, "admin", $"verification.{decision}", "verification_application", applicationId,
+            new { from = application.Status, to = toStatus, reason = note }), ct).ConfigureAwait(false);
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
+        return Result.Success();
+    }
+
+    /// <summary>Streams a verification document to an authorized reviewer; the view itself is audited.</summary>
+    public async Task<Result<StoredFile>> OpenDocumentAsync(Guid documentId, CancellationToken ct)
+    {
+        var file = await reviewStore.GetDocumentFileAsync(documentId, ct).ConfigureAwait(false);
+        if (file is null) return VerificationErrors.DocumentNotFound;
+
+        var stream = await files.OpenReadAsync(file.Value.StorageKey, ct).ConfigureAwait(false);
+        if (stream is null) return VerificationErrors.DocumentNotFound;
+
+        await audit.WriteAsync(new AuditEntry(currentUser.RequireUserId(), "admin", "verification.document_viewed", "verification_document",
+            documentId, new { applicationId = file.Value.ApplicationId }), ct).ConfigureAwait(false);
+        return new StoredFile(stream, file.Value.ContentType);
+    }
+}
