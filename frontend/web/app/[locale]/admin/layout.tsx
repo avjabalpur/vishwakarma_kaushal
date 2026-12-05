@@ -1,0 +1,47 @@
+import { History, LayoutDashboard, ListTree, ShieldCheck, Users } from "lucide-react";
+import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
+import { PanelShell } from "@/components/layout/panel-shell";
+import { AdminAccessGate } from "@/features/admin";
+import { PanelAccount } from "@/features/auth";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("layout");
+  return {
+    title: { template: `%s | ${t("adminPanel")}`, default: t("adminPanel") },
+    robots: { index: false },
+  };
+}
+
+/** "Vishwakarma Kaushal Admin": every page inside requires an admin permission (checked again by the API). */
+export default async function AdminLayout({ children }: LayoutProps<"/[locale]/admin">) {
+  const [t, tLayout] = await Promise.all([getTranslations("admin"), getTranslations("layout")]);
+
+  return (
+    <PanelShell
+      areaName={t("areaName")}
+      navLabel={tLayout("panel.navigation")}
+      account={
+        <Suspense>
+          <PanelAccount />
+        </Suspense>
+      }
+      items={[
+        { href: "/admin", label: t("nav.dashboard"), icon: <LayoutDashboard />, exact: true },
+        { href: "/admin/users", label: t("nav.users"), icon: <Users /> },
+        { href: "/admin/roles", label: t("nav.roles"), icon: <ShieldCheck /> },
+        { href: "/admin/categories", label: t("nav.categories"), icon: <ListTree /> },
+        { href: "/admin/audit", label: t("nav.audit"), icon: <History /> },
+      ]}
+    >
+      <Suspense
+        fallback={
+          <div className="h-40 animate-pulse rounded-(--radius-card) bg-border/60" aria-hidden="true" />
+        }
+      >
+        <AdminAccessGate>{children}</AdminAccessGate>
+      </Suspense>
+    </PanelShell>
+  );
+}

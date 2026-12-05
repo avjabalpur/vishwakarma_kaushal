@@ -5,5 +5,5 @@ Do the following tasks
 4. Normal user complete flow (signup, search service in location), then can see the list of provider. and request for quation then complete the booking.
 5. Write the api based on requirements
 6. Update the table script only with migration schema
-7. Push the code just after completing one feature
+7. commit the code just after completing one feature
 8. Support both Hindi/Englis specily to provider and user

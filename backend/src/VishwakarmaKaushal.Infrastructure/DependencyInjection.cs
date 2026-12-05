@@ -3,9 +3,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Npgsql;
+using VishwakarmaKaushal.Application.Admin.Abstractions;
 using VishwakarmaKaushal.Application.Auth;
 using VishwakarmaKaushal.Application.Auth.Abstractions;
 using VishwakarmaKaushal.Application.Common.Abstractions;
+using VishwakarmaKaushal.Infrastructure.Admin;
+using VishwakarmaKaushal.Infrastructure.Audit;
 using VishwakarmaKaushal.Infrastructure.Auth;
 using VishwakarmaKaushal.Infrastructure.Common;
 using VishwakarmaKaushal.Infrastructure.Persistence;
@@ -27,6 +30,10 @@ public static class DependencyInjection
 
         AddPersistence(services, configuration);
         AddAuth(services, configuration, environment);
+
+        services.AddScoped<IAuditLog, AuditLog>();
+        services.AddScoped<IAdminReadStore, AdminReadStore>();
+        services.AddScoped<IAdminWriteStore, AdminWriteStore>();
 
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<IClock, SystemClock>();

@@ -11,7 +11,7 @@ import { useRouter } from "@/i18n/navigation";
 import { formatIndianPhone } from "@/lib/format-phone";
 import { browserApi } from "@/services/api/browser-client";
 import { safeNextPath } from "../config/routes";
-import { useApiErrorMessage } from "../hooks/use-api-error-message";
+import { useApiErrorMessage } from "@/hooks/use-api-error-message";
 import {
   otpStepSchema,
   phoneStepSchema,

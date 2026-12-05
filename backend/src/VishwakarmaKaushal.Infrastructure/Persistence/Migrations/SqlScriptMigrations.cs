@@ -52,3 +52,6 @@ public sealed class M0012AppendOnlyPermissions() : SqlScriptMigration("0012_appe
 
 [Migration(2026120513, "Regions: states, union territories and major cities (inactive)")]
 public sealed class M0013Regions() : SqlScriptMigration("0013_regions.sql");
+
+[Migration(2026120601, "Admin: users.status.manage permission, user name search index")]
+public sealed class M0014AdminPermissions() : SqlScriptMigration("0014_admin_permissions.sql");

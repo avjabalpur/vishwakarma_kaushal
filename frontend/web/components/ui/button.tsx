@@ -13,6 +13,7 @@ export const buttonVariants = cva(
         outline: "border border-border bg-surface text-foreground hover:bg-background",
         ghost: "text-foreground hover:bg-primary/5",
         inverse: "bg-surface text-primary hover:bg-accent-soft",
+        onDark: "text-white/80 hover:bg-white/10 hover:text-white",
       },
       size: {
         sm: "h-9 px-3 text-sm",

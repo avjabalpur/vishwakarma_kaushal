@@ -60,6 +60,7 @@ app.MapHealthEndpoints();
 var api = app.MapGroup("/api/v1");
 api.MapAuthEndpoints();
 api.MapMeEndpoints();
+api.MapAdminEndpoints();
 
 await app.RunAsync();
 

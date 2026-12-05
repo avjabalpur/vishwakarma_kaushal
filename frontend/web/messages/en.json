@@ -6,7 +6,25 @@
     "loading": "Loading…",
     "tryAgain": "Try again",
     "demoProfile": "Demo profile",
-    "demoNotice": "Sample profiles for preview only. Real, verified professionals will appear here after launch."
+    "demoNotice": "Sample profiles for preview only. Real, verified professionals will appear here after launch.",
+    "pagination": {
+      "label": "Pagination",
+      "previous": "Previous",
+      "next": "Next",
+      "status": "Page {page} of {pages} · {total} total"
+    },
+    "save": "Save",
+    "saved": "Saved",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "delete": "Delete",
+    "add": "Add",
+    "search": "Search",
+    "all": "All",
+    "yes": "Yes",
+    "no": "No",
+    "noPermission": "You don't have permission to see this.",
+    "back": "Back"
   },
   "layout": {
     "nav": {
@@ -33,7 +51,13 @@
       "privacy": "Privacy policy",
       "terms": "Terms of use",
       "rights": "All rights reserved."
-    }
+    },
+    "panel": {
+      "navigation": "Panel navigation",
+      "backToSite": "Back to website"
+    },
+    "adminPanel": "Admin panel",
+    "providerPanel": "Professional panel"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -50,7 +74,24 @@
       "otp_hourly_limit": "Too many codes requested. Try again later.",
       "account_blocked": "This account is blocked. Contact support.",
       "refresh_invalid": "Your session has ended. Please sign in again."
-    }
+    },
+    "admin": {
+      "user_not_found": "User not found.",
+      "unknown_role": "One or more roles do not exist.",
+      "unknown_permission": "One or more permissions do not exist.",
+      "cannot_remove_own_admin": "You cannot remove your own administrator role.",
+      "cannot_block_self": "You cannot block your own account.",
+      "role_not_found": "Role not found.",
+      "role_exists": "A role with this code already exists.",
+      "invalid_role_code": "Use lowercase letters and underscores only, e.g. samaj_verifier.",
+      "system_role_locked": "System roles cannot be deleted, and the admin role's permissions cannot be reduced.",
+      "role_in_use": "Remove this role from all users before deleting it.",
+      "category_not_found": "Category not found.",
+      "category_slug_exists": "A category with this slug already exists.",
+      "invalid_category": "Slug must use lowercase letters, digits and hyphens; English and Hindi names are required.",
+      "invalid_category_parent": "Services can only be added under a top-level trade."
+    },
+    "forbidden": "You don't have permission to do this."
   },
   "validation": {
     "phone": "Enter a valid 10-digit mobile number.",

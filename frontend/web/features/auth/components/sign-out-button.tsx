@@ -10,7 +10,7 @@ import { browserApi } from "@/services/api/browser-client";
 type SignOutButtonProps = {
   /** "device": this login only. "everywhere": every device, effective immediately. */
   scope?: "device" | "everywhere";
-  variant?: "ghost" | "outline";
+  variant?: "ghost" | "outline" | "onDark";
 };
 
 /** Asks the API to end the session; the API clears the httpOnly cookies. */

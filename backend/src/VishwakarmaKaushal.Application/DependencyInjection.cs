@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using VishwakarmaKaushal.Application.Admin;
 using VishwakarmaKaushal.Application.Auth.Logout;
 using VishwakarmaKaushal.Application.Auth.RefreshSession;
 using VishwakarmaKaushal.Application.Auth.RequestOtp;
@@ -18,6 +19,11 @@ public static class DependencyInjection
         services.AddScoped<LogoutHandler>();
         services.AddScoped<LogoutEverywhereHandler>();
         services.AddScoped<GetMeHandler>();
+
+        services.AddScoped<AdminQueries>();
+        services.AddScoped<AdminUserCommands>();
+        services.AddScoped<AdminRoleCommands>();
+        services.AddScoped<AdminCategoryCommands>();
         return services;
     }
 }

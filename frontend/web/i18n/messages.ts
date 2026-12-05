@@ -12,6 +12,8 @@ import providersEn from "@/features/providers/i18n/en.json";
 import providersHi from "@/features/providers/i18n/hi.json";
 import authEn from "@/features/auth/i18n/en.json";
 import authHi from "@/features/auth/i18n/hi.json";
+import adminEn from "@/features/admin/i18n/en.json";
+import adminHi from "@/features/admin/i18n/hi.json";
 
 /**
  * Message registry: app-level shared text (common, layout, errors, validation) plus one namespace per feature.
@@ -24,6 +26,7 @@ const en = {
   services: servicesEn,
   providers: providersEn,
   auth: authEn,
+  admin: adminEn,
 };
 
 const hi: typeof en = {
@@ -33,6 +36,7 @@ const hi: typeof en = {
   services: servicesHi,
   providers: providersHi,
   auth: authHi,
+  admin: adminHi,
 };
 
 export type Messages = typeof en;
