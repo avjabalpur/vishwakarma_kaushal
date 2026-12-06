@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 import { PageHeader } from "@/components/shared/page-header";
+import { PanelContentSkeleton } from "@/components/shared/panel-page-skeleton";
 import { ProviderProfileEditor } from "@/features/provider-panel/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -12,7 +14,9 @@ export default async function ProviderProfilePage() {
   return (
     <>
       <PageHeader title={t("title")} description={t("description")} />
-      <ProviderProfileEditor />
+      <Suspense fallback={<PanelContentSkeleton />}>
+        <ProviderProfileEditor />
+      </Suspense>
     </>
   );
 }

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { PanelShell } from "@/components/layout/panel-shell";
+import { PanelPageSkeleton } from "@/components/shared/panel-page-skeleton";
 import { AdminAccessGate } from "@/features/admin";
 import { PanelAccount } from "@/features/auth";
 
@@ -36,11 +37,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/[locale]/a
         { href: "/admin/audit", label: t("nav.audit"), icon: <History /> },
       ]}
     >
-      <Suspense
-        fallback={
-          <div className="h-40 animate-pulse rounded-(--radius-card) bg-border/60" aria-hidden="true" />
-        }
-      >
+      <Suspense fallback={<PanelPageSkeleton />}>
         <AdminAccessGate>{children}</AdminAccessGate>
       </Suspense>
     </PanelShell>

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { PanelShell } from "@/components/layout/panel-shell";
+import { PanelPageSkeleton } from "@/components/shared/panel-page-skeleton";
 import { PanelAccount } from "@/features/auth";
 import { ProviderAccessGate } from "@/features/provider-panel/server";
 
@@ -37,11 +38,7 @@ export default async function ProviderPanelLayout({ children }: LayoutProps<"/[l
         { href: "/provider/notifications", label: t("nav.notifications"), icon: <Bell /> },
       ]}
     >
-      <Suspense
-        fallback={
-          <div className="h-40 animate-pulse rounded-(--radius-card) bg-border/60" aria-hidden="true" />
-        }
-      >
+      <Suspense fallback={<PanelPageSkeleton />}>
         <ProviderAccessGate>{children}</ProviderAccessGate>
       </Suspense>
     </PanelShell>
