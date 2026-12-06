@@ -14,7 +14,8 @@
     "pendingText": "You can use the professional panel once the review team approves your application.",
     "openRegistration": "View my registration",
     "suspendedTitle": "Your professional profile is not active",
-    "suspendedText": "Please contact support to know more."
+    "suspendedText": "Please contact support to know more.",
+    "suspendedReason": "Reason from the review team: {reason}. Please contact support if you have questions."
   },
   "dashboard": {
     "title": "Dashboard",

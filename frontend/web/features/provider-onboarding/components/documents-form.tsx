@@ -95,6 +95,11 @@ function DocumentRow({
           </Badge>
         )}
       </div>
+      {(locale === "hi" ? (type.helpHi ?? type.helpEn) : type.helpEn) && (
+        <p className="text-sm text-muted-foreground">
+          {locale === "hi" ? (type.helpHi ?? type.helpEn) : type.helpEn}
+        </p>
+      )}
       {document?.reviewStatus === "rejected" && document.reviewNote && (
         <FormMessage tone="error">{t("rejectedNote", { note: document.reviewNote })}</FormMessage>
       )}

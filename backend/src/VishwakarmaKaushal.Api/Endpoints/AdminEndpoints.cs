@@ -25,6 +25,20 @@ public sealed record CreatedIdResponse(Guid Id);
 public sealed record CityRequest(
     Guid? StateId = null, string? NameEn = null, string? NameHi = null, double? Latitude = null, double? Longitude = null, int? ServiceRadiusKm = null);
 
+/// <summary>The professional sees this reason (5-500 characters).</summary>
+public sealed record SuspendProviderRequest(string? Reason);
+
+/// <summary>Status: received or waived. Received needs AmountPaise, Method (cash, upi, bank_transfer, cheque, other) and ReceivedOn.</summary>
+public sealed record JoiningFeeRequest(string? Status, long? AmountPaise = null, string? Method = null, string? Reference = null, DateOnly? ReceivedOn = null, string? Note = null);
+
+/// <summary>Status: sent (SentOn) or delivered (SentOn and DeliveredOn).</summary>
+public sealed record WelcomeKitRequest(string? Status, DateOnly? SentOn = null, DateOnly? DeliveredOn = null, string? Note = null);
+
+/// <summary>Create: Category (identity, community, skill), NameEn and NameHi are required. Update: send only the fields to change.</summary>
+public sealed record EvidenceTypeRequest(
+    string? Category = null, bool? IsRequired = null, bool? IsActive = null, int? SortOrder = null,
+    string? NameEn = null, string? NameHi = null, string? HelpEn = null, string? HelpHi = null);
+
 /// <summary>hidden, onboarding (professionals can register) or live (customers too).</summary>
 public sealed record CityStatusRequest(string? Status);
 
@@ -93,6 +107,60 @@ internal static class AdminEndpoints
                 NoContentOr(await c.UpdateAsync(id, ToInput(body), ct), http))
             .RequirePermission(Permissions.CatalogManage);
 
+        // Professionals
+        admin.MapGet("/providers", (string? search, string? status, Guid? regionId, Guid? categoryId, string? followUp, int? page, int? pageSize,
+                AdminQueries q, CancellationToken ct) =>
+                q.GetProvidersAsync(new AdminProviderFilter(search, status, regionId, categoryId, followUp), new PageRequest(page, pageSize), ct))
+            .RequirePermission(Permissions.UsersView)
+            .WithSummary("Professionals, newest first. followUp: fee_pending or kit_pending.");
+
+        admin.MapGet("/providers/{id:guid}", async Task<Results<Ok<AdminProviderDetail>, ProblemHttpResult>> (Guid id, AdminQueries q, HttpContext http, CancellationToken ct) =>
+                Respond(await q.GetProviderAsync(id, ct), http))
+            .RequirePermission(Permissions.UsersView);
+
+        admin.MapPost("/providers/{id:guid}/suspend", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, SuspendProviderRequest body, AdminProviderCommands c, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await c.SuspendAsync(id, body.Reason, ct), http))
+            .RequirePermission(Permissions.ProviderSuspend)
+            .WithSummary("Hides an approved professional from customers and stops new work; they are notified with the reason.");
+
+        admin.MapPost("/providers/{id:guid}/reactivate", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, AdminProviderCommands c, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await c.ReactivateAsync(id, ct), http))
+            .RequirePermission(Permissions.ProviderSuspend);
+
+        admin.MapPut("/providers/{id:guid}/joining-fee", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, JoiningFeeRequest b, AdminProviderCommands c, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await c.RecordJoiningFeeAsync(id, new JoiningFeeInput(b.Status, b.AmountPaise, b.Method, b.Reference, b.ReceivedOn, b.Note), ct), http))
+            .RequirePermission(Permissions.ProvidersManage)
+            .WithSummary("Records the joining fee as received (entered by hand) or waived.");
+
+        admin.MapDelete("/providers/{id:guid}/joining-fee", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, AdminProviderCommands c, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await c.ClearJoiningFeeAsync(id, ct), http))
+            .RequirePermission(Permissions.ProvidersManage);
+
+        admin.MapPut("/providers/{id:guid}/welcome-kit", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, WelcomeKitRequest b, AdminProviderCommands c, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await c.RecordWelcomeKitAsync(id, new WelcomeKitInput(b.Status, b.SentOn, b.DeliveredOn, b.Note), ct), http))
+            .RequirePermission(Permissions.ProvidersManage);
+
+        admin.MapDelete("/providers/{id:guid}/welcome-kit", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, AdminProviderCommands c, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await c.ClearWelcomeKitAsync(id, ct), http))
+            .RequirePermission(Permissions.ProvidersManage);
+
+        // Verification document types
+        admin.MapGet("/evidence-types", (AdminQueries q, CancellationToken ct) => q.GetEvidenceTypesAsync(ct))
+            .RequirePermission(Permissions.VerificationTypesManage)
+            .WithSummary("All document types (also inactive ones) with both languages and how many documents use each.");
+
+        admin.MapPost("/evidence-types", async Task<Results<Ok<CreatedIdResponse>, ProblemHttpResult>> (EvidenceTypeRequest b, AdminEvidenceTypeCommands c, HttpContext http, CancellationToken ct) =>
+            {
+                var result = await c.CreateAsync(ToInput(b), ct);
+                return result.IsSuccess ? TypedResults.Ok(new CreatedIdResponse(result.Value)) : result.Error!.ToProblem(http);
+            })
+            .RequirePermission(Permissions.VerificationTypesManage);
+
+        admin.MapPut("/evidence-types/{id:guid}", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, EvidenceTypeRequest b, AdminEvidenceTypeCommands c, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await c.UpdateAsync(id, ToInput(b), ct), http))
+            .RequirePermission(Permissions.VerificationTypesManage)
+            .WithSummary("Locked types (the full Aadhaar card) cannot be made optional or turned off.");
+
         // Locations: where the platform operates
         admin.MapGet("/regions", (AdminQueries q, CancellationToken ct) => q.GetRegionsAsync(ct))
             .RequirePermission(Permissions.CatalogManage)
@@ -122,6 +190,9 @@ internal static class AdminEndpoints
 
         return api;
     }
+
+    private static EvidenceTypeInput ToInput(EvidenceTypeRequest b) =>
+        new(b.Category, b.IsRequired, b.IsActive, b.SortOrder, b.NameEn, b.NameHi, b.HelpEn, b.HelpHi);
 
     private static CityInput ToInput(CityRequest b) => new(b.StateId, b.NameEn, b.NameHi, b.Latitude, b.Longitude, b.ServiceRadiusKm);
 

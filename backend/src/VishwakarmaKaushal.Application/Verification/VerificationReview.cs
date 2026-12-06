@@ -2,6 +2,7 @@ using VishwakarmaKaushal.Application.Common;
 using VishwakarmaKaushal.Application.Common.Abstractions;
 using VishwakarmaKaushal.Application.Providers;
 using VishwakarmaKaushal.Application.Providers.Abstractions;
+using VishwakarmaKaushal.Application.Settings;
 using VishwakarmaKaushal.Domain.Common;
 using VishwakarmaKaushal.Domain.Verification;
 
@@ -49,6 +50,9 @@ public interface IVerificationReviewRepository
 
     Task ApproveProviderAsync(Guid providerId, DateTimeOffset now, CancellationToken ct);
 
+    /// <summary>True when a joining fee is recorded for the provider (received or waived).</summary>
+    Task<bool> HasJoiningFeeRecordAsync(Guid providerId, CancellationToken ct);
+
     Task<(string StorageKey, string ContentType, Guid ApplicationId)?> GetDocumentFileAsync(Guid documentId, CancellationToken ct);
 }
 
@@ -61,6 +65,7 @@ public sealed class VerificationReview(
     IProviderRepository providers,
     INotificationWriter notifications,
     IFileStorage files,
+    IAppSettings settings,
     IAuditLog audit,
     IUnitOfWork unitOfWork,
     ICurrentUser currentUser,
@@ -126,6 +131,14 @@ public sealed class VerificationReview(
         var note = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
         if (toStatus != ApplicationStatus.Approved && (note is null || note.Length < 5)) return VerificationErrors.ReasonRequired;
         if (note?.Length > 1000) return VerificationErrors.ReasonRequired;
+
+        if (toStatus == ApplicationStatus.Approved
+            && await settings.GetBooleanAsync(AppSettingKeys.ProviderJoiningFeeEnabled, ct).ConfigureAwait(false)
+            && await settings.GetBooleanAsync(AppSettingKeys.ProviderJoiningFeeRequiredBeforeApproval, ct).ConfigureAwait(false)
+            && !await reviews.HasJoiningFeeRecordAsync(providerId, ct).ConfigureAwait(false))
+        {
+            return VerificationErrors.JoiningFeeRequired;
+        }
 
         var actor = currentUser.RequireUserId();
         var now = clock.UtcNow;

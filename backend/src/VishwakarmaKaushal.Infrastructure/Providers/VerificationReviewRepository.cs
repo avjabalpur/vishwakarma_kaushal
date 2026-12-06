@@ -67,6 +67,10 @@ public sealed class VerificationReviewRepository(DbSession session) : IVerificat
             """, new { Id = providerId, Now = now }, session.Transaction, cancellationToken: ct)).ConfigureAwait(false);
     }
 
+    public async Task<bool> HasJoiningFeeRecordAsync(Guid providerId, CancellationToken ct) =>
+        (await QueryAsync<bool>("SELECT EXISTS (SELECT 1 FROM provider_joining_fees WHERE provider_id = @Id)", new { Id = providerId }, ct)
+            .ConfigureAwait(false))[0];
+
     public async Task<(string StorageKey, string ContentType, Guid ApplicationId)?> GetDocumentFileAsync(Guid documentId, CancellationToken ct)
     {
         var rows = await QueryAsync<FileRow>("""

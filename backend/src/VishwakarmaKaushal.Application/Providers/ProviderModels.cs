@@ -15,7 +15,8 @@ public sealed record ProviderProfileDto(
     IReadOnlyList<string> Languages,
     decimal RatingAvg,
     int RatingCount,
-    int CompletedJobsCount);
+    int CompletedJobsCount,
+    string? SuspensionReason = null);
 
 public sealed record ProviderServiceDto(
     Guid Id,
@@ -40,7 +41,8 @@ public sealed record CommunityDetailsDto(
 
 public sealed record DocumentDto(Guid Id, string EvidenceTypeCode, string ContentType, long SizeBytes, string ReviewStatus, string? ReviewNote, DateTimeOffset UploadedAt);
 
-public sealed record EvidenceTypeDto(string Code, string Category, bool IsRequired, string NameEn, string NameHi);
+/// <summary>A document type a professional can upload. Help texts are written by admins (optional).</summary>
+public sealed record EvidenceTypeDto(string Code, string Category, bool IsRequired, string NameEn, string NameHi, string? HelpEn, string? HelpHi);
 
 public sealed record OnboardingCompletion(bool Profile, bool Services, bool Community, bool Documents)
 {

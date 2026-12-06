@@ -8,7 +8,9 @@
     "categories": "Services",
     "audit": "Audit log",
     "settings": "Settings",
-    "locations": "Locations"
+    "locations": "Locations",
+    "providers": "Professionals",
+    "documentTypes": "Document types"
   },
   "gate": {
     "title": "Admin access required",
@@ -22,7 +24,19 @@
     "pendingApplications": "Applications to review",
     "openRequests": "Open service requests",
     "activeBookings": "Active bookings",
-    "openComplaints": "Open complaints"
+    "openComplaints": "Open complaints",
+    "professionals": "Professionals",
+    "waitingOverTwoDays": "Waiting more than 2 days",
+    "registering": "Still registering",
+    "approvedThisWeek": "Approved this week",
+    "suspended": "Suspended",
+    "followUps": "Follow-ups",
+    "feesPending": "Joining fees pending",
+    "kitsToSend": "Welcome kits to send",
+    "marketplace": "Marketplace",
+    "topCities": "Cities with the most professionals",
+    "noCities": "No approved professionals yet.",
+    "cityProviders": "{count, plural, one {# professional} other {# professionals}}"
   },
   "users": {
     "title": "Users",
@@ -92,7 +106,9 @@
     "users_status_manage": "Block and unblock users",
     "audit_view": "View audit log",
     "settings_view": "View settings",
-    "settings_manage": "Change settings"
+    "settings_manage": "Change settings",
+    "providers_manage": "Record joining fees and welcome kits",
+    "verification_types_manage": "Manage verification document types"
   },
   "categories": {
     "title": "Services",
@@ -262,5 +278,159 @@
     "radiusHint": "Customers within this distance of the centre count as this city (1-200)",
     "checkOnMap": "Check the point on a map",
     "newCityHidden": "New cities start hidden. Open them when you are ready."
+  },
+  "providers": {
+    "title": "Professionals",
+    "description": "Everyone who registered as a professional: registering, approved and suspended.",
+    "searchLabel": "Name or mobile",
+    "statusLabel": "Status",
+    "cityLabel": "City",
+    "tradeLabel": "Trade",
+    "followUpLabel": "Follow-up",
+    "followUps": {
+      "fee_pending": "Joining fee pending",
+      "kit_pending": "Welcome kit to send"
+    },
+    "apply": "Search",
+    "statuses": {
+      "onboarding": "Registering",
+      "approved": "Approved",
+      "suspended": "Suspended",
+      "deactivated": "Deactivated"
+    },
+    "fee": {
+      "pending": "Fee pending",
+      "received": "Fee received",
+      "waived": "Fee waived"
+    },
+    "kit": {
+      "pending": "Kit not sent",
+      "sent": "Kit sent",
+      "delivered": "Kit delivered"
+    },
+    "empty": "No professionals match.",
+    "name": "Professional",
+    "city": "City",
+    "status": "Status",
+    "followUp": "Fee and kit",
+    "joined": "Registered",
+    "view": "Open",
+    "services": "{count, plural, one {# service} other {# services}}",
+    "paused": "Paused"
+  },
+  "provider": {
+    "title": "Professional",
+    "back": "Back to professionals",
+    "statuses": {
+      "onboarding": "Registering",
+      "approved": "Approved",
+      "suspended": "Suspended",
+      "deactivated": "Deactivated"
+    },
+    "fee": {
+      "pending": "Fee pending",
+      "received": "Fee received",
+      "waived": "Fee waived"
+    },
+    "kit": {
+      "pending": "Kit not sent",
+      "sent": "Kit sent",
+      "delivered": "Kit delivered"
+    },
+    "methods": {
+      "upi": "UPI",
+      "cash": "Cash",
+      "bank_transfer": "Bank transfer",
+      "cheque": "Cheque",
+      "other": "Other"
+    },
+    "available": "Taking work",
+    "paused": "Paused by professional",
+    "accountBlocked": "Account blocked",
+    "suspendedSince": "Suspended on {date}:",
+    "account": "Account",
+    "phone": "Mobile",
+    "city": "City",
+    "joined": "Registered",
+    "approvedOn": "Approved",
+    "experience": "Experience",
+    "years": "{count, plural, one {# year} other {# years}}",
+    "radius": "Travels",
+    "km": "Up to {km} km",
+    "openUser": "Open user account (roles, block)",
+    "services": "Services and prices",
+    "noServices": "No services added yet.",
+    "serviceOff": "Off",
+    "applications": "Applications",
+    "noApplications": "No applications yet.",
+    "applicationDates": "Submitted {submitted} · Decided {decided}",
+    "statusTitle": "Status",
+    "noPermission": "You don't have permission to change this.",
+    "suspend": "Suspend professional",
+    "suspendHelp": "Suspending hides them from customers and stops new work. Their profile and existing bookings stay. They see the reason you give.",
+    "reason": "Reason",
+    "reasonHint": "5-500 characters. The professional sees this.",
+    "confirmSuspend": "Suspend",
+    "cancel": "Cancel",
+    "suspendOnlyApproved": "Only approved professionals can be suspended.",
+    "reactivate": "Reactivate",
+    "reactivateHelp": "They become visible to customers again and are notified.",
+    "joiningFee": "Joining fee",
+    "feeStatus": "Fee status",
+    "amount": "Amount",
+    "method": "Paid by",
+    "reference": "Reference",
+    "referenceHint": "Optional, e.g. UPI transaction id",
+    "receivedOn": "Received on",
+    "note": "Note (optional)",
+    "saveFee": "Save",
+    "change": "Change",
+    "clearRecord": "Remove record",
+    "feeReceivedSummary": "Received {amount} by {method} on {date}.",
+    "feeWaivedSummary": "Fee waived.",
+    "referenceValue": "Reference: {ref}",
+    "recordedBy": "Recorded by {name}",
+    "welcomeKit": "Welcome kit",
+    "sentOn": "Sent on",
+    "deliveredOn": "Delivered on",
+    "markSent": "Mark as sent",
+    "updateSent": "Update sent date",
+    "markDelivered": "Mark as delivered",
+    "updateDelivered": "Update delivery",
+    "kitSentSummary": "Sent on {sent}.",
+    "kitDeliveredSummary": "Sent on {sent}, delivered on {delivered}."
+  },
+  "documentTypes": {
+    "title": "Document types",
+    "description": "Documents professionals upload for verification. Changes apply to applications submitted afterwards.",
+    "categories": {
+      "identity": "Identity",
+      "community": "Community",
+      "skill": "Skills and experience"
+    },
+    "none": "No document types yet.",
+    "add": "Add a document type",
+    "locked": "Always required",
+    "documents": "{count, plural, one {# uploaded} other {# uploaded}}",
+    "required": "Required",
+    "optional": "Optional",
+    "off": "Off",
+    "hindiDraft": "Hindi draft",
+    "edit": "Edit {name}",
+    "nameEn": "English name",
+    "nameHi": "Hindi name",
+    "helpEn": "Help text (English)",
+    "helpHi": "Help text (Hindi)",
+    "helpHint": "Shown to professionals under the document name. Optional.",
+    "category": "Kind",
+    "order": "Order",
+    "orderHint": "Lower numbers appear first",
+    "requiredLabel": "Required to submit",
+    "activeLabel": "Shown to professionals",
+    "lockedHelp": "The full Aadhaar card is always required; only its names and help text can change.",
+    "changesHelp": "Turning a type off hides it from new uploads; documents already uploaded are kept.",
+    "save": "Save",
+    "create": "Add",
+    "cancel": "Cancel"
   }
 }

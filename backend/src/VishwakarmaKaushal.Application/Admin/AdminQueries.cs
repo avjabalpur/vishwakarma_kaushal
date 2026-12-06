@@ -1,13 +1,52 @@
 using VishwakarmaKaushal.Application.Admin.Abstractions;
 using VishwakarmaKaushal.Application.Common;
+using VishwakarmaKaushal.Application.Providers.Abstractions;
+using VishwakarmaKaushal.Application.Settings;
 using VishwakarmaKaushal.Domain.Common;
 
 namespace VishwakarmaKaushal.Application.Admin;
 
 /// <summary>Read-only admin queries. Authorization (permissions) is enforced on the endpoints.</summary>
-public sealed class AdminQueries(IAdminReadRepository repository)
+public sealed class AdminQueries(IAdminReadRepository repository, IProviderRepository providers, IAppSettings settings)
 {
-    public Task<AdminStats> GetStatsAsync(CancellationToken ct) => repository.GetStatsAsync(ct);
+    /// <summary>Counts for the dashboard, including follow-ups that only matter when the joining fee / welcome kit are on.</summary>
+    public async Task<AdminStats> GetStatsAsync(CancellationToken ct)
+    {
+        var stats = await repository.GetStatsAsync(ct).ConfigureAwait(false);
+        return stats with
+        {
+            JoiningFeeEnabled = await settings.GetBooleanAsync(AppSettingKeys.ProviderJoiningFeeEnabled, ct).ConfigureAwait(false),
+            WelcomeKitEnabled = await settings.GetBooleanAsync(AppSettingKeys.ProviderWelcomeKitEnabled, ct).ConfigureAwait(false),
+            TopCities = await repository.GetTopCitiesAsync(5, ct).ConfigureAwait(false),
+        };
+    }
+
+    public Task<PagedResult<AdminProviderListItem>> GetProvidersAsync(AdminProviderFilter filter, PageRequest page, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        return repository.GetProvidersAsync(
+            filter with { Search = Clean(filter.Search), Status = Clean(filter.Status), FollowUp = Clean(filter.FollowUp) }, page, ct);
+    }
+
+    /// <summary>Everything an admin needs about one professional: account, profile, services, applications, fee and kit.</summary>
+    public async Task<Result<AdminProviderDetail>> GetProviderAsync(Guid providerId, CancellationToken ct)
+    {
+        var account = await repository.GetProviderAccountAsync(providerId, ct).ConfigureAwait(false);
+        var profile = account is null ? null : await providers.GetProfileAsync(providerId, ct).ConfigureAwait(false);
+        if (account is null || profile is null) return AdminErrors.ProviderNotFound;
+
+        return new AdminProviderDetail(
+            account,
+            profile,
+            await providers.GetServicesAsync(providerId, ct).ConfigureAwait(false),
+            await repository.GetProviderApplicationsAsync(providerId, ct).ConfigureAwait(false),
+            await repository.GetJoiningFeeAsync(providerId, ct).ConfigureAwait(false),
+            await repository.GetWelcomeKitAsync(providerId, ct).ConfigureAwait(false),
+            await settings.GetBooleanAsync(AppSettingKeys.ProviderJoiningFeeEnabled, ct).ConfigureAwait(false),
+            await settings.GetBooleanAsync(AppSettingKeys.ProviderWelcomeKitEnabled, ct).ConfigureAwait(false));
+    }
+
+    public Task<IReadOnlyList<AdminEvidenceType>> GetEvidenceTypesAsync(CancellationToken ct) => repository.GetEvidenceTypesAsync(ct);
 
     public Task<PagedResult<AdminUserListItem>> GetUsersAsync(string? search, string? role, string? status, PageRequest page, CancellationToken ct) =>
         repository.GetUsersAsync(Clean(search), Clean(role), Clean(status), page, ct);

@@ -35,6 +35,35 @@ public static class AdminErrors
         "admin.invalid_category",
         "Slug must use lowercase letters, digits and hyphens; English and Hindi names are required (max 120 characters).");
 
+    public static readonly Error ProviderNotFound = Error.NotFound("admin.provider_not_found", "Professional not found.");
+
+    public static readonly Error ProviderNotApproved =
+        Error.Conflict("admin.provider_not_approved", "Only approved professionals can be suspended.");
+
+    public static readonly Error ProviderNotSuspended = Error.Conflict("admin.provider_not_suspended", "This professional is not suspended.");
+
+    public static readonly Error SuspensionReasonRequired =
+        Error.Validation("admin.suspension_reason_required", "Give a reason (5-500 characters). The professional will see it.");
+
+    public static readonly Error InvalidJoiningFee = Error.Validation(
+        "admin.invalid_joining_fee",
+        "Choose received or waived. For received, enter the amount, how it was paid and the date (not in the future).");
+
+    public static readonly Error InvalidWelcomeKit = Error.Validation(
+        "admin.invalid_welcome_kit",
+        "Choose sent or delivered with a sent date (not in the future); delivered also needs a delivery date on or after it.");
+
+    public static readonly Error EvidenceTypeNotFound = Error.NotFound("admin.evidence_type_not_found", "Document type not found.");
+
+    public static readonly Error EvidenceTypeLocked = Error.Conflict(
+        "admin.evidence_type_locked", "This document type is always required and cannot be made optional or turned off.");
+
+    public static readonly Error EvidenceTypeExists = Error.Conflict("admin.evidence_type_exists", "A document type with this name already exists.");
+
+    public static readonly Error InvalidEvidenceType = Error.Validation(
+        "admin.invalid_evidence_type",
+        "Choose identity, community or skill; English and Hindi names are required (max 120 characters); help texts up to 500 characters.");
+
     public static readonly Error RegionNotFound = Error.NotFound("admin.region_not_found", "City not found.");
 
     public static readonly Error InvalidCity = Error.Validation(

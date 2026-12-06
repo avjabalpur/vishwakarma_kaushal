@@ -1,5 +1,7 @@
 import {
+  BriefcaseBusiness,
   FileCheck2,
+  FileStack,
   History,
   LayoutDashboard,
   ListTree,
@@ -40,6 +42,8 @@ export default async function AdminLayout({ children }: LayoutProps<"/[locale]/a
       items={[
         { href: "/admin", label: t("nav.dashboard"), icon: <LayoutDashboard />, exact: true },
         { href: "/admin/applications", label: t("nav.applications"), icon: <FileCheck2 /> },
+        { href: "/admin/providers", label: t("nav.providers"), icon: <BriefcaseBusiness /> },
+        { href: "/admin/document-types", label: t("nav.documentTypes"), icon: <FileStack /> },
         { href: "/admin/users", label: t("nav.users"), icon: <Users /> },
         { href: "/admin/roles", label: t("nav.roles"), icon: <ShieldCheck /> },
         { href: "/admin/categories", label: t("nav.categories"), icon: <ListTree /> },

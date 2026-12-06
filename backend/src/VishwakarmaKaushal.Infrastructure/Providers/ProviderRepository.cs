@@ -17,7 +17,8 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
                ST_Y(p.base_location::geometry) AS Latitude, ST_X(p.base_location::geometry) AS Longitude,
                p.service_radius_km AS ServiceRadiusKm, p.status AS Status, p.is_available AS IsAvailable,
                COALESCE((SELECT array_agg(l.locale ORDER BY l.locale) FROM provider_languages l WHERE l.provider_id = p.id), '{}') AS Languages,
-               p.rating_avg AS RatingAvg, p.rating_count AS RatingCount, p.completed_jobs_count AS CompletedJobsCount
+               p.rating_avg AS RatingAvg, p.rating_count AS RatingCount, p.completed_jobs_count AS CompletedJobsCount,
+               p.suspension_reason AS SuspensionReason
         FROM providers p
         JOIN users u ON u.id = p.user_id
         """;
@@ -81,7 +82,8 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
     public async Task<IReadOnlyList<EvidenceTypeDto>> GetEvidenceTypesAsync(CancellationToken ct) =>
         await QueryAsync<EvidenceTypeDto>("""
             SELECT e.code AS Code, e.category AS Category, e.is_required AS IsRequired,
-                   COALESCE(en.name, e.code) AS NameEn, COALESCE(hi.name, en.name, e.code) AS NameHi
+                   COALESCE(en.name, e.code) AS NameEn, COALESCE(hi.name, en.name, e.code) AS NameHi,
+                   en.help_text AS HelpEn, COALESCE(hi.help_text, en.help_text) AS HelpHi
             FROM evidence_types e
             LEFT JOIN evidence_type_translations en ON en.evidence_type_id = e.id AND en.locale = 'en'
             LEFT JOIN evidence_type_translations hi ON hi.evidence_type_id = e.id AND hi.locale = 'hi'
@@ -300,9 +302,10 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
         public decimal RatingAvg { get; set; }
         public int RatingCount { get; set; }
         public int CompletedJobsCount { get; set; }
+        public string? SuspensionReason { get; set; }
 
         public ProviderProfileDto ToDto() => new(Id, DisplayName, BusinessName, Bio, ExperienceYears, BaseRegionId, Latitude, Longitude,
-            ServiceRadiusKm, Status, IsAvailable, Languages, RatingAvg, RatingCount, CompletedJobsCount);
+            ServiceRadiusKm, Status, IsAvailable, Languages, RatingAvg, RatingCount, CompletedJobsCount, SuspensionReason);
     }
 
     internal sealed class ServiceRow

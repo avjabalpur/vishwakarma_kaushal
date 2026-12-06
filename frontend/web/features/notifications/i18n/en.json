@@ -14,6 +14,8 @@
     "verification_under_review": "Your professional application is being reviewed.",
     "verification_approved": "Your professional application was approved. Welcome aboard!",
     "verification_rejected": "Your professional application was not approved.",
-    "verification_changes_requested": "The review team asked for changes to your professional application."
+    "verification_changes_requested": "The review team asked for changes to your professional application.",
+    "provider_suspended": "Your professional profile was suspended.",
+    "provider_reactivated": "Your professional profile is active again. Welcome back!"
   }
 }

@@ -1,0 +1,117 @@
+import { BriefcaseBusiness } from "lucide-react";
+import { getLocale, getTranslations } from "next-intl/server";
+import { EmptyState } from "@/components/shared/empty-state";
+import { Pagination } from "@/components/shared/pagination";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { getCategories } from "@/features/catalog/server";
+import { Link } from "@/i18n/navigation";
+import { formatDate } from "@/lib/format-date";
+import { formatIndianPhone } from "@/lib/format-phone";
+import { providerStatusVariant } from "../lib/provider-status";
+import { getAdminProviders, getAdminRegions, getLiveSettings } from "../queries/admin-queries";
+import type { ProviderFilters } from "../types/admin";
+import { ProvidersFilter } from "./providers-filter";
+
+/** Every professional (registering, approved, suspended), filterable, newest first. Table on wide screens, cards on phones. */
+export async function ProvidersList({ filters }: { filters: ProviderFilters }) {
+  const [result, regions, categories, settings, t, tCommon, locale] = await Promise.all([
+    getAdminProviders(filters),
+    getAdminRegions(),
+    getCategories(),
+    getLiveSettings(),
+    getTranslations("admin.providers"),
+    getTranslations("common"),
+    getLocale(),
+  ]);
+  if (!result) return <EmptyState title={tCommon("noPermission")} />;
+
+  const name = (item: { nameEn: string; nameHi: string }) => (locale === "hi" ? item.nameHi : item.nameEn);
+  const cities = (regions ?? [])
+    .filter((r) => r.kind === "city")
+    .map((r) => ({ id: r.id, name: name(r) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const trades = categories.filter((c) => !c.parentId).map((c) => ({ id: c.id, name: name(c) }));
+
+  return (
+    <div className="flex flex-col gap-5">
+      <Card className="p-4">
+        <ProvidersFilter cities={cities} trades={trades} initial={filters} />
+      </Card>
+
+      {result.items.length === 0 ? (
+        <EmptyState icon={<BriefcaseBusiness />} title={t("empty")} />
+      ) : (
+        <Card className="overflow-hidden">
+          <table className="w-full text-left text-sm">
+            <thead className="hidden bg-background text-muted-foreground lg:table-header-group">
+              <tr>
+                {[t("name"), t("city"), t("status"), t("followUp"), t("joined")].map((h) => (
+                  <th key={h} scope="col" className="px-4 py-3 font-medium">
+                    {h}
+                  </th>
+                ))}
+                <th scope="col" className="px-4 py-3">
+                  <span className="sr-only">{t("view")}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {result.items.map((p) => (
+                <tr key={p.id} className="flex flex-col gap-1.5 px-4 py-3 lg:table-row lg:px-0 lg:py-0">
+                  <td className="lg:px-4 lg:py-3">
+                    <span className="block font-semibold">{p.displayName || "—"}</span>
+                    <span className="text-muted-foreground">{formatIndianPhone(p.phone)}</span>
+                  </td>
+                  <td className="text-muted-foreground lg:px-4 lg:py-3">
+                    {(locale === "hi" ? p.cityNameHi : p.cityNameEn) ?? "—"}
+                    <span className="block text-xs">{t("services", { count: Number(p.serviceCount) })}</span>
+                  </td>
+                  <td className="lg:px-4 lg:py-3">
+                    <span className="flex flex-wrap gap-1">
+                      <Badge variant={providerStatusVariant(p.status)}>
+                        {t(`statuses.${p.status}` as never)}
+                      </Badge>
+                      {p.status === "approved" && !p.isAvailable && <Badge>{t("paused")}</Badge>}
+                    </span>
+                  </td>
+                  <td className="lg:px-4 lg:py-3">
+                    <span className="flex flex-wrap gap-1">
+                      {(settings.joiningFee.enabled || p.joiningFeeStatus) && (
+                        <Badge variant={p.joiningFeeStatus ? "success" : "neutral"}>
+                          {p.joiningFeeStatus ? t(`fee.${p.joiningFeeStatus}` as never) : t("fee.pending")}
+                        </Badge>
+                      )}
+                      {p.status === "approved" && (settings.welcomeKitEnabled || p.welcomeKitStatus) && (
+                        <Badge variant={p.welcomeKitStatus ? "success" : "neutral"}>
+                          {p.welcomeKitStatus ? t(`kit.${p.welcomeKitStatus}` as never) : t("kit.pending")}
+                        </Badge>
+                      )}
+                    </span>
+                  </td>
+                  <td className="text-muted-foreground lg:px-4 lg:py-3">{formatDate(p.createdAt, locale)}</td>
+                  <td className="lg:px-4 lg:py-3 lg:text-right">
+                    <Link
+                      href={`/admin/providers/${p.id}`}
+                      className="font-semibold text-primary underline-offset-4 hover:underline"
+                    >
+                      {t("view")}
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      )}
+
+      <Pagination
+        page={result.page}
+        pageSize={result.pageSize}
+        totalCount={Number(result.totalCount)}
+        pathname="/admin/providers"
+        query={{ ...filters, page: undefined }}
+      />
+    </div>
+  );
+}

@@ -848,6 +848,378 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Professionals, newest first. followUp: fee_pending or kit_pending. */
+        get: {
+            parameters: {
+                query?: {
+                    search?: string;
+                    status?: string;
+                    regionId?: string;
+                    categoryId?: string;
+                    followUp?: string;
+                    page?: number | string;
+                    pageSize?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfAdminProviderListItem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/providers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminProviderDetail"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/providers/{id}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hides an approved professional from customers and stops new work; they are notified with the reason. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SuspendProviderRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/providers/{id}/reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/providers/{id}/joining-fee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Records the joining fee as received (entered by hand) or waived. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["JoiningFeeRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/providers/{id}/welcome-kit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["WelcomeKitRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/evidence-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** All document types (also inactive ones) with both languages and how many documents use each. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminEvidenceType"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EvidenceTypeRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CreatedIdResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/evidence-types/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Locked types (the full Aadhaar card) cannot be made optional or turned off. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EvidenceTypeRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/regions": {
         parameters: {
             query?: never;
@@ -1899,6 +2271,81 @@ export interface components {
             nameHi: string;
             hindiReviewed: boolean;
         };
+        AdminEvidenceType: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            category: string;
+            isRequired: boolean;
+            isActive: boolean;
+            isLocked: boolean;
+            /** Format: int32 */
+            sortOrder: number | string;
+            nameEn: string;
+            nameHi: string;
+            helpEn: null | string;
+            helpHi: null | string;
+            hindiReviewed: boolean;
+            /** Format: int64 */
+            documentCount: number | string;
+        };
+        AdminProviderAccount: {
+            /** Format: uuid */
+            providerId: string;
+            /** Format: uuid */
+            userId: string;
+            phone: string;
+            userStatus: string;
+            cityNameEn: null | string;
+            cityNameHi: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            /** Format: date-time */
+            suspendedAt: null | string;
+        };
+        AdminProviderApplication: {
+            /** Format: uuid */
+            id: string;
+            status: string;
+            /** Format: date-time */
+            submittedAt: null | string;
+            /** Format: date-time */
+            decidedAt: null | string;
+            decisionReason: null | string;
+        };
+        AdminProviderDetail: {
+            account: components["schemas"]["AdminProviderAccount"];
+            profile: components["schemas"]["ProviderProfileDto"];
+            services: components["schemas"]["ProviderServiceDto"][];
+            applications: components["schemas"]["AdminProviderApplication"][];
+            joiningFee: null | components["schemas"]["JoiningFeeDto"];
+            welcomeKit: null | components["schemas"]["WelcomeKitDto"];
+            joiningFeeEnabled: boolean;
+            welcomeKitEnabled: boolean;
+        };
+        AdminProviderListItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            userId: string;
+            displayName: string;
+            phone: string;
+            status: string;
+            isAvailable: boolean;
+            cityNameEn: null | string;
+            cityNameHi: null | string;
+            /** Format: int32 */
+            serviceCount: number | string;
+            applicationStatus: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            joiningFeeStatus: null | string;
+            welcomeKitStatus: null | string;
+        };
         AdminRegion: {
             /** Format: uuid */
             id: string;
@@ -1934,6 +2381,41 @@ export interface components {
             activeBookings: number | string;
             /** Format: int64 */
             openComplaints: number | string;
+            /**
+             * Format: int64
+             * @default 0
+             */
+            applicationsWaitingOverTwoDays: number | string;
+            /**
+             * Format: int64
+             * @default 0
+             */
+            approvedThisWeek: number | string;
+            /**
+             * Format: int64
+             * @default 0
+             */
+            registeringProviders: number | string;
+            /**
+             * Format: int64
+             * @default 0
+             */
+            suspendedProviders: number | string;
+            /**
+             * Format: int64
+             * @default 0
+             */
+            feesPending: number | string;
+            /**
+             * Format: int64
+             * @default 0
+             */
+            kitsToSend: number | string;
+            /** @default false */
+            joiningFeeEnabled: boolean;
+            /** @default false */
+            welcomeKitEnabled: boolean;
+            topCities?: null | components["schemas"]["CityProviderCount"][];
         };
         AdminUserDetail: {
             /** Format: uuid */
@@ -2075,6 +2557,14 @@ export interface components {
             nameEn?: null | string;
             nameHi?: null | string;
         };
+        CityProviderCount: {
+            /** Format: uuid */
+            regionId: string;
+            nameEn: string;
+            nameHi: string;
+            /** Format: int64 */
+            approvedProviders: number | string;
+        };
         CityRequest: {
             /** Format: uuid */
             stateId?: null | string;
@@ -2132,9 +2622,45 @@ export interface components {
             isRequired: boolean;
             nameEn: string;
             nameHi: string;
+            helpEn: null | string;
+            helpHi: null | string;
+        };
+        EvidenceTypeRequest: {
+            category?: null | string;
+            isRequired?: null | boolean;
+            isActive?: null | boolean;
+            /** Format: int32 */
+            sortOrder?: null | number | string;
+            nameEn?: null | string;
+            nameHi?: null | string;
+            helpEn?: null | string;
+            helpHi?: null | string;
         };
         /** Format: binary */
         IFormFile: string;
+        JoiningFeeDto: {
+            status: string;
+            /** Format: int64 */
+            amountPaise: null | number | string;
+            method: null | string;
+            reference: null | string;
+            /** Format: date */
+            receivedOn: null | string;
+            note: null | string;
+            recordedByName: null | string;
+            /** Format: date-time */
+            recordedAt: string;
+        };
+        JoiningFeeRequest: {
+            status: null | string;
+            /** Format: int64 */
+            amountPaise?: null | number | string;
+            method?: null | string;
+            reference?: null | string;
+            /** Format: date */
+            receivedOn?: null | string;
+            note?: null | string;
+        };
         JsonElement: unknown;
         LoginResponse: {
             /** Format: uuid */
@@ -2201,6 +2727,15 @@ export interface components {
             /** Format: int32 */
             resendAfterSeconds: number | string;
         };
+        PagedResultOfAdminProviderListItem: {
+            items: components["schemas"]["AdminProviderListItem"][];
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            pageSize: number | string;
+            /** Format: int64 */
+            totalCount: number | string;
+        };
         PagedResultOfAdminUserListItem: {
             items: components["schemas"]["AdminUserListItem"][];
             /** Format: int32 */
@@ -2261,6 +2796,7 @@ export interface components {
             ratingCount: number | string;
             /** Format: int32 */
             completedJobsCount: number | string;
+            suspensionReason?: null | string;
         };
         ProviderProfileRequest: {
             displayName: null | string;
@@ -2362,6 +2898,9 @@ export interface components {
         StartProviderRequest: {
             displayName: null | string;
         };
+        SuspendProviderRequest: {
+            reason: null | string;
+        };
         UpdateMeRequest: {
             displayName: null | string;
             preferredLocale: null | string;
@@ -2378,6 +2917,25 @@ export interface components {
         VerifyOtpRequest: {
             phone: null | string;
             code: null | string;
+        };
+        WelcomeKitDto: {
+            status: string;
+            /** Format: date */
+            sentOn: string;
+            /** Format: date */
+            deliveredOn: null | string;
+            note: null | string;
+            updatedByName: null | string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        WelcomeKitRequest: {
+            status: null | string;
+            /** Format: date */
+            sentOn?: null | string;
+            /** Format: date */
+            deliveredOn?: null | string;
+            note?: null | string;
         };
     };
     responses: never;

@@ -62,6 +62,99 @@ public sealed class AdminWriteRepository(DbSession session) : IAdminWriteReposit
     public async Task<IReadOnlyList<Guid>> GetUserIdsWithRoleAsync(string code, CancellationToken cancellationToken) =>
         await QueryAsync<Guid>("SELECT user_id FROM user_roles WHERE role_code = @Code", new { Code = code }, cancellationToken).ConfigureAwait(false);
 
+    public async Task<(string Status, Guid UserId)?> GetProviderStatusAsync(Guid providerId, CancellationToken cancellationToken)
+    {
+        var rows = await QueryAsync<ProviderStatusRow>(
+            "SELECT status AS Status, user_id AS UserId FROM providers WHERE id = @Id AND deleted_at IS NULL", new { Id = providerId }, cancellationToken)
+            .ConfigureAwait(false);
+        return rows.Count == 0 ? null : (rows[0].Status, rows[0].UserId);
+    }
+
+    public Task SuspendProviderAsync(Guid providerId, string reason, DateTimeOffset now, CancellationToken cancellationToken) =>
+        ExecuteAsync("""
+            UPDATE providers SET status = 'suspended', suspended_at = @Now, suspension_reason = @Reason, version = version + 1
+            WHERE id = @Id AND status = 'approved'
+            """, new { Id = providerId, Reason = reason, Now = now }, cancellationToken);
+
+    public Task ReactivateProviderAsync(Guid providerId, CancellationToken cancellationToken) =>
+        ExecuteAsync("""
+            UPDATE providers SET status = 'approved', suspended_at = NULL, suspension_reason = NULL, version = version + 1
+            WHERE id = @Id AND status = 'suspended'
+            """, new { Id = providerId }, cancellationToken);
+
+    public Task UpsertJoiningFeeAsync(Guid providerId, JoiningFeeInput fee, Guid recordedBy, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(fee);
+        return ExecuteAsync("""
+            INSERT INTO provider_joining_fees (provider_id, status, amount_paise, method, reference, received_on, note, recorded_by, recorded_at)
+            VALUES (@ProviderId, @Status, @AmountPaise, @Method, @Reference, @ReceivedOn::date, @Note, @RecordedBy, @Now)
+            ON CONFLICT (provider_id) DO UPDATE SET
+              status = EXCLUDED.status, amount_paise = EXCLUDED.amount_paise, method = EXCLUDED.method, reference = EXCLUDED.reference,
+              received_on = EXCLUDED.received_on, note = EXCLUDED.note, recorded_by = EXCLUDED.recorded_by, recorded_at = EXCLUDED.recorded_at
+            """, new
+        {
+            ProviderId = providerId, fee.Status, fee.AmountPaise, fee.Method, fee.Reference,
+            ReceivedOn = fee.ReceivedOn?.ToDateTime(TimeOnly.MinValue), fee.Note, RecordedBy = recordedBy, Now = now,
+        }, cancellationToken);
+    }
+
+    public Task DeleteJoiningFeeAsync(Guid providerId, CancellationToken cancellationToken) =>
+        ExecuteAsync("DELETE FROM provider_joining_fees WHERE provider_id = @Id", new { Id = providerId }, cancellationToken);
+
+    public Task UpsertWelcomeKitAsync(Guid providerId, WelcomeKitInput kit, Guid updatedBy, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(kit);
+        return ExecuteAsync("""
+            INSERT INTO provider_welcome_kits (provider_id, status, sent_on, delivered_on, note, updated_by, updated_at)
+            VALUES (@ProviderId, @Status, @SentOn::date, @DeliveredOn::date, @Note, @UpdatedBy, @Now)
+            ON CONFLICT (provider_id) DO UPDATE SET
+              status = EXCLUDED.status, sent_on = EXCLUDED.sent_on, delivered_on = EXCLUDED.delivered_on, note = EXCLUDED.note,
+              updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at
+            """, new
+        {
+            ProviderId = providerId, kit.Status, SentOn = kit.SentOn?.ToDateTime(TimeOnly.MinValue),
+            DeliveredOn = kit.DeliveredOn?.ToDateTime(TimeOnly.MinValue), kit.Note, UpdatedBy = updatedBy, Now = now,
+        }, cancellationToken);
+    }
+
+    public Task DeleteWelcomeKitAsync(Guid providerId, CancellationToken cancellationToken) =>
+        ExecuteAsync("DELETE FROM provider_welcome_kits WHERE provider_id = @Id", new { Id = providerId }, cancellationToken);
+
+    public async Task<AdminEvidenceType?> GetEvidenceTypeAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var rows = await QueryAsync<EvidenceTypeRow>(EvidenceTypeSql.Select + " WHERE e.id = @Id", new { Id = id }, cancellationToken)
+            .ConfigureAwait(false);
+        return rows.Count == 0 ? null : EvidenceTypeSql.Map(rows[0]);
+    }
+
+    public async Task<bool> EvidenceTypeCodeExistsAsync(string code, CancellationToken cancellationToken) =>
+        (await QueryAsync<bool>("SELECT EXISTS (SELECT 1 FROM evidence_types WHERE code = @Code)", new { Code = code }, cancellationToken)
+            .ConfigureAwait(false))[0];
+
+    public Task CreateEvidenceTypeAsync(AdminEvidenceType type, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        return ExecuteAsync("""
+            INSERT INTO evidence_types (id, code, category, is_required, is_active, sort_order)
+            VALUES (@Id, @Code, @Category, @IsRequired, @IsActive, @SortOrder);
+            INSERT INTO evidence_type_translations (evidence_type_id, locale, name, help_text, is_reviewed)
+            VALUES (@Id, 'en', @NameEn, @HelpEn, true), (@Id, 'hi', @NameHi, @HelpHi, @HindiReviewed);
+            """, type, cancellationToken);
+    }
+
+    public Task UpdateEvidenceTypeAsync(AdminEvidenceType type, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        return ExecuteAsync("""
+            UPDATE evidence_types SET category = @Category, is_required = @IsRequired, is_active = @IsActive, sort_order = @SortOrder
+            WHERE id = @Id;
+            INSERT INTO evidence_type_translations (evidence_type_id, locale, name, help_text, is_reviewed)
+            VALUES (@Id, 'en', @NameEn, @HelpEn, true), (@Id, 'hi', @NameHi, @HelpHi, @HindiReviewed)
+            ON CONFLICT (evidence_type_id, locale) DO UPDATE SET
+              name = EXCLUDED.name, help_text = EXCLUDED.help_text, is_reviewed = EXCLUDED.is_reviewed;
+            """, type, cancellationToken);
+    }
+
     public async Task<AdminRegion?> GetRegionAsync(Guid id, CancellationToken cancellationToken)
     {
         var rows = await QueryAsync<RegionRow>(RegionSql.Select + " WHERE r.id = @Id", new { Id = id }, cancellationToken).ConfigureAwait(false);
@@ -179,5 +272,11 @@ public sealed class AdminWriteRepository(DbSession session) : IAdminWriteReposit
         public bool IsSystem { get; set; }
         public string[] Permissions { get; set; } = [];
         public long UserCount { get; set; }
+    }
+
+    private sealed class ProviderStatusRow
+    {
+        public string Status { get; set; } = "";
+        public Guid UserId { get; set; }
     }
 }

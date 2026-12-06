@@ -26,7 +26,14 @@ export async function ProviderAccessGate({ children }: { children: ReactNode }) 
   if (status === "approved") return children;
 
   if (status === "suspended" || status === "deactivated") {
-    return <EmptyState icon={<Ban />} title={t("suspendedTitle")} text={t("suspendedText")} />;
+    const reason = dashboard?.profile.suspensionReason;
+    return (
+      <EmptyState
+        icon={<Ban />}
+        title={t("suspendedTitle")}
+        text={reason ? t("suspendedReason", { reason }) : t("suspendedText")}
+      />
+    );
   }
 
   return (

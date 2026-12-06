@@ -97,7 +97,17 @@
       "region_not_found": "City not found.",
       "invalid_city": "Enter both names, a centre point inside India and a service area of 1-200 km.",
       "city_exists": "This state already has a city with this name.",
-      "invalid_region_status": "Choose hidden, registering or live."
+      "invalid_region_status": "Choose hidden, registering or live.",
+      "provider_not_found": "Professional not found.",
+      "provider_not_approved": "Only approved professionals can be suspended.",
+      "provider_not_suspended": "This professional is not suspended.",
+      "suspension_reason_required": "Give a reason (5-500 characters). The professional will see it.",
+      "invalid_joining_fee": "For a received fee, enter the amount, how it was paid and the date (not in the future).",
+      "invalid_welcome_kit": "Enter a sent date (not in the future); the delivery date must be on or after it.",
+      "evidence_type_not_found": "Document type not found.",
+      "evidence_type_locked": "This document type is always required and cannot be made optional or turned off.",
+      "evidence_type_exists": "A document type with this name already exists.",
+      "invalid_evidence_type": "Enter both names (max 120 characters) and choose the kind; help texts can have up to 500 characters."
     },
     "forbidden": "You don't have permission to do this.",
     "provider": {
@@ -120,7 +130,8 @@
       "reason_required": "Please write a reason (at least 5 characters) for the professional.",
       "invalid_decision": "Choose approve, reject or request changes.",
       "application_not_found": "Application not found.",
-      "document_not_found": "Document not found."
+      "document_not_found": "Document not found.",
+      "joining_fee_required": "Record the joining fee as received or waived before approving (see Settings)."
     },
     "user": {
       "invalid_settings": "Enter a name of 2 to 100 characters and choose a language."

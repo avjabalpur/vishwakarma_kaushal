@@ -1,7 +1,12 @@
 import "server-only";
+import { parsePublicSettings, type PublicSettings } from "@/features/settings";
 import { getServerApi } from "@/services/api/server-client";
 import type {
   AdminCategory,
+  AdminEvidenceType,
+  AdminProviderDetail,
+  AdminProviderListItem,
+  ProviderFilters,
   AdminRegion,
   AdminSetting,
   AdminStats,
@@ -55,6 +60,35 @@ export async function getPermissions(): Promise<PermissionDto[] | null> {
 
 export async function getAdminCategories(): Promise<AdminCategory[] | null> {
   const { data } = await (await getServerApi()).GET("/api/v1/admin/categories");
+  return data ?? null;
+}
+
+/** Current settings read live (not the website's cached copy), so admin screens always match what the API enforces. */
+export async function getLiveSettings(): Promise<PublicSettings> {
+  const { data } = await (await getServerApi()).GET("/api/v1/settings");
+  return parsePublicSettings(data as Record<string, unknown> | undefined);
+}
+
+export async function getAdminProviders(
+  filters: ProviderFilters,
+): Promise<Paged<AdminProviderListItem> | null> {
+  const { data } = await (
+    await getServerApi()
+  ).GET("/api/v1/admin/providers", {
+    params: { query: { ...filters, pageSize: 20 } },
+  });
+  return (data as Paged<AdminProviderListItem> | undefined) ?? null;
+}
+
+export async function getAdminProvider(id: string): Promise<AdminProviderDetail | null> {
+  const { data } = await (
+    await getServerApi()
+  ).GET("/api/v1/admin/providers/{id}", { params: { path: { id } } });
+  return data ?? null;
+}
+
+export async function getEvidenceTypes(): Promise<AdminEvidenceType[] | null> {
+  const { data } = await (await getServerApi()).GET("/api/v1/admin/evidence-types");
   return data ?? null;
 }
 

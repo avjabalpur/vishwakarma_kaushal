@@ -121,7 +121,7 @@ async function ProfileSection({ detail }: { detail: ApplicationDetail }) {
           label={t("languages")}
           value={p.languages.map((l) => (tLang.has(l as never) ? tLang(l as never) : l)).join(", ") || "—"}
         />
-        <Field label={t("location")} value={p.latitude !== null ? t("locationSet") : t("notSet")} />
+        <Field label={t("location")} value={p.latitude != null ? t("locationSet") : t("notSet")} />
       </dl>
       {p.bio && <p className="text-sm whitespace-pre-line">{p.bio}</p>}
     </Section>
@@ -133,10 +133,10 @@ async function ServicesSection({ detail, locale }: { detail: ApplicationDetail; 
     getTranslations("admin.applications"),
     getTranslations("providerOnboarding.services.pricing"),
   ]);
-  const price = (min: number | string | null, max: number | string | null) =>
-    min === null
+  const price = (min: number | string | null | undefined, max: number | string | null | undefined) =>
+    min == null
       ? t("onInspection")
-      : max === null
+      : max == null
         ? formatPaise(Number(min), locale)
         : `${formatPaise(Number(min), locale)} – ${formatPaise(Number(max), locale)}`;
 

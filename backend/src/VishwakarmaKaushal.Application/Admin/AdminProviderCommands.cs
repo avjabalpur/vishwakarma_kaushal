@@ -1,0 +1,135 @@
+using VishwakarmaKaushal.Application.Admin.Abstractions;
+using VishwakarmaKaushal.Application.Common.Abstractions;
+using VishwakarmaKaushal.Application.Providers.Abstractions;
+using VishwakarmaKaushal.Domain.Common;
+
+namespace VishwakarmaKaushal.Application.Admin;
+
+/// <summary>Received: amount, method and date are required. Waived: only an optional note.</summary>
+public sealed record JoiningFeeInput(string? Status, long? AmountPaise, string? Method, string? Reference, DateOnly? ReceivedOn, string? Note);
+
+/// <summary>Sent: sent date. Delivered: sent and delivery dates.</summary>
+public sealed record WelcomeKitInput(string? Status, DateOnly? SentOn, DateOnly? DeliveredOn, string? Note);
+
+/// <summary>
+/// Admin actions on a professional: suspend / reactivate (the professional is notified with the reason), and the
+/// joining fee and welcome kit records. Every action is audited.
+/// </summary>
+public sealed class AdminProviderCommands(
+    IAdminWriteRepository repository,
+    INotificationWriter notifications,
+    IAuditLog audit,
+    IUnitOfWork unitOfWork,
+    ICurrentUser currentUser,
+    IClock clock)
+{
+    private static readonly HashSet<string> FeeMethods = new(StringComparer.Ordinal) { "cash", "upi", "bank_transfer", "cheque", "other" };
+
+    /// <summary>Hides an approved professional from customers and stops new work. Existing bookings are kept.</summary>
+    public async Task<Result> SuspendAsync(Guid providerId, string? reason, CancellationToken ct)
+    {
+        var adminId = currentUser.RequireUserId();
+        var text = reason?.Trim() ?? string.Empty;
+        if (text.Length is < 5 or > 500) return AdminErrors.SuspensionReasonRequired;
+
+        var provider = await repository.GetProviderStatusAsync(providerId, ct).ConfigureAwait(false);
+        if (provider is null) return AdminErrors.ProviderNotFound;
+        if (provider.Value.Status != "approved") return AdminErrors.ProviderNotApproved;
+
+        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        await repository.SuspendProviderAsync(providerId, text, clock.UtcNow, ct).ConfigureAwait(false);
+        await notifications.AddAsync(provider.Value.UserId, "provider.suspended", new { reason = text }, ct).ConfigureAwait(false);
+        await audit.WriteAsync(new AuditEntry(adminId, "admin", "provider.suspended", "provider", providerId, new { reason = text }), ct)
+            .ConfigureAwait(false);
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
+        return Result.Success();
+    }
+
+    public async Task<Result> ReactivateAsync(Guid providerId, CancellationToken ct)
+    {
+        var adminId = currentUser.RequireUserId();
+        var provider = await repository.GetProviderStatusAsync(providerId, ct).ConfigureAwait(false);
+        if (provider is null) return AdminErrors.ProviderNotFound;
+        if (provider.Value.Status != "suspended") return AdminErrors.ProviderNotSuspended;
+
+        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        await repository.ReactivateProviderAsync(providerId, ct).ConfigureAwait(false);
+        await notifications.AddAsync(provider.Value.UserId, "provider.reactivated", new { }, ct).ConfigureAwait(false);
+        await audit.WriteAsync(new AuditEntry(adminId, "admin", "provider.reactivated", "provider", providerId), ct).ConfigureAwait(false);
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
+        return Result.Success();
+    }
+
+    /// <summary>Records the joining fee as received (cash, UPI …, entered by hand) or waived.</summary>
+    public async Task<Result> RecordJoiningFeeAsync(Guid providerId, JoiningFeeInput input, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        var adminId = currentUser.RequireUserId();
+        var fee = input with { Reference = Clean(input.Reference), Note = Clean(input.Note) };
+        var received = fee.Status == "received";
+        var valid = fee.Status is "received" or "waived"
+            && fee.Reference?.Length is null or <= 100
+            && fee.Note?.Length is null or <= 500
+            && (!received || (fee.AmountPaise is >= 0 and <= 100_000_000
+                              && fee.Method is not null && FeeMethods.Contains(fee.Method)
+                              && fee.ReceivedOn is { } on && on <= Tomorrow()));
+        if (!valid) return AdminErrors.InvalidJoiningFee;
+        if (!received) fee = fee with { AmountPaise = null, Method = null, Reference = null, ReceivedOn = null };
+
+        if (await repository.GetProviderStatusAsync(providerId, ct).ConfigureAwait(false) is null) return AdminErrors.ProviderNotFound;
+
+        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        await repository.UpsertJoiningFeeAsync(providerId, fee, adminId, clock.UtcNow, ct).ConfigureAwait(false);
+        await audit.WriteAsync(new AuditEntry(adminId, "admin", "provider.joining_fee_recorded", "provider", providerId,
+            new { fee.Status, fee.AmountPaise, fee.Method, fee.Reference, fee.ReceivedOn }), ct).ConfigureAwait(false);
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
+        return Result.Success();
+    }
+
+    /// <summary>Removes the record (e.g. entered by mistake); the fee counts as pending again.</summary>
+    public Task<Result> ClearJoiningFeeAsync(Guid providerId, CancellationToken ct) =>
+        ClearAsync(providerId, repository.DeleteJoiningFeeAsync, "provider.joining_fee_cleared", ct);
+
+    public async Task<Result> RecordWelcomeKitAsync(Guid providerId, WelcomeKitInput input, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        var adminId = currentUser.RequireUserId();
+        var kit = input with { Note = Clean(input.Note) };
+        var valid = kit.Status is "sent" or "delivered"
+            && kit.SentOn is { } sent && sent <= Tomorrow()
+            && kit.Note?.Length is null or <= 500
+            && (kit.Status == "sent"
+                ? kit.DeliveredOn is null
+                : kit.DeliveredOn is { } delivered && delivered >= sent && delivered <= Tomorrow());
+        if (!valid) return AdminErrors.InvalidWelcomeKit;
+
+        if (await repository.GetProviderStatusAsync(providerId, ct).ConfigureAwait(false) is null) return AdminErrors.ProviderNotFound;
+
+        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        await repository.UpsertWelcomeKitAsync(providerId, kit, adminId, clock.UtcNow, ct).ConfigureAwait(false);
+        await audit.WriteAsync(new AuditEntry(adminId, "admin", "provider.welcome_kit_recorded", "provider", providerId,
+            new { kit.Status, kit.SentOn, kit.DeliveredOn }), ct).ConfigureAwait(false);
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
+        return Result.Success();
+    }
+
+    public Task<Result> ClearWelcomeKitAsync(Guid providerId, CancellationToken ct) =>
+        ClearAsync(providerId, repository.DeleteWelcomeKitAsync, "provider.welcome_kit_cleared", ct);
+
+    private async Task<Result> ClearAsync(Guid providerId, Func<Guid, CancellationToken, Task> delete, string action, CancellationToken ct)
+    {
+        var adminId = currentUser.RequireUserId();
+        if (await repository.GetProviderStatusAsync(providerId, ct).ConfigureAwait(false) is null) return AdminErrors.ProviderNotFound;
+
+        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        await delete(providerId, ct).ConfigureAwait(false);
+        await audit.WriteAsync(new AuditEntry(adminId, "admin", action, "provider", providerId), ct).ConfigureAwait(false);
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
+        return Result.Success();
+    }
+
+    /// <summary>Latest allowed date: India is ahead of UTC, so "today" there can be tomorrow in UTC.</summary>
+    private DateOnly Tomorrow() => DateOnly.FromDateTime(clock.UtcNow.UtcDateTime).AddDays(1);
+
+    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+}

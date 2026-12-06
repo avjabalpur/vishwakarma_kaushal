@@ -64,3 +64,6 @@ public sealed class M0016AppSettings() : SqlScriptMigration("0016_app_settings.s
 
 [Migration(2026120604, "Regions: operating status (hidden / onboarding / live) and service radius")]
 public sealed class M0017RegionOperatingStatus() : SqlScriptMigration("0017_region_operating_status.sql");
+
+[Migration(2026120605, "Provider admin: joining fees, welcome kits, locked evidence types, permissions")]
+public sealed class M0018ProviderAdmin() : SqlScriptMigration("0018_provider_admin.sql");

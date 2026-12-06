@@ -15,3 +15,14 @@ export type ApplicationQueueItem = Schemas["ApplicationQueueItem"];
 export type ApplicationDetail = Schemas["ApplicationDetail"];
 export type AdminSetting = Schemas["AppSettingDto"];
 export type AdminRegion = Schemas["AdminRegion"];
+export type AdminProviderListItem = Schemas["AdminProviderListItem"];
+export type AdminProviderDetail = Schemas["AdminProviderDetail"];
+export type AdminEvidenceType = Schemas["AdminEvidenceType"];
+export type ProviderFilters = {
+  search?: string;
+  status?: string;
+  regionId?: string;
+  categoryId?: string;
+  followUp?: string;
+  page?: number;
+};

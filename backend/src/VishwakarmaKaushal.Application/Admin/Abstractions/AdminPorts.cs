@@ -17,6 +17,20 @@ public interface IAdminReadRepository
 
     Task<IReadOnlyList<AdminCategory>> GetCategoriesAsync(CancellationToken cancellationToken);
 
+    Task<PagedResult<AdminProviderListItem>> GetProvidersAsync(AdminProviderFilter filter, PageRequest page, CancellationToken cancellationToken);
+
+    Task<AdminProviderAccount?> GetProviderAccountAsync(Guid providerId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<AdminProviderApplication>> GetProviderApplicationsAsync(Guid providerId, CancellationToken cancellationToken);
+
+    Task<JoiningFeeDto?> GetJoiningFeeAsync(Guid providerId, CancellationToken cancellationToken);
+
+    Task<WelcomeKitDto?> GetWelcomeKitAsync(Guid providerId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<AdminEvidenceType>> GetEvidenceTypesAsync(CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<CityProviderCount>> GetTopCitiesAsync(int count, CancellationToken cancellationToken);
+
     /// <summary>States and cities (not districts or localities), with operating status and provider counts.</summary>
     Task<IReadOnlyList<AdminRegion>> GetRegionsAsync(CancellationToken cancellationToken);
 
@@ -65,4 +79,27 @@ public interface IAdminWriteRepository
     Task UpdateCityAsync(AdminRegion city, CancellationToken cancellationToken);
 
     Task SetCityStatusAsync(Guid id, string status, CancellationToken cancellationToken);
+
+    /// <summary>The provider's status and user id, or null.</summary>
+    Task<(string Status, Guid UserId)?> GetProviderStatusAsync(Guid providerId, CancellationToken cancellationToken);
+
+    Task SuspendProviderAsync(Guid providerId, string reason, DateTimeOffset now, CancellationToken cancellationToken);
+
+    Task ReactivateProviderAsync(Guid providerId, CancellationToken cancellationToken);
+
+    Task UpsertJoiningFeeAsync(Guid providerId, JoiningFeeInput fee, Guid recordedBy, DateTimeOffset now, CancellationToken cancellationToken);
+
+    Task DeleteJoiningFeeAsync(Guid providerId, CancellationToken cancellationToken);
+
+    Task UpsertWelcomeKitAsync(Guid providerId, WelcomeKitInput kit, Guid updatedBy, DateTimeOffset now, CancellationToken cancellationToken);
+
+    Task DeleteWelcomeKitAsync(Guid providerId, CancellationToken cancellationToken);
+
+    Task<AdminEvidenceType?> GetEvidenceTypeAsync(Guid id, CancellationToken cancellationToken);
+
+    Task<bool> EvidenceTypeCodeExistsAsync(string code, CancellationToken cancellationToken);
+
+    Task CreateEvidenceTypeAsync(AdminEvidenceType type, CancellationToken cancellationToken);
+
+    Task UpdateEvidenceTypeAsync(AdminEvidenceType type, CancellationToken cancellationToken);
 }

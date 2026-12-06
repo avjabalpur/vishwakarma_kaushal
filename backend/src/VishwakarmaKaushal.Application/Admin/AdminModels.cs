@@ -6,7 +6,16 @@ public sealed record AdminStats(
     long PendingApplications,
     long OpenRequests,
     long ActiveBookings,
-    long OpenComplaints);
+    long OpenComplaints,
+    long ApplicationsWaitingOverTwoDays = 0,
+    long ApprovedThisWeek = 0,
+    long RegisteringProviders = 0,
+    long SuspendedProviders = 0,
+    long FeesPending = 0,
+    long KitsToSend = 0,
+    bool JoiningFeeEnabled = false,
+    bool WelcomeKitEnabled = false,
+    IReadOnlyList<CityProviderCount>? TopCities = null);
 
 public sealed record AdminUserListItem(
     Guid Id,
@@ -73,3 +82,78 @@ public sealed record AdminRegion(
     int ServiceRadiusKm,
     long ApprovedProviders,
     long OtherProviders);
+
+/// <summary>One professional in the admin list. Fee/kit status are null when nothing is recorded yet.</summary>
+public sealed record AdminProviderListItem(
+    Guid Id,
+    Guid UserId,
+    string DisplayName,
+    string Phone,
+    string Status,
+    bool IsAvailable,
+    string? CityNameEn,
+    string? CityNameHi,
+    int ServiceCount,
+    string? ApplicationStatus,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? ApprovedAt,
+    string? JoiningFeeStatus,
+    string? WelcomeKitStatus);
+
+/// <summary>Filters for the professionals list. FollowUp: "fee_pending" or "kit_pending" (approved, nothing recorded).</summary>
+public sealed record AdminProviderFilter(string? Search, string? Status, Guid? RegionId, Guid? CategoryId, string? FollowUp);
+
+public sealed record AdminProviderApplication(Guid Id, string Status, DateTimeOffset? SubmittedAt, DateTimeOffset? DecidedAt, string? DecisionReason);
+
+public sealed record JoiningFeeDto(
+    string Status,
+    long? AmountPaise,
+    string? Method,
+    string? Reference,
+    DateOnly? ReceivedOn,
+    string? Note,
+    string? RecordedByName,
+    DateTimeOffset RecordedAt);
+
+public sealed record WelcomeKitDto(string Status, DateOnly SentOn, DateOnly? DeliveredOn, string? Note, string? UpdatedByName, DateTimeOffset UpdatedAt);
+
+/// <summary>Account facts about a professional that the provider profile does not carry.</summary>
+public sealed record AdminProviderAccount(
+    Guid ProviderId,
+    Guid UserId,
+    string Phone,
+    string UserStatus,
+    string? CityNameEn,
+    string? CityNameHi,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? ApprovedAt,
+    DateTimeOffset? SuspendedAt);
+
+public sealed record AdminProviderDetail(
+    AdminProviderAccount Account,
+    Providers.ProviderProfileDto Profile,
+    IReadOnlyList<Providers.ProviderServiceDto> Services,
+    IReadOnlyList<AdminProviderApplication> Applications,
+    JoiningFeeDto? JoiningFee,
+    WelcomeKitDto? WelcomeKit,
+    bool JoiningFeeEnabled,
+    bool WelcomeKitEnabled);
+
+/// <summary>A verification document type with both languages, for the admin screen. Locked types cannot be made optional or turned off.</summary>
+public sealed record AdminEvidenceType(
+    Guid Id,
+    string Code,
+    string Category,
+    bool IsRequired,
+    bool IsActive,
+    bool IsLocked,
+    int SortOrder,
+    string NameEn,
+    string NameHi,
+    string? HelpEn,
+    string? HelpHi,
+    bool HindiReviewed,
+    long DocumentCount);
+
+/// <summary>A city with how many approved professionals are based there (dashboard).</summary>
+public sealed record CityProviderCount(Guid RegionId, string NameEn, string NameHi, long ApprovedProviders);

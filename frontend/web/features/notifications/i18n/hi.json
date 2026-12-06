@@ -14,6 +14,8 @@
     "verification_under_review": "आपके प्रोफ़ेशनल आवेदन की जाँच हो रही है।",
     "verification_approved": "आपका प्रोफ़ेशनल आवेदन स्वीकृत हो गया है। आपका स्वागत है!",
     "verification_rejected": "आपका प्रोफ़ेशनल आवेदन स्वीकृत नहीं हुआ।",
-    "verification_changes_requested": "जाँच टीम ने आपके प्रोफ़ेशनल आवेदन में बदलाव माँगे हैं।"
+    "verification_changes_requested": "जाँच टीम ने आपके प्रोफ़ेशनल आवेदन में बदलाव माँगे हैं।",
+    "provider_suspended": "आपकी पेशेवर प्रोफ़ाइल निलंबित कर दी गई है।",
+    "provider_reactivated": "आपकी पेशेवर प्रोफ़ाइल फिर से सक्रिय है। स्वागत है!"
   }
 }

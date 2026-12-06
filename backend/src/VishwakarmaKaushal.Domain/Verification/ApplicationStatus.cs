@@ -46,4 +46,8 @@ public static class VerificationErrors
     public static readonly Error ApplicationNotFound = Error.NotFound("verification.application_not_found", "Application not found.");
 
     public static readonly Error DocumentNotFound = Error.NotFound("verification.document_not_found", "Document not found.");
+
+    public static readonly Error JoiningFeeRequired = Error.Conflict(
+        "verification.joining_fee_required",
+        "Record the joining fee as received or waived before approving (Settings: fee must be received before approval).");
 }

@@ -6,4 +6,5 @@ export {
   getAdminSettings,
   getPermissions,
   getRoles,
+  getEvidenceTypes,
 } from "./queries/admin-queries";

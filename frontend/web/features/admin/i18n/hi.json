@@ -8,7 +8,9 @@
     "categories": "सेवाएं",
     "audit": "ऑडिट लॉग",
     "settings": "सेटिंग्स",
-    "locations": "स्थान"
+    "locations": "स्थान",
+    "providers": "पेशेवर",
+    "documentTypes": "दस्तावेज़ प्रकार"
   },
   "gate": {
     "title": "एडमिन अनुमति आवश्यक है",
@@ -22,7 +24,19 @@
     "pendingApplications": "जांच के लिए आवेदन",
     "openRequests": "खुले सेवा अनुरोध",
     "activeBookings": "सक्रिय बुकिंग",
-    "openComplaints": "खुली शिकायतें"
+    "openComplaints": "खुली शिकायतें",
+    "professionals": "पेशेवर",
+    "waitingOverTwoDays": "2 दिन से अधिक प्रतीक्षा",
+    "registering": "पंजीकरण में",
+    "approvedThisWeek": "इस सप्ताह स्वीकृत",
+    "suspended": "निलंबित",
+    "followUps": "फ़ॉलो-अप",
+    "feesPending": "जॉइनिंग शुल्क बाकी",
+    "kitsToSend": "भेजने हैं वेलकम किट",
+    "marketplace": "मार्केटप्लेस",
+    "topCities": "सबसे अधिक पेशेवरों वाले शहर",
+    "noCities": "अभी कोई स्वीकृत पेशेवर नहीं।",
+    "cityProviders": "{count} पेशेवर"
   },
   "users": {
     "title": "उपयोगकर्ता",
@@ -92,7 +106,9 @@
     "users_status_manage": "उपयोगकर्ता ब्लॉक/अनब्लॉक करना",
     "audit_view": "ऑडिट लॉग देखना",
     "settings_view": "सेटिंग्स देखें",
-    "settings_manage": "सेटिंग्स बदलें"
+    "settings_manage": "सेटिंग्स बदलें",
+    "providers_manage": "जॉइनिंग शुल्क और वेलकम किट दर्ज करें",
+    "verification_types_manage": "सत्यापन दस्तावेज़ प्रकार प्रबंधित करें"
   },
   "categories": {
     "title": "सेवाएं",
@@ -262,5 +278,159 @@
     "radiusHint": "केंद्र से इतनी दूरी के भीतर के ग्राहक इसी शहर में गिने जाते हैं (1-200)",
     "checkOnMap": "नक्शे पर बिंदु देखें",
     "newCityHidden": "नए शहर छिपे हुए शुरू होते हैं। तैयार होने पर खोलें।"
+  },
+  "providers": {
+    "title": "पेशेवर",
+    "description": "पेशेवर के रूप में पंजीकृत सभी: पंजीकरण में, स्वीकृत और निलंबित।",
+    "searchLabel": "नाम या मोबाइल",
+    "statusLabel": "स्थिति",
+    "cityLabel": "शहर",
+    "tradeLabel": "ट्रेड",
+    "followUpLabel": "फ़ॉलो-अप",
+    "followUps": {
+      "fee_pending": "जॉइनिंग शुल्क बाकी",
+      "kit_pending": "वेलकम किट भेजनी है"
+    },
+    "apply": "खोजें",
+    "statuses": {
+      "onboarding": "पंजीकरण में",
+      "approved": "स्वीकृत",
+      "suspended": "निलंबित",
+      "deactivated": "निष्क्रिय"
+    },
+    "fee": {
+      "pending": "शुल्क बाकी",
+      "received": "शुल्क प्राप्त",
+      "waived": "शुल्क माफ़"
+    },
+    "kit": {
+      "pending": "किट नहीं भेजी",
+      "sent": "किट भेजी",
+      "delivered": "किट पहुँची"
+    },
+    "empty": "कोई पेशेवर नहीं मिला।",
+    "name": "पेशेवर",
+    "city": "शहर",
+    "status": "स्थिति",
+    "followUp": "शुल्क और किट",
+    "joined": "पंजीकृत",
+    "view": "खोलें",
+    "services": "{count} सेवाएँ",
+    "paused": "रुका हुआ"
+  },
+  "provider": {
+    "title": "पेशेवर",
+    "back": "पेशेवरों पर वापस",
+    "statuses": {
+      "onboarding": "पंजीकरण में",
+      "approved": "स्वीकृत",
+      "suspended": "निलंबित",
+      "deactivated": "निष्क्रिय"
+    },
+    "fee": {
+      "pending": "शुल्क बाकी",
+      "received": "शुल्क प्राप्त",
+      "waived": "शुल्क माफ़"
+    },
+    "kit": {
+      "pending": "किट नहीं भेजी",
+      "sent": "किट भेजी",
+      "delivered": "किट पहुँची"
+    },
+    "methods": {
+      "upi": "UPI",
+      "cash": "नकद",
+      "bank_transfer": "बैंक ट्रांसफ़र",
+      "cheque": "चेक",
+      "other": "अन्य"
+    },
+    "available": "काम ले रहे हैं",
+    "paused": "पेशेवर ने रोका है",
+    "accountBlocked": "खाता ब्लॉक",
+    "suspendedSince": "{date} को निलंबित:",
+    "account": "खाता",
+    "phone": "मोबाइल",
+    "city": "शहर",
+    "joined": "पंजीकृत",
+    "approvedOn": "स्वीकृत",
+    "experience": "अनुभव",
+    "years": "{count} वर्ष",
+    "radius": "यात्रा",
+    "km": "{km} किमी तक",
+    "openUser": "उपयोगकर्ता खाता खोलें (भूमिकाएँ, ब्लॉक)",
+    "services": "सेवाएँ और कीमतें",
+    "noServices": "अभी कोई सेवा नहीं जोड़ी गई।",
+    "serviceOff": "बंद",
+    "applications": "आवेदन",
+    "noApplications": "अभी कोई आवेदन नहीं।",
+    "applicationDates": "जमा {submitted} · निर्णय {decided}",
+    "statusTitle": "स्थिति",
+    "noPermission": "आपको इसे बदलने की अनुमति नहीं है।",
+    "suspend": "पेशेवर को निलंबित करें",
+    "suspendHelp": "निलंबन से वे ग्राहकों से छिप जाते हैं और नया काम बंद हो जाता है। उनकी प्रोफ़ाइल और मौजूदा बुकिंग बनी रहती हैं। वे आपका दिया कारण देखते हैं।",
+    "reason": "कारण",
+    "reasonHint": "5-500 अक्षर। पेशेवर इसे देखेंगे।",
+    "confirmSuspend": "निलंबित करें",
+    "cancel": "रद्द करें",
+    "suspendOnlyApproved": "केवल स्वीकृत पेशेवर निलंबित किए जा सकते हैं।",
+    "reactivate": "फिर से सक्रिय करें",
+    "reactivateHelp": "वे फिर से ग्राहकों को दिखेंगे और उन्हें सूचना मिलेगी।",
+    "joiningFee": "जॉइनिंग शुल्क",
+    "feeStatus": "शुल्क स्थिति",
+    "amount": "राशि",
+    "method": "भुगतान का तरीका",
+    "reference": "संदर्भ",
+    "referenceHint": "वैकल्पिक, जैसे UPI ट्रांज़ैक्शन आईडी",
+    "receivedOn": "प्राप्ति तिथि",
+    "note": "नोट (वैकल्पिक)",
+    "saveFee": "सेव करें",
+    "change": "बदलें",
+    "clearRecord": "रिकॉर्ड हटाएँ",
+    "feeReceivedSummary": "{date} को {method} से {amount} प्राप्त।",
+    "feeWaivedSummary": "शुल्क माफ़।",
+    "referenceValue": "संदर्भ: {ref}",
+    "recordedBy": "{name} ने दर्ज किया",
+    "welcomeKit": "वेलकम किट",
+    "sentOn": "भेजने की तिथि",
+    "deliveredOn": "पहुँचने की तिथि",
+    "markSent": "भेजी गई चिह्नित करें",
+    "updateSent": "भेजने की तिथि बदलें",
+    "markDelivered": "पहुँची चिह्नित करें",
+    "updateDelivered": "डिलीवरी बदलें",
+    "kitSentSummary": "{sent} को भेजी गई।",
+    "kitDeliveredSummary": "{sent} को भेजी, {delivered} को पहुँची।"
+  },
+  "documentTypes": {
+    "title": "दस्तावेज़ प्रकार",
+    "description": "सत्यापन के लिए पेशेवर जो दस्तावेज़ अपलोड करते हैं। बदलाव बाद में जमा होने वाले आवेदनों पर लागू होते हैं।",
+    "categories": {
+      "identity": "पहचान",
+      "community": "समुदाय",
+      "skill": "कौशल और अनुभव"
+    },
+    "none": "अभी कोई दस्तावेज़ प्रकार नहीं।",
+    "add": "दस्तावेज़ प्रकार जोड़ें",
+    "locked": "हमेशा ज़रूरी",
+    "documents": "{count} अपलोड",
+    "required": "ज़रूरी",
+    "optional": "वैकल्पिक",
+    "off": "बंद",
+    "hindiDraft": "हिंदी ड्राफ़्ट",
+    "edit": "{name} संपादित करें",
+    "nameEn": "अंग्रेज़ी नाम",
+    "nameHi": "हिंदी नाम",
+    "helpEn": "सहायता पाठ (अंग्रेज़ी)",
+    "helpHi": "सहायता पाठ (हिंदी)",
+    "helpHint": "पेशेवरों को दस्तावेज़ के नाम के नीचे दिखता है। वैकल्पिक।",
+    "category": "प्रकार",
+    "order": "क्रम",
+    "orderHint": "छोटी संख्या पहले दिखती है",
+    "requiredLabel": "जमा करने के लिए ज़रूरी",
+    "activeLabel": "पेशेवरों को दिखाएँ",
+    "lockedHelp": "पूरा आधार कार्ड हमेशा ज़रूरी है; केवल इसके नाम और सहायता पाठ बदले जा सकते हैं।",
+    "changesHelp": "किसी प्रकार को बंद करने से वह नए अपलोड से छिप जाता है; पहले से अपलोड दस्तावेज़ बने रहते हैं।",
+    "save": "सेव करें",
+    "create": "जोड़ें",
+    "cancel": "रद्द करें"
   }
 }

@@ -17,10 +17,20 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
               (SELECT count(*) FROM verification_applications WHERE status IN ('submitted', 'under_review')) AS PendingApplications,
               (SELECT count(*) FROM service_requests WHERE status IN ('open', 'quoted')) AS OpenRequests,
               (SELECT count(*) FROM bookings WHERE status IN ('requested', 'confirmed', 'in_progress')) AS ActiveBookings,
-              (SELECT count(*) FROM complaints WHERE status IN ('open', 'in_review')) AS OpenComplaints
+              (SELECT count(*) FROM complaints WHERE status IN ('open', 'in_review')) AS OpenComplaints,
+              (SELECT count(*) FROM verification_applications
+                 WHERE status IN ('submitted', 'under_review') AND submitted_at < now() - interval '2 days') AS ApplicationsWaitingOverTwoDays,
+              (SELECT count(*) FROM providers WHERE status = 'approved' AND approved_at >= now() - interval '7 days') AS ApprovedThisWeek,
+              (SELECT count(*) FROM providers WHERE status = 'onboarding' AND deleted_at IS NULL) AS RegisteringProviders,
+              (SELECT count(*) FROM providers WHERE status = 'suspended' AND deleted_at IS NULL) AS SuspendedProviders,
+              (SELECT count(*) FROM providers p WHERE p.status IN ('onboarding', 'approved') AND p.deleted_at IS NULL
+                 AND NOT EXISTS (SELECT 1 FROM provider_joining_fees f WHERE f.provider_id = p.id)) AS FeesPending,
+              (SELECT count(*) FROM providers p WHERE p.status = 'approved' AND p.deleted_at IS NULL
+                 AND NOT EXISTS (SELECT 1 FROM provider_welcome_kits k WHERE k.provider_id = p.id)) AS KitsToSend
             """;
         var row = await QuerySingleAsync<StatsRow>(sql, null, cancellationToken).ConfigureAwait(false);
-        return new AdminStats(row.Users, row.ApprovedProviders, row.PendingApplications, row.OpenRequests, row.ActiveBookings, row.OpenComplaints);
+        return new AdminStats(row.Users, row.ApprovedProviders, row.PendingApplications, row.OpenRequests, row.ActiveBookings, row.OpenComplaints,
+            row.ApplicationsWaitingOverTwoDays, row.ApprovedThisWeek, row.RegisteringProviders, row.SuspendedProviders, row.FeesPending, row.KitsToSend);
     }
 
     public async Task<PagedResult<AdminUserListItem>> GetUsersAsync(string? search, string? role, string? status, PageRequest page, CancellationToken cancellationToken)
@@ -103,6 +113,121 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
         return rows.Select(CategorySql.Map).ToList();
     }
 
+    public async Task<PagedResult<AdminProviderListItem>> GetProvidersAsync(AdminProviderFilter filter, PageRequest page, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        ArgumentNullException.ThrowIfNull(page);
+        const string sql = """
+            SELECT p.id AS Id, p.user_id AS UserId, COALESCE(u.display_name, '') AS DisplayName, u.phone_e164 AS Phone,
+                   p.status AS Status, p.is_available AS IsAvailable,
+                   en.name AS CityNameEn, COALESCE(hi.name, en.name) AS CityNameHi,
+                   (SELECT count(*)::int FROM provider_services s WHERE s.provider_id = p.id AND s.is_active) AS ServiceCount,
+                   (SELECT a.status FROM verification_applications a WHERE a.provider_id = p.id ORDER BY a.created_at DESC LIMIT 1) AS ApplicationStatus,
+                   p.created_at AS CreatedAt, p.approved_at AS ApprovedAt,
+                   f.status AS JoiningFeeStatus, k.status AS WelcomeKitStatus,
+                   count(*) OVER () AS Total
+            FROM providers p
+            JOIN users u ON u.id = p.user_id
+            LEFT JOIN region_translations en ON en.region_id = p.base_region_id AND en.locale = 'en'
+            LEFT JOIN region_translations hi ON hi.region_id = p.base_region_id AND hi.locale = 'hi'
+            LEFT JOIN provider_joining_fees f ON f.provider_id = p.id
+            LEFT JOIN provider_welcome_kits k ON k.provider_id = p.id
+            WHERE p.deleted_at IS NULL
+              AND (@Search IS NULL OR u.phone_e164 LIKE '%' || @Search || '%' OR u.display_name ILIKE '%' || @Search || '%')
+              AND (@Status IS NULL OR p.status = @Status)
+              AND (@RegionId IS NULL OR p.base_region_id = @RegionId)
+              AND (@CategoryId IS NULL OR EXISTS (
+                    SELECT 1 FROM provider_services s JOIN categories c ON c.id = s.category_id
+                    WHERE s.provider_id = p.id AND s.is_active AND (c.id = @CategoryId OR c.parent_id = @CategoryId)))
+              AND (@FollowUp IS NULL
+                   OR (@FollowUp = 'fee_pending' AND p.status <> 'deactivated' AND f.provider_id IS NULL)
+                   OR (@FollowUp = 'kit_pending' AND p.status = 'approved' AND k.provider_id IS NULL))
+            ORDER BY p.created_at DESC
+            OFFSET @Skip LIMIT @Take
+            """;
+        var rows = await QueryAsync<ProviderListRow>(sql, new
+        {
+            filter.Search, filter.Status, filter.RegionId, filter.CategoryId, filter.FollowUp, page.Skip, Take = page.PageSize,
+        }, cancellationToken).ConfigureAwait(false);
+        var items = rows.Select(r => new AdminProviderListItem(r.Id, r.UserId, r.DisplayName, r.Phone, r.Status, r.IsAvailable, r.CityNameEn,
+            r.CityNameHi, r.ServiceCount, r.ApplicationStatus, DbTime.ToOffset(r.CreatedAt), DbTime.ToOffset(r.ApprovedAt), r.JoiningFeeStatus,
+            r.WelcomeKitStatus)).ToList();
+        return new PagedResult<AdminProviderListItem>(items, page.Page, page.PageSize, rows.Count == 0 ? 0 : rows[0].Total);
+    }
+
+    public async Task<AdminProviderAccount?> GetProviderAccountAsync(Guid providerId, CancellationToken cancellationToken)
+    {
+        var rows = await QueryAsync<ProviderAccountRow>("""
+            SELECT p.id AS ProviderId, p.user_id AS UserId, u.phone_e164 AS Phone, u.status AS UserStatus,
+                   en.name AS CityNameEn, COALESCE(hi.name, en.name) AS CityNameHi,
+                   p.created_at AS CreatedAt, p.approved_at AS ApprovedAt, p.suspended_at AS SuspendedAt
+            FROM providers p
+            JOIN users u ON u.id = p.user_id
+            LEFT JOIN region_translations en ON en.region_id = p.base_region_id AND en.locale = 'en'
+            LEFT JOIN region_translations hi ON hi.region_id = p.base_region_id AND hi.locale = 'hi'
+            WHERE p.id = @Id AND p.deleted_at IS NULL
+            """, new { Id = providerId }, cancellationToken).ConfigureAwait(false);
+        if (rows.Count == 0) return null;
+        var r = rows[0];
+        return new AdminProviderAccount(r.ProviderId, r.UserId, r.Phone, r.UserStatus, r.CityNameEn, r.CityNameHi,
+            DbTime.ToOffset(r.CreatedAt), DbTime.ToOffset(r.ApprovedAt), DbTime.ToOffset(r.SuspendedAt));
+    }
+
+    public async Task<IReadOnlyList<AdminProviderApplication>> GetProviderApplicationsAsync(Guid providerId, CancellationToken cancellationToken) =>
+        (await QueryAsync<ProviderApplicationRow>("""
+            SELECT id AS Id, status AS Status, submitted_at AS SubmittedAt, decided_at AS DecidedAt, decision_reason AS DecisionReason
+            FROM verification_applications WHERE provider_id = @Id ORDER BY created_at DESC
+            """, new { Id = providerId }, cancellationToken).ConfigureAwait(false))
+        .Select(r => new AdminProviderApplication(r.Id, r.Status, DbTime.ToOffset(r.SubmittedAt), DbTime.ToOffset(r.DecidedAt), r.DecisionReason))
+        .ToList();
+
+    public async Task<JoiningFeeDto?> GetJoiningFeeAsync(Guid providerId, CancellationToken cancellationToken)
+    {
+        var rows = await QueryAsync<JoiningFeeRow>("""
+            SELECT f.status AS Status, f.amount_paise AS AmountPaise, f.method AS Method, f.reference AS Reference,
+                   f.received_on AS ReceivedOn, f.note AS Note, COALESCE(u.display_name, u.phone_e164) AS RecordedByName,
+                   f.recorded_at AS RecordedAt
+            FROM provider_joining_fees f LEFT JOIN users u ON u.id = f.recorded_by
+            WHERE f.provider_id = @Id
+            """, new { Id = providerId }, cancellationToken).ConfigureAwait(false);
+        if (rows.Count == 0) return null;
+        var r = rows[0];
+        return new JoiningFeeDto(r.Status, r.AmountPaise, r.Method, r.Reference, r.ReceivedOn is { } on ? DateOnly.FromDateTime(on) : null,
+            r.Note, r.RecordedByName, DbTime.ToOffset(r.RecordedAt));
+    }
+
+    public async Task<WelcomeKitDto?> GetWelcomeKitAsync(Guid providerId, CancellationToken cancellationToken)
+    {
+        var rows = await QueryAsync<WelcomeKitRow>("""
+            SELECT k.status AS Status, k.sent_on AS SentOn, k.delivered_on AS DeliveredOn, k.note AS Note,
+                   COALESCE(u.display_name, u.phone_e164) AS UpdatedByName, k.updated_at AS UpdatedAt
+            FROM provider_welcome_kits k LEFT JOIN users u ON u.id = k.updated_by
+            WHERE k.provider_id = @Id
+            """, new { Id = providerId }, cancellationToken).ConfigureAwait(false);
+        if (rows.Count == 0) return null;
+        var r = rows[0];
+        return new WelcomeKitDto(r.Status, DateOnly.FromDateTime(r.SentOn), r.DeliveredOn is { } d ? DateOnly.FromDateTime(d) : null, r.Note,
+            r.UpdatedByName, DbTime.ToOffset(r.UpdatedAt));
+    }
+
+    public async Task<IReadOnlyList<AdminEvidenceType>> GetEvidenceTypesAsync(CancellationToken cancellationToken) =>
+        (await QueryAsync<EvidenceTypeRow>(EvidenceTypeSql.Select + " ORDER BY e.sort_order, e.code", null, cancellationToken).ConfigureAwait(false))
+        .Select(EvidenceTypeSql.Map).ToList();
+
+    public async Task<IReadOnlyList<CityProviderCount>> GetTopCitiesAsync(int count, CancellationToken cancellationToken) =>
+        await QueryAsync<CityProviderCount>("""
+            SELECT r.id AS RegionId, COALESCE(en.name, r.slug) AS NameEn, COALESCE(hi.name, en.name, r.slug) AS NameHi,
+                   count(*) AS ApprovedProviders
+            FROM providers p
+            JOIN regions r ON r.id = p.base_region_id
+            LEFT JOIN region_translations en ON en.region_id = r.id AND en.locale = 'en'
+            LEFT JOIN region_translations hi ON hi.region_id = r.id AND hi.locale = 'hi'
+            WHERE p.status = 'approved' AND p.deleted_at IS NULL
+            GROUP BY r.id, en.name, hi.name
+            ORDER BY count(*) DESC, en.name
+            LIMIT @Count
+            """, new { Count = count }, cancellationToken).ConfigureAwait(false);
+
     public async Task<IReadOnlyList<AdminRegion>> GetRegionsAsync(CancellationToken cancellationToken) =>
         (await QueryAsync<RegionRow>(RegionSql.Select + " WHERE r.kind IN ('state', 'city') ORDER BY r.parent_id NULLS FIRST, en.name", null, cancellationToken)
             .ConfigureAwait(false)).Select(RegionSql.Map).ToList();
@@ -152,6 +277,12 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
         public long OpenRequests { get; set; }
         public long ActiveBookings { get; set; }
         public long OpenComplaints { get; set; }
+        public long ApplicationsWaitingOverTwoDays { get; set; }
+        public long ApprovedThisWeek { get; set; }
+        public long RegisteringProviders { get; set; }
+        public long SuspendedProviders { get; set; }
+        public long FeesPending { get; set; }
+        public long KitsToSend { get; set; }
     }
 
     private sealed class UserRow
@@ -269,4 +400,102 @@ internal sealed class RegionRow
     public short ServiceRadiusKm { get; set; }
     public long ApprovedProviders { get; set; }
     public long OtherProviders { get; set; }
+}
+
+internal static class EvidenceTypeSql
+{
+    public const string Select = """
+        SELECT e.id AS Id, e.code AS Code, e.category AS Category, e.is_required AS IsRequired, e.is_active AS IsActive,
+               e.is_locked AS IsLocked, e.sort_order AS SortOrder,
+               COALESCE(en.name, e.code) AS NameEn, COALESCE(hi.name, en.name, e.code) AS NameHi,
+               en.help_text AS HelpEn, hi.help_text AS HelpHi, COALESCE(hi.is_reviewed, false) AS HindiReviewed,
+               (SELECT count(*) FROM verification_documents d WHERE d.evidence_type_id = e.id) AS DocumentCount
+        FROM evidence_types e
+        LEFT JOIN evidence_type_translations en ON en.evidence_type_id = e.id AND en.locale = 'en'
+        LEFT JOIN evidence_type_translations hi ON hi.evidence_type_id = e.id AND hi.locale = 'hi'
+        """;
+
+    public static AdminEvidenceType Map(EvidenceTypeRow r) =>
+        new(r.Id, r.Code, r.Category, r.IsRequired, r.IsActive, r.IsLocked, r.SortOrder, r.NameEn, r.NameHi, r.HelpEn, r.HelpHi,
+            r.HindiReviewed, r.DocumentCount);
+}
+
+internal sealed class EvidenceTypeRow
+{
+    public Guid Id { get; set; }
+    public string Code { get; set; } = "";
+    public string Category { get; set; } = "";
+    public bool IsRequired { get; set; }
+    public bool IsActive { get; set; }
+    public bool IsLocked { get; set; }
+    public int SortOrder { get; set; }
+    public string NameEn { get; set; } = "";
+    public string NameHi { get; set; } = "";
+    public string? HelpEn { get; set; }
+    public string? HelpHi { get; set; }
+    public bool HindiReviewed { get; set; }
+    public long DocumentCount { get; set; }
+}
+
+internal sealed class ProviderListRow
+{
+    public Guid Id { get; set; }
+    public Guid UserId { get; set; }
+    public string DisplayName { get; set; } = "";
+    public string Phone { get; set; } = "";
+    public string Status { get; set; } = "";
+    public bool IsAvailable { get; set; }
+    public string? CityNameEn { get; set; }
+    public string? CityNameHi { get; set; }
+    public int ServiceCount { get; set; }
+    public string? ApplicationStatus { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? ApprovedAt { get; set; }
+    public string? JoiningFeeStatus { get; set; }
+    public string? WelcomeKitStatus { get; set; }
+    public long Total { get; set; }
+}
+
+internal sealed class ProviderAccountRow
+{
+    public Guid ProviderId { get; set; }
+    public Guid UserId { get; set; }
+    public string Phone { get; set; } = "";
+    public string UserStatus { get; set; } = "";
+    public string? CityNameEn { get; set; }
+    public string? CityNameHi { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? ApprovedAt { get; set; }
+    public DateTime? SuspendedAt { get; set; }
+}
+
+internal sealed class ProviderApplicationRow
+{
+    public Guid Id { get; set; }
+    public string Status { get; set; } = "";
+    public DateTime? SubmittedAt { get; set; }
+    public DateTime? DecidedAt { get; set; }
+    public string? DecisionReason { get; set; }
+}
+
+internal sealed class JoiningFeeRow
+{
+    public string Status { get; set; } = "";
+    public long? AmountPaise { get; set; }
+    public string? Method { get; set; }
+    public string? Reference { get; set; }
+    public DateTime? ReceivedOn { get; set; }
+    public string? Note { get; set; }
+    public string? RecordedByName { get; set; }
+    public DateTime RecordedAt { get; set; }
+}
+
+internal sealed class WelcomeKitRow
+{
+    public string Status { get; set; } = "";
+    public DateTime SentOn { get; set; }
+    public DateTime? DeliveredOn { get; set; }
+    public string? Note { get; set; }
+    public string? UpdatedByName { get; set; }
+    public DateTime UpdatedAt { get; set; }
 }
