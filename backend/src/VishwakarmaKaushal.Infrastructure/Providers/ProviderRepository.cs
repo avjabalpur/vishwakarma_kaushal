@@ -110,12 +110,15 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
         return id;
     }
 
-    public async Task<(double Latitude, double Longitude)?> GetCityCenterAsync(Guid regionId, CancellationToken ct)
+    public async Task<(double Latitude, double Longitude)?> GetOfferedCityCenterAsync(Guid regionId, Guid providerId, CancellationToken ct)
     {
         var rows = await QueryAsync<PointRow>("""
             SELECT ST_Y(center::geometry) AS Latitude, ST_X(center::geometry) AS Longitude
-            FROM regions WHERE id = @Id AND kind = 'city' AND is_active AND center IS NOT NULL
-            """, new { Id = regionId }, ct).ConfigureAwait(false);
+            FROM regions
+            WHERE id = @Id AND kind = 'city' AND center IS NOT NULL
+              AND (operating_status IN ('onboarding', 'live')
+                   OR id = (SELECT base_region_id FROM providers WHERE id = @ProviderId))
+            """, new { Id = regionId, ProviderId = providerId }, ct).ConfigureAwait(false);
         return rows.Count == 0 ? null : (rows[0].Latitude, rows[0].Longitude);
     }
 

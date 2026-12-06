@@ -24,7 +24,7 @@ public sealed class CatalogRepository(DbSession session) : ICatalogRepository
         return rows.Select(r => new CategoryItem(r.Id, r.ParentId, r.Slug, r.Icon, r.SortOrder, r.NameEn, r.NameHi)).ToList();
     }
 
-    public async Task<IReadOnlyList<RegionItem>> GetActiveRegionsAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<RegionItem>> GetOfferedRegionsAsync(IReadOnlyCollection<string> statuses, CancellationToken cancellationToken)
     {
         const string sql = """
             SELECT r.id AS Id, r.parent_id AS ParentId, r.kind AS Kind, r.slug AS Slug,
@@ -33,11 +33,14 @@ public sealed class CatalogRepository(DbSession session) : ICatalogRepository
             FROM regions r
             LEFT JOIN region_translations en ON en.region_id = r.id AND en.locale = 'en'
             LEFT JOIN region_translations hi ON hi.region_id = r.id AND hi.locale = 'hi'
-            WHERE r.is_active
+            WHERE (r.kind = 'city' AND r.operating_status = ANY(@Statuses))
+               OR (r.kind = 'state' AND EXISTS (SELECT 1 FROM regions c
+                                                 WHERE c.parent_id = r.id AND c.kind = 'city' AND c.operating_status = ANY(@Statuses)))
             ORDER BY r.parent_id NULLS FIRST, en.name
             """;
         var connection = await session.GetConnectionAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await connection.QueryAsync<RegionRow>(new CommandDefinition(sql, cancellationToken: cancellationToken)).ConfigureAwait(false);
+        var rows = await connection.QueryAsync<RegionRow>(new CommandDefinition(sql, new { Statuses = statuses.ToArray() }, cancellationToken: cancellationToken))
+            .ConfigureAwait(false);
         return rows.Select(r => new RegionItem(r.Id, r.ParentId, r.Kind, r.Slug, r.NameEn, r.NameHi, r.Latitude, r.Longitude)).ToList();
     }
 

@@ -49,6 +49,9 @@ public static class ProviderErrors
 
     public static readonly Error AlreadyStarted = Error.Conflict("provider.already_started", "You have already started registration.");
 
+    public static readonly Error CityUnavailable = Error.Validation(
+        "provider.city_unavailable", "Registration is not open in this city yet. Choose a city from the list.");
+
     public static readonly Error InvalidProfile = Error.Validation(
         "provider.invalid_profile",
         "Check your name (2-100 characters), experience (0-80 years), travel distance (1-100 km) and city.");

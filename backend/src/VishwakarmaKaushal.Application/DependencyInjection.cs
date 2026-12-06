@@ -25,6 +25,7 @@ public static class DependencyInjection
         services.AddScoped<AdminUserCommands>();
         services.AddScoped<AdminRoleCommands>();
         services.AddScoped<AdminCategoryCommands>();
+        services.AddScoped<AdminRegionCommands>();
         services.AddScoped<VishwakarmaKaushal.Application.Catalog.CatalogQueries>();
         services.AddScoped<VishwakarmaKaushal.Application.Providers.ProviderOnboarding>();
         services.AddScoped<VishwakarmaKaushal.Application.Verification.VerificationReview>();

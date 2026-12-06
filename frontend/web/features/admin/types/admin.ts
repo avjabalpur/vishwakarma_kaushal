@@ -14,3 +14,4 @@ export type Paged<T> = { items: T[]; page: number; pageSize: number; totalCount:
 export type ApplicationQueueItem = Schemas["ApplicationQueueItem"];
 export type ApplicationDetail = Schemas["ApplicationDetail"];
 export type AdminSetting = Schemas["AppSettingDto"];
+export type AdminRegion = Schemas["AdminRegion"];

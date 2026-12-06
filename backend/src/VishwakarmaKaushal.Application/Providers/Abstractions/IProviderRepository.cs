@@ -26,7 +26,8 @@ public interface IProviderRepository
     Task<Guid> CreateDraftApplicationAsync(Guid providerId, DateTimeOffset now, CancellationToken ct);
 
     /// <summary>Centre point of an active city region, or null.</summary>
-    Task<(double Latitude, double Longitude)?> GetCityCenterAsync(Guid regionId, CancellationToken ct);
+    /// <summary>The city's centre when it is open to professionals (onboarding or live) or is already this provider's city.</summary>
+    Task<(double Latitude, double Longitude)?> GetOfferedCityCenterAsync(Guid regionId, Guid providerId, CancellationToken ct);
 
     Task UpdateProfileAsync(Guid providerId, ProfileInput input, double latitude, double longitude, CancellationToken ct);
 

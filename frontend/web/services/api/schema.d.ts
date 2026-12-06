@@ -297,10 +297,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Active states and cities, with English and Hindi names; cities include their centre point. */
+        /** Cities we operate in, with their states. audience=providers: open for registration (onboarding or live); otherwise live for customers. */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    audience?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -827,6 +829,161 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["CategoryRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/regions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** States and cities with operating status, service radius and professional counts. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminRegion"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/regions/cities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Adds a city under a state. New cities start hidden. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CityRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CreatedIdResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/regions/cities/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CityRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/regions/cities/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Moving a city down never changes its professionals or bookings; they only stop appearing to new customers. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CityStatusRequest"];
                 };
             };
             responses: {
@@ -1742,6 +1899,28 @@ export interface components {
             nameHi: string;
             hindiReviewed: boolean;
         };
+        AdminRegion: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            parentId: null | string;
+            kind: string;
+            slug: string;
+            nameEn: string;
+            nameHi: string;
+            hindiReviewed: boolean;
+            /** Format: double */
+            latitude: null | number | string;
+            /** Format: double */
+            longitude: null | number | string;
+            operatingStatus: string;
+            /** Format: int32 */
+            serviceRadiusKm: number | string;
+            /** Format: int64 */
+            approvedProviders: number | string;
+            /** Format: int64 */
+            otherProviders: number | string;
+        };
         AdminStats: {
             /** Format: int64 */
             users: number | string;
@@ -1895,6 +2074,21 @@ export interface components {
             isActive?: null | boolean;
             nameEn?: null | string;
             nameHi?: null | string;
+        };
+        CityRequest: {
+            /** Format: uuid */
+            stateId?: null | string;
+            nameEn?: null | string;
+            nameHi?: null | string;
+            /** Format: double */
+            latitude?: null | number | string;
+            /** Format: double */
+            longitude?: null | number | string;
+            /** Format: int32 */
+            serviceRadiusKm?: null | number | string;
+        };
+        CityStatusRequest: {
+            status: null | string;
         };
         CommunityDetailsDto: {
             subCommunity: null | string;

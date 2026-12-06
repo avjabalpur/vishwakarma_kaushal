@@ -35,6 +35,17 @@ public static class AdminErrors
         "admin.invalid_category",
         "Slug must use lowercase letters, digits and hyphens; English and Hindi names are required (max 120 characters).");
 
+    public static readonly Error RegionNotFound = Error.NotFound("admin.region_not_found", "City not found.");
+
+    public static readonly Error InvalidCity = Error.Validation(
+        "admin.invalid_city",
+        "English and Hindi names are required (max 120 characters), the centre must be in India (latitude 6-38, longitude 68-98) and the service radius 1-200 km.");
+
+    public static readonly Error CityExists = Error.Conflict("admin.city_exists", "This state already has a city with this name.");
+
+    public static readonly Error InvalidRegionStatus =
+        Error.Validation("admin.invalid_region_status", "Status must be hidden, onboarding or live.");
+
     public static readonly Error InvalidCategoryParent =
         Error.Validation("admin.invalid_category_parent", "Services can only be added under a top-level trade.");
 }

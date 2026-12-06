@@ -54,3 +54,22 @@ public sealed record AuditLogItem(
     string EntityType,
     Guid EntityId,
     string Changes);
+
+/// <summary>
+/// A state or city for the Locations page. Cities carry their operating status (hidden / onboarding / live),
+/// service radius and how many professionals are based there (approved, and still registering or in review).
+/// </summary>
+public sealed record AdminRegion(
+    Guid Id,
+    Guid? ParentId,
+    string Kind,
+    string Slug,
+    string NameEn,
+    string NameHi,
+    bool HindiReviewed,
+    double? Latitude,
+    double? Longitude,
+    string OperatingStatus,
+    int ServiceRadiusKm,
+    long ApprovedProviders,
+    long OtherProviders);

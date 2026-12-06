@@ -93,7 +93,11 @@
       "category_not_found": "Category not found.",
       "category_slug_exists": "A category with this slug already exists.",
       "invalid_category": "Slug must use lowercase letters, digits and hyphens; English and Hindi names are required.",
-      "invalid_category_parent": "Services can only be added under a top-level trade."
+      "invalid_category_parent": "Services can only be added under a top-level trade.",
+      "region_not_found": "City not found.",
+      "invalid_city": "Enter both names, a centre point inside India and a service area of 1-200 km.",
+      "city_exists": "This state already has a city with this name.",
+      "invalid_region_status": "Choose hidden, registering or live."
     },
     "forbidden": "You don't have permission to do this.",
     "provider": {
@@ -107,7 +111,8 @@
       "consent_required": "Please agree that your documents are used only for verification.",
       "incomplete": "Complete your profile, services, community details and the required documents before submitting.",
       "not_approved": "Your professional profile is not approved yet.",
-      "suspended": "Your professional profile is suspended."
+      "suspended": "Your professional profile is suspended.",
+      "city_unavailable": "Registration is not open in this city yet. Choose a city from the list."
     },
     "verification": {
       "not_editable": "This application is with the review team and can't be changed now.",

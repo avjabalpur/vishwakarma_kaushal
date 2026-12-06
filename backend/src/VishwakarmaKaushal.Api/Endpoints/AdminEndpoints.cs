@@ -21,6 +21,13 @@ public sealed record CategoryRequest(
 
 public sealed record CreatedIdResponse(Guid Id);
 
+/// <summary>Create: StateId, NameEn, NameHi, Latitude and Longitude are required. Update: send only the fields to change.</summary>
+public sealed record CityRequest(
+    Guid? StateId = null, string? NameEn = null, string? NameHi = null, double? Latitude = null, double? Longitude = null, int? ServiceRadiusKm = null);
+
+/// <summary>hidden, onboarding (professionals can register) or live (customers too).</summary>
+public sealed record CityStatusRequest(string? Status);
+
 /// <summary>Admin panel API. Every endpoint requires a specific permission; every change is audited.</summary>
 internal static class AdminEndpoints
 {
@@ -86,6 +93,28 @@ internal static class AdminEndpoints
                 NoContentOr(await c.UpdateAsync(id, ToInput(body), ct), http))
             .RequirePermission(Permissions.CatalogManage);
 
+        // Locations: where the platform operates
+        admin.MapGet("/regions", (AdminQueries q, CancellationToken ct) => q.GetRegionsAsync(ct))
+            .RequirePermission(Permissions.CatalogManage)
+            .WithSummary("States and cities with operating status, service radius and professional counts.");
+
+        admin.MapPost("/regions/cities", async Task<Results<Ok<CreatedIdResponse>, ProblemHttpResult>> (CityRequest body, AdminRegionCommands c, HttpContext http, CancellationToken ct) =>
+            {
+                var result = await c.CreateCityAsync(ToInput(body), ct);
+                return result.IsSuccess ? TypedResults.Ok(new CreatedIdResponse(result.Value)) : result.Error!.ToProblem(http);
+            })
+            .RequirePermission(Permissions.CatalogManage)
+            .WithSummary("Adds a city under a state. New cities start hidden.");
+
+        admin.MapPut("/regions/cities/{id:guid}", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, CityRequest body, AdminRegionCommands c, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await c.UpdateCityAsync(id, ToInput(body), ct), http))
+            .RequirePermission(Permissions.CatalogManage);
+
+        admin.MapPut("/regions/cities/{id:guid}/status", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, CityStatusRequest body, AdminRegionCommands c, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await c.SetStatusAsync(id, body.Status, ct), http))
+            .RequirePermission(Permissions.CatalogManage)
+            .WithSummary("Moving a city down never changes its professionals or bookings; they only stop appearing to new customers.");
+
         // Audit log
         admin.MapGet("/audit", (string? entityType, int? page, int? pageSize, AdminQueries q, CancellationToken ct) =>
                 q.GetAuditLogAsync(entityType, new PageRequest(page, pageSize), ct))
@@ -93,6 +122,8 @@ internal static class AdminEndpoints
 
         return api;
     }
+
+    private static CityInput ToInput(CityRequest b) => new(b.StateId, b.NameEn, b.NameHi, b.Latitude, b.Longitude, b.ServiceRadiusKm);
 
     private static CategoryInput ToInput(CategoryRequest b) => new(b.ParentId, b.Slug, b.Icon, b.SortOrder, b.IsActive, b.NameEn, b.NameHi);
 }

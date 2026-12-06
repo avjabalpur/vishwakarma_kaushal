@@ -17,6 +17,9 @@ public interface IAdminReadRepository
 
     Task<IReadOnlyList<AdminCategory>> GetCategoriesAsync(CancellationToken cancellationToken);
 
+    /// <summary>States and cities (not districts or localities), with operating status and provider counts.</summary>
+    Task<IReadOnlyList<AdminRegion>> GetRegionsAsync(CancellationToken cancellationToken);
+
     Task<PagedResult<AuditLogItem>> GetAuditLogAsync(string? entityType, PageRequest page, CancellationToken cancellationToken);
 }
 
@@ -50,4 +53,16 @@ public interface IAdminWriteRepository
     Task CreateCategoryAsync(AdminCategory category, CancellationToken cancellationToken);
 
     Task UpdateCategoryAsync(AdminCategory category, CancellationToken cancellationToken);
+
+    Task<AdminRegion?> GetRegionAsync(Guid id, CancellationToken cancellationToken);
+
+    Task<bool> StateExistsAsync(Guid id, CancellationToken cancellationToken);
+
+    Task<bool> CitySlugExistsAsync(Guid stateId, string slug, CancellationToken cancellationToken);
+
+    Task CreateCityAsync(AdminRegion city, CancellationToken cancellationToken);
+
+    Task UpdateCityAsync(AdminRegion city, CancellationToken cancellationToken);
+
+    Task SetCityStatusAsync(Guid id, string status, CancellationToken cancellationToken);
 }

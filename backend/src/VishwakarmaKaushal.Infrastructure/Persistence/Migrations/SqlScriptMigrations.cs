@@ -61,3 +61,6 @@ public sealed class M0015ProviderNameFromUsers() : SqlScriptMigration("0015_prov
 
 [Migration(2026120603, "Settings: app_settings, translations, settings permissions")]
 public sealed class M0016AppSettings() : SqlScriptMigration("0016_app_settings.sql");
+
+[Migration(2026120604, "Regions: operating status (hidden / onboarding / live) and service radius")]
+public sealed class M0017RegionOperatingStatus() : SqlScriptMigration("0017_region_operating_status.sql");

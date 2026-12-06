@@ -62,6 +62,69 @@ public sealed class AdminWriteRepository(DbSession session) : IAdminWriteReposit
     public async Task<IReadOnlyList<Guid>> GetUserIdsWithRoleAsync(string code, CancellationToken cancellationToken) =>
         await QueryAsync<Guid>("SELECT user_id FROM user_roles WHERE role_code = @Code", new { Code = code }, cancellationToken).ConfigureAwait(false);
 
+    public async Task<AdminRegion?> GetRegionAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var rows = await QueryAsync<RegionRow>(RegionSql.Select + " WHERE r.id = @Id", new { Id = id }, cancellationToken).ConfigureAwait(false);
+        return rows.Count == 0 ? null : RegionSql.Map(rows[0]);
+    }
+
+    public async Task<bool> StateExistsAsync(Guid id, CancellationToken cancellationToken) =>
+        (await QueryAsync<bool>("SELECT EXISTS (SELECT 1 FROM regions WHERE id = @Id AND kind = 'state')", new { Id = id }, cancellationToken)
+            .ConfigureAwait(false))[0];
+
+    public async Task<bool> CitySlugExistsAsync(Guid stateId, string slug, CancellationToken cancellationToken) =>
+        (await QueryAsync<bool>("SELECT EXISTS (SELECT 1 FROM regions WHERE parent_id = @StateId AND slug = @Slug)",
+            new { StateId = stateId, Slug = slug }, cancellationToken).ConfigureAwait(false))[0];
+
+    public Task CreateCityAsync(AdminRegion city, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(city);
+        return ExecuteAsync("""
+            INSERT INTO regions (id, parent_id, kind, slug, center, operating_status, service_radius_km)
+            VALUES (@Id, @ParentId, 'city', @Slug, ST_SetSRID(ST_MakePoint(@Longitude, @Latitude), 4326)::geography,
+                    @OperatingStatus, @ServiceRadiusKm);
+            INSERT INTO region_translations (region_id, locale, name, is_reviewed)
+            VALUES (@Id, 'en', @NameEn, true), (@Id, 'hi', @NameHi, @HindiReviewed);
+            """, new
+        {
+            city.Id,
+            city.ParentId,
+            city.Slug,
+            city.Latitude,
+            city.Longitude,
+            city.OperatingStatus,
+            ServiceRadiusKm = (short)city.ServiceRadiusKm,
+            city.NameEn,
+            city.NameHi,
+            city.HindiReviewed,
+        }, cancellationToken);
+    }
+
+    public Task UpdateCityAsync(AdminRegion city, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(city);
+        return ExecuteAsync("""
+            UPDATE regions
+            SET center = ST_SetSRID(ST_MakePoint(@Longitude, @Latitude), 4326)::geography, service_radius_km = @ServiceRadiusKm
+            WHERE id = @Id;
+            INSERT INTO region_translations (region_id, locale, name, is_reviewed)
+            VALUES (@Id, 'en', @NameEn, true), (@Id, 'hi', @NameHi, @HindiReviewed)
+            ON CONFLICT (region_id, locale) DO UPDATE SET name = EXCLUDED.name, is_reviewed = EXCLUDED.is_reviewed;
+            """, new
+        {
+            city.Id,
+            city.Latitude,
+            city.Longitude,
+            ServiceRadiusKm = (short)city.ServiceRadiusKm,
+            city.NameEn,
+            city.NameHi,
+            city.HindiReviewed,
+        }, cancellationToken);
+    }
+
+    public Task SetCityStatusAsync(Guid id, string status, CancellationToken cancellationToken) =>
+        ExecuteAsync("UPDATE regions SET operating_status = @Status WHERE id = @Id AND kind = 'city'", new { Id = id, Status = status }, cancellationToken);
+
     public async Task<AdminCategory?> GetCategoryAsync(Guid id, CancellationToken cancellationToken)
     {
         var rows = await QueryAsync<CategoryRow>(CategorySql.Select + " WHERE c.id = @Id", new { Id = id }, cancellationToken).ConfigureAwait(false);

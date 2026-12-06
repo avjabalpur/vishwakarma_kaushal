@@ -104,21 +104,22 @@ public sealed partial class ProviderOnboarding(
             return ProviderErrors.InvalidProfile;
         }
 
-        // Location: the browser's GPS point when given, otherwise the chosen city's centre.
-        (double Latitude, double Longitude)? point = null;
-        if (input.Latitude is { } lat && input.Longitude is { } lng && lat is >= 6 and <= 38 && lng is >= 68 and <= 98)
-        {
-            point = (lat, lng);
-        }
-        else if (input.BaseRegionId is { } regionId)
-        {
-            point = await repository.GetCityCenterAsync(regionId, ct).ConfigureAwait(false);
-        }
-
-        if (point is null || input.BaseRegionId is null)
+        if (input.BaseRegionId is not { } regionId)
         {
             return ProviderErrors.InvalidProfile;
         }
+
+        // The city must be open to professionals (onboarding or live); a provider may keep the city they already have.
+        var cityCenter = await repository.GetOfferedCityCenterAsync(regionId, providerId.Value, ct).ConfigureAwait(false);
+        if (cityCenter is null)
+        {
+            return ProviderErrors.CityUnavailable;
+        }
+
+        // Location: the browser's GPS point when given, otherwise the chosen city's centre.
+        (double Latitude, double Longitude) point = input.Latitude is { } lat && input.Longitude is { } lng && lat is >= 6 and <= 38 && lng is >= 68 and <= 98
+            ? (lat, lng)
+            : cityCenter.Value;
 
         var clean = input with
         {
@@ -128,7 +129,7 @@ public sealed partial class ProviderOnboarding(
             Languages = languages,
         };
         await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
-        await repository.UpdateProfileAsync(providerId.Value, clean, point.Value.Latitude, point.Value.Longitude, ct).ConfigureAwait(false);
+        await repository.UpdateProfileAsync(providerId.Value, clean, point.Latitude, point.Longitude, ct).ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
         return Result.Success();
     }

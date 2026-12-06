@@ -91,7 +91,7 @@ async function StepContent({
 
   switch (step) {
     case "profile": {
-      const regions = await getRegions();
+      const regions = await getRegions("providers");
       return (
         <>
           {heading(t("profile.heading"))}

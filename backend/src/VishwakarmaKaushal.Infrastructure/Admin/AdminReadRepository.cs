@@ -103,6 +103,10 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
         return rows.Select(CategorySql.Map).ToList();
     }
 
+    public async Task<IReadOnlyList<AdminRegion>> GetRegionsAsync(CancellationToken cancellationToken) =>
+        (await QueryAsync<RegionRow>(RegionSql.Select + " WHERE r.kind IN ('state', 'city') ORDER BY r.parent_id NULLS FIRST, en.name", null, cancellationToken)
+            .ConfigureAwait(false)).Select(RegionSql.Map).ToList();
+
     public async Task<PagedResult<AuditLogItem>> GetAuditLogAsync(string? entityType, PageRequest page, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(page);
@@ -228,4 +232,41 @@ internal sealed class CategoryRow
     public string NameEn { get; set; } = "";
     public string NameHi { get; set; } = "";
     public bool HindiReviewed { get; set; }
+}
+
+internal static class RegionSql
+{
+    public const string Select = """
+        SELECT r.id AS Id, r.parent_id AS ParentId, r.kind AS Kind, r.slug AS Slug,
+               COALESCE(en.name, r.slug) AS NameEn, COALESCE(hi.name, en.name, r.slug) AS NameHi,
+               COALESCE(hi.is_reviewed, false) AS HindiReviewed,
+               ST_Y(r.center::geometry) AS Latitude, ST_X(r.center::geometry) AS Longitude,
+               r.operating_status AS OperatingStatus, r.service_radius_km AS ServiceRadiusKm,
+               (SELECT count(*) FROM providers p WHERE p.base_region_id = r.id AND p.deleted_at IS NULL AND p.status = 'approved') AS ApprovedProviders,
+               (SELECT count(*) FROM providers p WHERE p.base_region_id = r.id AND p.deleted_at IS NULL AND p.status = 'onboarding') AS OtherProviders
+        FROM regions r
+        LEFT JOIN region_translations en ON en.region_id = r.id AND en.locale = 'en'
+        LEFT JOIN region_translations hi ON hi.region_id = r.id AND hi.locale = 'hi'
+        """;
+
+    public static AdminRegion Map(RegionRow r) =>
+        new(r.Id, r.ParentId, r.Kind, r.Slug, r.NameEn, r.NameHi, r.HindiReviewed, r.Latitude, r.Longitude, r.OperatingStatus,
+            r.ServiceRadiusKm, r.ApprovedProviders, r.OtherProviders);
+}
+
+internal sealed class RegionRow
+{
+    public Guid Id { get; set; }
+    public Guid? ParentId { get; set; }
+    public string Kind { get; set; } = "";
+    public string Slug { get; set; } = "";
+    public string NameEn { get; set; } = "";
+    public string NameHi { get; set; } = "";
+    public bool HindiReviewed { get; set; }
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
+    public string OperatingStatus { get; set; } = "";
+    public short ServiceRadiusKm { get; set; }
+    public long ApprovedProviders { get; set; }
+    public long OtherProviders { get; set; }
 }

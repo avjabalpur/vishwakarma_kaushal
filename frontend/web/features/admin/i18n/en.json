@@ -7,7 +7,8 @@
     "roles": "Roles & permissions",
     "categories": "Services",
     "audit": "Audit log",
-    "settings": "Settings"
+    "settings": "Settings",
+    "locations": "Locations"
   },
   "gate": {
     "title": "Admin access required",
@@ -210,5 +211,56 @@
     "lastChanged": "Changed by {name} on {date}",
     "neverChanged": "Default value, not changed yet",
     "readOnly": "You can view settings but not change them."
+  },
+  "locations": {
+    "title": "Locations",
+    "description": "Cities where Vishwakarma Kaushal operates. Open a city to professionals first, then to customers.",
+    "status": {
+      "hidden": {
+        "label": "Hidden",
+        "help": "Not offered anywhere"
+      },
+      "onboarding": {
+        "label": "Registering",
+        "help": "Professionals can register; customers can't book yet"
+      },
+      "live": {
+        "label": "Live",
+        "help": "Open to professionals and customers"
+      }
+    },
+    "search": "Search state or city",
+    "filter": "Show cities",
+    "all": "All",
+    "noMatches": "No cities match.",
+    "noCities": "No cities yet.",
+    "stateSummary": "{total, plural, one {# city} other {# cities}} · {operating} operating",
+    "operating": "Operating",
+    "professionals": "{approved} approved, {registering} registering",
+    "radius": "{km} km area",
+    "statusOf": "Status of {city}",
+    "editCity": "Edit {city}",
+    "hindiDraft": "Hindi draft",
+    "confirm": {
+      "onboarding": "{count, plural, one {# professional is} other {# professionals are}} based in {city}. Customers will no longer find them there; their profiles and bookings stay.",
+      "hidden": "{count, plural, one {# professional is} other {# professionals are}} based in {city}. Customers will no longer find them and no one new can register there; their profiles and bookings stay.",
+      "live": "",
+      "yes": "Yes, set to {status}"
+    },
+    "cancel": "Cancel",
+    "save": "Save",
+    "add": "Add city",
+    "addCity": "Add a city",
+    "addCityIn": "Add a city in {state}",
+    "nameEn": "English name",
+    "nameHi": "Hindi name",
+    "latitude": "Latitude",
+    "longitude": "Longitude",
+    "latitudeHint": "City centre, e.g. 26.9124 (India: 6 to 38)",
+    "longitudeHint": "City centre, e.g. 75.7873 (India: 68 to 98)",
+    "radiusLabel": "Service area (km)",
+    "radiusHint": "Customers within this distance of the centre count as this city (1-200)",
+    "checkOnMap": "Check the point on a map",
+    "newCityHidden": "New cities start hidden. Open them when you are ready."
   }
 }

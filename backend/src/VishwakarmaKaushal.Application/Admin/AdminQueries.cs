@@ -21,6 +21,8 @@ public sealed class AdminQueries(IAdminReadRepository repository)
 
     public Task<IReadOnlyList<AdminCategory>> GetCategoriesAsync(CancellationToken ct) => repository.GetCategoriesAsync(ct);
 
+    public Task<IReadOnlyList<AdminRegion>> GetRegionsAsync(CancellationToken ct) => repository.GetRegionsAsync(ct);
+
     public Task<PagedResult<AuditLogItem>> GetAuditLogAsync(string? entityType, PageRequest page, CancellationToken ct) =>
         repository.GetAuditLogAsync(Clean(entityType), page, ct);
 

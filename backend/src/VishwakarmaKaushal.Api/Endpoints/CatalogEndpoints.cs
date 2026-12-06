@@ -12,10 +12,10 @@ internal static class CatalogEndpoints
             .AllowAnonymous()
             .WithSummary("Active trades and services, with English and Hindi names.");
 
-        api.MapGet("/regions", (CatalogQueries q, CancellationToken ct) => q.GetRegionsAsync(ct))
+        api.MapGet("/regions", (string? audience, CatalogQueries q, CancellationToken ct) => q.GetRegionsAsync(audience, ct))
             .WithTags("Catalog")
             .AllowAnonymous()
-            .WithSummary("Active states and cities, with English and Hindi names; cities include their centre point.");
+            .WithSummary("Cities we operate in, with their states. audience=providers: open for registration (onboarding or live); otherwise live for customers.");
 
         return api;
     }

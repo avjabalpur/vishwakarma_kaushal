@@ -2,6 +2,7 @@ import "server-only";
 import { getServerApi } from "@/services/api/server-client";
 import type {
   AdminCategory,
+  AdminRegion,
   AdminSetting,
   AdminStats,
   AdminUserDetail,
@@ -54,6 +55,11 @@ export async function getPermissions(): Promise<PermissionDto[] | null> {
 
 export async function getAdminCategories(): Promise<AdminCategory[] | null> {
   const { data } = await (await getServerApi()).GET("/api/v1/admin/categories");
+  return data ?? null;
+}
+
+export async function getAdminRegions(): Promise<AdminRegion[] | null> {
+  const { data } = await (await getServerApi()).GET("/api/v1/admin/regions");
   return data ?? null;
 }
 

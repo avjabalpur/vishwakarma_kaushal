@@ -332,7 +332,8 @@ CREATE TABLE regions (
   slug        text NOT NULL,
   center      geography(Point, 4326),
   boundary    geography(MultiPolygon, 4326),                  -- optional, for "is this address in X?"
-  is_active   boolean NOT NULL DEFAULT false,                 -- launch areas are switched on as data
+  operating_status   text NOT NULL DEFAULT 'hidden',          -- cities: hidden | onboarding | live (migration 0017)
+  service_radius_km  smallint NOT NULL DEFAULT 25,            -- GPS point within this distance of center = this city
   created_at  timestamptz NOT NULL DEFAULT now(),
   updated_at  timestamptz NOT NULL DEFAULT now(),
   UNIQUE (parent_id, slug)
@@ -347,7 +348,12 @@ CREATE TABLE region_translations (
 );
 ```
 
-- Launch geography is **data** (`is_active`), never code, as `CLAUDE.md` requires.
+- Launch geography is **data**, never code, as `CLAUDE.md` requires. Admins manage it on the Locations page
+  (decision 2026-12-06): `hidden` (default), `onboarding` (professionals can register, customers cannot search yet),
+  `live` (open to both). States have no status; a state is listed when one of its cities is. A city needs a `center`
+  before it can be offered. Admins can add cities (they start hidden), edit names, centre and radius; every change is
+  audited (`region.*`). Lowering a city's status never touches its professionals or bookings.
+- `GET /api/v1/regions?audience=providers` lists onboarding + live cities; without it, live only (customers).
 - Regions also power SEO pages like "Carpenters in Jaipur" (`/services/carpentry/jaipur`) later.
 
 ---

@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { refreshCatalog } from "@/features/catalog/actions";
 import { useMutation } from "@/hooks/use-mutation";
 import { browserApi } from "@/services/api/browser-client";
 import type { AdminCategory } from "../types/admin";
@@ -89,7 +90,9 @@ function CategoryEditor({ category }: { category: AdminCategory }) {
   const { run, pending, error } = useMutation();
   const update = (body: { nameEn?: string; nameHi?: string; sortOrder?: number; isActive?: boolean }) =>
     run(() =>
-      browserApi.PUT("/api/v1/admin/categories/{id}", { params: { path: { id: category.id } }, body }),
+      withCatalogRefresh(
+        browserApi.PUT("/api/v1/admin/categories/{id}", { params: { path: { id: category.id } }, body }),
+      ),
     );
 
   return (
@@ -151,7 +154,10 @@ function NewCategoryForm({ parentId }: { parentId: string | null }) {
       onSubmit={(event) => {
         event.preventDefault();
         void run(
-          () => browserApi.POST("/api/v1/admin/categories", { body: { parentId, slug, nameEn, nameHi } }),
+          () =>
+            withCatalogRefresh(
+              browserApi.POST("/api/v1/admin/categories", { body: { parentId, slug, nameEn, nameHi } }),
+            ),
           {
             onSuccess: () => {
               setSlug("");
@@ -186,4 +192,11 @@ function NewCategoryForm({ parentId }: { parentId: string | null }) {
       </Button>
     </form>
   );
+}
+
+/** After a successful change, clears the website's cached services so visitors see it at once. */
+async function withCatalogRefresh<T extends { error?: unknown }>(call: Promise<T>): Promise<T> {
+  const result = await call;
+  if (result.error === undefined) await refreshCatalog();
+  return result;
 }

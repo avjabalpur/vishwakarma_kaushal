@@ -10,7 +10,7 @@ import { getOnboardingState } from "@/features/provider-onboarding/server";
 export async function ProviderProfileEditor() {
   const [state, regions, locale, tCommon] = await Promise.all([
     getOnboardingState(),
-    getRegions(),
+    getRegions("providers"),
     getLocale(),
     getTranslations("common"),
   ]);
