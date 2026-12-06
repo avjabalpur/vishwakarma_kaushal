@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.Extensions.Options;
 using VishwakarmaKaushal.Application.Auth.Abstractions;
 using VishwakarmaKaushal.Application.Common.Abstractions;
 using VishwakarmaKaushal.Domain.Auth;
@@ -8,7 +11,11 @@ namespace VishwakarmaKaushal.Application.Auth.VerifyOtp;
 
 public sealed record VerifyOtpCommand(string? Phone, string? Code, ClientType Client, string? UserAgent);
 
-/// <summary>Checks the code; on success signs the user in (creating the account on first login).</summary>
+/// <summary>
+/// Checks the code; on success signs the user in (creating the account on first login).
+/// With the fixed code (Otp:Generator=Fixed, never allowed in Production) the code is always accepted:
+/// no prior request, expiry or single-use check, so local sign-in never fails with "expired".
+/// </summary>
 public sealed class VerifyOtpHandler(
     IOtpChallengeRepository challenges,
     IOtpHasher hasher,
@@ -16,7 +23,8 @@ public sealed class VerifyOtpHandler(
     IRefreshTokenStore refreshTokens,
     IAccessTokenIssuer accessTokens,
     IUnitOfWork unitOfWork,
-    IClock clock)
+    IClock clock,
+    IOptions<OtpOptions> options)
 {
     public async Task<Result<AuthSession>> HandleAsync(VerifyOtpCommand command, CancellationToken cancellationToken)
     {
@@ -31,25 +39,22 @@ public sealed class VerifyOtpHandler(
         var phone = parsed.Value;
         var now = clock.UtcNow;
 
-        var challenge = await challenges.GetLatestAsync(phone, cancellationToken).ConfigureAwait(false);
-        if (challenge is null)
+        var code = command.Code?.Trim() ?? string.Empty;
+        var otp = options.Value;
+        if (otp.UsesFixedCode)
         {
-            return AuthErrors.OtpExpired;
+            if (!CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(code), Encoding.UTF8.GetBytes(otp.FixedCode)))
+            {
+                return AuthErrors.OtpInvalid;
+            }
         }
-
-        var matches = hasher.Matches(phone, command.Code?.Trim() ?? string.Empty, challenge.CodeHash);
-        var verified = challenge.Verify(matches, now);
-
-        // Saved even when the guess is wrong, so the attempt counter survives.
-        var saved = await challenges.SaveVerificationAsync(challenge, cancellationToken).ConfigureAwait(false);
-        if (verified.IsFailure)
+        else
         {
-            return verified.Error!;
-        }
-
-        if (!saved)
-        {
-            return AuthErrors.OtpExpired; // another request used this code first
+            var checkedCode = await CheckChallengeAsync(phone, code, now, cancellationToken).ConfigureAwait(false);
+            if (checkedCode.IsFailure)
+            {
+                return checkedCode.Error!;
+            }
         }
 
         await using var transaction = await unitOfWork.BeginAsync(cancellationToken).ConfigureAwait(false);
@@ -70,5 +75,26 @@ public sealed class VerifyOtpHandler(
 
         var access = accessTokens.Issue(user.Id, family, user.SecurityStamp, now);
         return new AuthSession(user.Id, access, refresh, IsNewUser: existing is null);
+    }
+
+    /// <summary>Real codes: must have been requested, not expired, single use, limited wrong guesses.</summary>
+    private async Task<Result> CheckChallengeAsync(PhoneNumber phone, string code, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var challenge = await challenges.GetLatestAsync(phone, cancellationToken).ConfigureAwait(false);
+        if (challenge is null)
+        {
+            return AuthErrors.OtpExpired;
+        }
+
+        var verified = challenge.Verify(hasher.Matches(phone, code, challenge.CodeHash), now);
+
+        // Saved even when the guess is wrong, so the attempt counter survives.
+        var saved = await challenges.SaveVerificationAsync(challenge, cancellationToken).ConfigureAwait(false);
+        if (verified.IsFailure)
+        {
+            return verified.Error!;
+        }
+
+        return saved ? Result.Success() : AuthErrors.OtpExpired; // another request used this code first
     }
 }

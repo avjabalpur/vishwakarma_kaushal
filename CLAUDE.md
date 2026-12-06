@@ -317,7 +317,7 @@ Scope (decision 2026-12-05): the full marketplace is one build, with no later ph
 - Service categories: 16 trades and 86 services in `docs/product/service-categories.md`. Hindi names are drafts until reviewed.
 
 ### OTP (current decision)
-- Login uses a **fixed OTP `010101`** through configuration (`Otp:Generator=Fixed`), and no SMS is sent. It still uses the normal OTP path (hashed, expiry, attempt limits).
+- Login uses a **fixed OTP `010101`** through configuration (`Otp:Generator=Fixed`), and no SMS is sent. `010101` is always accepted at verify (decision 2026-12-06): no prior request needed, no expiry, not single use. Wrong codes are still rejected. The request endpoint and its rate limits are unchanged.
 - The API must **refuse to start in the Production environment** while the fixed code is enabled.
 - Replacing it with an SMS/WhatsApp vendor later is a configuration and adapter change only.
 
