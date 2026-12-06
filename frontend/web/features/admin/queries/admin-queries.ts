@@ -2,6 +2,7 @@ import "server-only";
 import { getServerApi } from "@/services/api/server-client";
 import type {
   AdminCategory,
+  AdminSetting,
   AdminStats,
   AdminUserDetail,
   AdminUserListItem,
@@ -53,6 +54,11 @@ export async function getPermissions(): Promise<PermissionDto[] | null> {
 
 export async function getAdminCategories(): Promise<AdminCategory[] | null> {
   const { data } = await (await getServerApi()).GET("/api/v1/admin/categories");
+  return data ?? null;
+}
+
+export async function getAdminSettings(): Promise<AdminSetting[] | null> {
+  const { data } = await (await getServerApi()).GET("/api/v1/admin/settings");
   return data ?? null;
 }
 

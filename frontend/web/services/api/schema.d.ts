@@ -326,6 +326,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public platform settings by key (e.g. provider.joining_fee.enabled). Internal settings are never included. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": Record<string, never>;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/stats": {
         parameters: {
             query?: never;
@@ -1572,6 +1608,122 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every setting with its type, limits, default, labels and last change. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AppSettingDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/settings/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a value. 409 settings.changed when someone else saved first. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateSettingRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/settings/{key}/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore the default value. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ResetSettingRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1675,6 +1827,33 @@ export interface components {
             documentCount: number | string;
             cityNameEn: null | string;
             cityNameHi: null | string;
+        };
+        AppSettingDto: {
+            /** Format: uuid */
+            id: string;
+            key: string;
+            groupCode: string;
+            valueType: string;
+            value: components["schemas"]["JsonElement"];
+            defaultValue: components["schemas"]["JsonElement"];
+            /** Format: int64 */
+            minValue: null | number | string;
+            /** Format: int64 */
+            maxValue: null | number | string;
+            /** Format: int32 */
+            maxLength: null | number | string;
+            isPublic: boolean;
+            /** Format: int32 */
+            sortOrder: number | string;
+            /** Format: int32 */
+            version: number | string;
+            labelEn: string;
+            labelHi: string;
+            descriptionEn: null | string;
+            descriptionHi: null | string;
+            /** Format: date-time */
+            updatedAt: string;
+            updatedByName: null | string;
         };
         AuditLogItem: {
             /** Format: uuid */
@@ -1964,6 +2143,10 @@ export interface components {
         RequestOtpRequest: {
             phone: null | string;
         };
+        ResetSettingRequest: {
+            /** Format: int32 */
+            version: number | string;
+        };
         RoleDto: {
             code: string;
             name: string;
@@ -1988,6 +2171,11 @@ export interface components {
         UpdateMeRequest: {
             displayName: null | string;
             preferredLocale: null | string;
+        };
+        UpdateSettingRequest: {
+            value: components["schemas"]["JsonElement"];
+            /** Format: int32 */
+            version: number | string;
         };
         VerificationDecisionRequest: {
             decision: null | string;

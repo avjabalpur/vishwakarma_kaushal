@@ -1,3 +1,3 @@
 import "server-only";
 
-export { getAdminCategories, getPermissions, getRoles } from "./queries/admin-queries";
+export { getAdminCategories, getAdminSettings, getPermissions, getRoles } from "./queries/admin-queries";

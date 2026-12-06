@@ -13,3 +13,4 @@ export type AuditLogItem = Schemas["AuditLogItem"];
 export type Paged<T> = { items: T[]; page: number; pageSize: number; totalCount: number };
 export type ApplicationQueueItem = Schemas["ApplicationQueueItem"];
 export type ApplicationDetail = Schemas["ApplicationDetail"];
+export type AdminSetting = Schemas["AppSettingDto"];

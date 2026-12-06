@@ -6,7 +6,8 @@
     "users": "Users",
     "roles": "Roles & permissions",
     "categories": "Services",
-    "audit": "Audit log"
+    "audit": "Audit log",
+    "settings": "Settings"
   },
   "gate": {
     "title": "Admin access required",
@@ -88,7 +89,9 @@
     "users_view": "View users",
     "users_roles_manage": "Manage roles",
     "users_status_manage": "Block and unblock users",
-    "audit_view": "View audit log"
+    "audit_view": "View audit log",
+    "settings_view": "View settings",
+    "settings_manage": "Change settings"
   },
   "categories": {
     "title": "Services",
@@ -178,5 +181,34 @@
     "decide": "Confirm decision",
     "decided": "Decision saved.",
     "required": "Required"
+  },
+  "settings": {
+    "title": "Settings",
+    "description": "Platform-wide options. Changes apply to everyone right away and are recorded in the audit log.",
+    "groups": {
+      "provider": "Professionals",
+      "customer": "Customers",
+      "booking": "Bookings",
+      "support": "Support",
+      "platform": "Platform"
+    },
+    "public": "Shown on the website",
+    "internal": "Internal only",
+    "on": "On",
+    "off": "Off",
+    "value": "Value",
+    "save": "Save",
+    "saved": "Saved.",
+    "invalid": "Enter a value within the allowed range.",
+    "rangeHint": "Between {min} and {max}",
+    "maxLengthHint": "Up to {max} characters",
+    "confirmMoney": "Change from {from} to {to}? This applies to everyone right away.",
+    "confirm": "Yes, change it",
+    "cancel": "Cancel",
+    "reset": "Reset to default ({value})",
+    "empty": "empty",
+    "lastChanged": "Changed by {name} on {date}",
+    "neverChanged": "Default value, not changed yet",
+    "readOnly": "You can view settings but not change them."
   }
 }

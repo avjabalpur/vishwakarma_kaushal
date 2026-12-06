@@ -1,0 +1,15 @@
+namespace VishwakarmaKaushal.Application.Settings;
+
+/// <summary>
+/// Keys of the platform settings admins can change (app_settings). Each must also exist as a row, added by a
+/// migration with its type, limits and default. Code reads values through <see cref="IAppSettings"/>.
+/// </summary>
+public static class AppSettingKeys
+{
+    public const string ProviderJoiningFeeEnabled = "provider.joining_fee.enabled";
+    public const string ProviderJoiningFeeAmountPaise = "provider.joining_fee.amount_paise";
+    public const string ProviderWelcomeKitEnabled = "provider.welcome_kit.enabled";
+    public const string CustomerMaxOpenRequests = "customer.max_open_requests";
+    public const string SupportPhone = "support.phone";
+    public const string SupportEmail = "support.email";
+}

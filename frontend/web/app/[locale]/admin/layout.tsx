@@ -1,4 +1,12 @@
-import { FileCheck2, History, LayoutDashboard, ListTree, ShieldCheck, Users } from "lucide-react";
+import {
+  FileCheck2,
+  History,
+  LayoutDashboard,
+  ListTree,
+  ShieldCheck,
+  SlidersHorizontal,
+  Users,
+} from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
@@ -34,6 +42,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/[locale]/a
         { href: "/admin/users", label: t("nav.users"), icon: <Users /> },
         { href: "/admin/roles", label: t("nav.roles"), icon: <ShieldCheck /> },
         { href: "/admin/categories", label: t("nav.categories"), icon: <ListTree /> },
+        { href: "/admin/settings", label: t("nav.settings"), icon: <SlidersHorizontal /> },
         { href: "/admin/audit", label: t("nav.audit"), icon: <History /> },
       ]}
     >

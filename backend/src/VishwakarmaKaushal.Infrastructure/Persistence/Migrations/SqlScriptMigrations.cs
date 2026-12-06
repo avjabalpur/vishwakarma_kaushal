@@ -58,3 +58,6 @@ public sealed class M0014AdminPermissions() : SqlScriptMigration("0014_admin_per
 
 [Migration(2026120602, "Provider: name lives only in users.display_name")]
 public sealed class M0015ProviderNameFromUsers() : SqlScriptMigration("0015_provider_name_from_users.sql");
+
+[Migration(2026120603, "Settings: app_settings, translations, settings permissions")]
+public sealed class M0016AppSettings() : SqlScriptMigration("0016_app_settings.sql");

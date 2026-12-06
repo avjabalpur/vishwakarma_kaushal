@@ -119,6 +119,11 @@
     },
     "user": {
       "invalid_settings": "Enter a name of 2 to 100 characters and choose a language."
+    },
+    "settings": {
+      "not_found": "Setting not found.",
+      "invalid_value": "The value does not match the setting's type or limits.",
+      "changed": "Someone else changed this setting. Reload the page and try again."
     }
   },
   "validation": {

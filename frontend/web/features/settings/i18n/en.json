@@ -1,0 +1,12 @@
+{
+  "support": {
+    "title": "Help",
+    "call": "Call {phone}",
+    "email": "Email {email}"
+  },
+  "joining": {
+    "title": "Joining terms",
+    "fee": "One-time joining fee: {amount}",
+    "welcomeKit": "Approved professionals receive a welcome kit."
+  }
+}

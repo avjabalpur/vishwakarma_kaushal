@@ -2,6 +2,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Card } from "@/components/ui/card";
 import { getCurrentUser } from "@/features/auth/server";
+import { JoiningTerms } from "@/features/settings/server";
 import { citiesOf, groupTrades } from "@/features/catalog";
 import { getCategories, getRegions } from "@/features/catalog/server";
 import { redirect } from "@/i18n/navigation";
@@ -45,6 +46,7 @@ export async function OnboardingView({ requestedStep }: { requestedStep?: string
             <li>{t("start.need.skills")}</li>
           </ul>
         </div>
+        <JoiningTerms />
         <StartForm defaultName={user.displayName ?? ""} />
       </Card>
     );

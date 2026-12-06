@@ -29,6 +29,8 @@ public static class Permissions
     public const string UsersRolesManage = "users.roles.manage";
     public const string UsersStatusManage = "users.status.manage";
     public const string AuditView = "audit.view";
+    public const string SettingsView = "settings.view";
+    public const string SettingsManage = "settings.manage";
 
     public static IReadOnlyList<string> All { get; } =
     [
@@ -36,5 +38,6 @@ public static class Permissions
         ProviderProfileManage, VerificationApply, QuotationCreate, BookingFulfil,
         VerificationReview, VerificationDocumentsView, ProviderSuspend, CatalogManage,
         ReviewModerate, ComplaintManage, UsersView, UsersRolesManage, UsersStatusManage, AuditView,
+        SettingsView, SettingsManage,
     ];
 }

@@ -912,6 +912,11 @@ Tooling: xUnit v3 for all test projects. **No Docker** (decision 2026-12-05): in
 - Every options class is **validated at startup** (`ValidateOnStart()`), so a missing setting fails immediately rather than on the first request.
 - Vendor choice is configuration, e.g. `"Otp": { "Generator": "Fixed", "FixedCode": "010101", "Sender": "None" }` today; later `"Generator": "Random", "Sender": "<vendor>"`.
 - No secrets in git. The repository holds only placeholder values.
+- **Runtime business settings** (joining fee, welcome kit, limits, support contact) are not configuration: admins change
+  them in the database (`app_settings`, see database-design.md §11.1). Code reads them through `IAppSettings`
+  (typed getters, HybridCache for 1 minute, cleared on save). `GET /api/v1/settings` returns the public ones; the web
+  caches them with `"use cache"` + tag `app-settings`, cleared by a Server Action after an admin saves. The API
+  enforces settings; the UI only displays them.
 
 ---
 

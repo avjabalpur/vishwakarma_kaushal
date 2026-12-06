@@ -4,6 +4,7 @@ export { UsersList } from "./components/users-list";
 export { UserDetail } from "./components/user-detail";
 export { RolesManager } from "./components/roles-manager";
 export { CategoriesManager } from "./components/categories-manager";
+export { SettingsManager } from "./components/settings-manager";
 export { AuditList } from "./components/audit-list";
 export { hasAdminAccess } from "./lib/access";
 export { ApplicationsList } from "./components/applications-list";

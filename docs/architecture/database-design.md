@@ -766,6 +766,37 @@ CREATE INDEX ix_audit_actor ON audit_log (actor_user_id, occurred_at DESC);
 - Append-only: the application role has `INSERT` and `SELECT` only (section 16).
 - Designed to be partitioned by month once it grows (section 15).
 
+### 11.1 `app_settings`: platform settings admins change at runtime (migration 0016, decision 2026-12-06)
+
+One value for the whole platform (no per-city overrides). Each setting is a row added by a migration with its type,
+limits and default; the code has one constant per key (`AppSettingKeys`). Admins change values only, never create or
+delete settings. Secrets and startup configuration never go here (they stay in configuration / the secret store).
+
+```sql
+CREATE TABLE app_settings (
+  id             uuid PRIMARY KEY DEFAULT uuidv7(),            -- audit_log.entity_id
+  key            text NOT NULL UNIQUE,                         -- 'provider.joining_fee.enabled'
+  group_code     text NOT NULL,                                -- provider | customer | booking | support | platform
+  value_type     text NOT NULL,                                -- boolean | integer | money (paise) | text
+  value          jsonb NOT NULL,                               -- CHECK: JSON type matches value_type
+  default_value  jsonb NOT NULL,
+  min_value      bigint, max_value bigint,                     -- integer / money
+  max_length     integer,                                      -- text
+  is_public      boolean NOT NULL DEFAULT false,               -- true: returned by GET /api/v1/settings
+  sort_order     smallint NOT NULL DEFAULT 0,
+  version        integer NOT NULL DEFAULT 1,                   -- optimistic concurrency between admins
+  updated_by     uuid REFERENCES users (id),
+  updated_at     timestamptz NOT NULL DEFAULT now(),
+  created_at     timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE app_setting_translations (setting_id, locale, label, description, is_reviewed);  -- admin labels, en + hi
+```
+
+- Every change writes `audit_log` (`setting.updated` / `setting.reset`, entity type `app_setting`, old and new value).
+- Permissions: `settings.view`, `settings.manage` (admin role).
+- When a setting affects a record (e.g. a future cancellation window), the record stores the value it was created with;
+  changing the setting never rewrites existing records.
+
 ---
 
 ## 12. Status lifecycles
