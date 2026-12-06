@@ -61,7 +61,6 @@ export async function AccountSummary() {
 
       <div className="flex flex-wrap gap-3">
         <SignOutButton variant="outline" />
-        <SignOutButton variant="outline" scope="everywhere" />
       </div>
     </div>
   );

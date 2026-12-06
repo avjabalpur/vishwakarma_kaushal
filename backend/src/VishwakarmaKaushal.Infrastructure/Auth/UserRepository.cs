@@ -50,6 +50,15 @@ public sealed class UserRepository(DbSession session) : IUserRepository
             new { Id = userId, Now = now }, session.Transaction, cancellationToken: cancellationToken)).ConfigureAwait(false);
     }
 
+    public async Task UpdateSettingsAsync(Guid userId, string displayName, string preferredLocale, CancellationToken cancellationToken)
+    {
+        var connection = await session.GetConnectionAsync(cancellationToken).ConfigureAwait(false);
+        await connection.ExecuteAsync(new CommandDefinition(
+            "UPDATE users SET display_name = @Name, preferred_locale = @Locale WHERE id = @Id",
+            new { Id = userId, Name = displayName, Locale = preferredLocale }, session.Transaction, cancellationToken: cancellationToken))
+            .ConfigureAwait(false);
+    }
+
     public async Task<UserAccess?> GetAccessAsync(Guid userId, CancellationToken cancellationToken)
     {
         const string sql = """

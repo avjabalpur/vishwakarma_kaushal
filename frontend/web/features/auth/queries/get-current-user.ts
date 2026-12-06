@@ -27,6 +27,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
       id: data.id,
       phone: data.phone,
       displayName: data.displayName,
+      preferredLocale: data.preferredLocale,
       roles: data.roles,
       permissions: data.permissions,
     };

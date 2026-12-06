@@ -3,6 +3,8 @@ export type CurrentUser = {
   id: string;
   phone: string;
   displayName: string | null;
+  /** "en" or "hi". */
+  preferredLocale: string;
   roles: string[];
   permissions: string[];
 };

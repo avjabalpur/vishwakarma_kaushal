@@ -19,6 +19,7 @@ public static class DependencyInjection
         services.AddScoped<LogoutHandler>();
         services.AddScoped<LogoutEverywhereHandler>();
         services.AddScoped<GetMeHandler>();
+        services.AddScoped<VishwakarmaKaushal.Application.Users.UpdateMe.UpdateMeHandler>();
 
         services.AddScoped<AdminQueries>();
         services.AddScoped<AdminUserCommands>();

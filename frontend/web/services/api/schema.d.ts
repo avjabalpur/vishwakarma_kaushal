@@ -224,7 +224,29 @@ export interface paths {
                 };
             };
         };
-        put?: never;
+        /** Account settings: display name and preferred language. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateMeRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;
@@ -1962,6 +1984,10 @@ export interface components {
         };
         StartProviderRequest: {
             displayName: null | string;
+        };
+        UpdateMeRequest: {
+            displayName: null | string;
+            preferredLocale: null | string;
         };
         VerificationDecisionRequest: {
             decision: null | string;

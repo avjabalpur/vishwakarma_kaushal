@@ -23,12 +23,26 @@
     "roles": "Roles",
     "permissions": "Permissions",
     "nextSteps": "What's next",
-    "nextStepsText": "Booking services and professional registration are coming soon.",
+    "nextStepsText": "Book trusted Vishwakarma professionals near you. Are you a skilled professional? Register from the account menu.",
     "signOutEverywhere": "Sign out of all devices",
     "role": {
       "customer": "Customer",
       "provider": "Professional",
       "admin": "Administrator"
     }
+  },
+  "settings": {
+    "metaTitle": "Settings",
+    "title": "Settings",
+    "profileTitle": "Profile",
+    "profileHelp": "Your name is shown to professionals and customers you work with.",
+    "displayName": "Your name",
+    "languageTitle": "Language",
+    "languageHelp": "Used for the website and, later, for messages we send you.",
+    "english": "English",
+    "hindi": "हिन्दी (Hindi)",
+    "save": "Save changes",
+    "securityTitle": "Security",
+    "securityHelp": "Lost a phone or used a shared device? Sign out everywhere. You'll need to sign in again on every device."
   }
 }

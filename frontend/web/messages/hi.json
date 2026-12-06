@@ -57,7 +57,11 @@
       "backToSite": "वेबसाइट पर वापस"
     },
     "adminPanel": "एडमिन पैनल",
-    "providerPanel": "कारीगर पैनल"
+    "providerPanel": "कारीगर पैनल",
+    "accountMenu": "खाता मेनू",
+    "settings": "सेटिंग्स",
+    "becomeProfessional": "प्रोफ़ेशनल बनें",
+    "workspaces": "कार्य क्षेत्र"
   },
   "errors": {
     "generic": "कुछ गलत हो गया। कृपया फिर से कोशिश करें।",
@@ -112,6 +116,9 @@
       "invalid_decision": "मंज़ूर करें, अस्वीकार करें या बदलाव मांगें में से चुनें।",
       "application_not_found": "आवेदन नहीं मिला।",
       "document_not_found": "दस्तावेज़ नहीं मिला।"
+    },
+    "user": {
+      "invalid_settings": "2 से 100 अक्षरों का नाम लिखें और एक भाषा चुनें।"
     }
   },
   "validation": {

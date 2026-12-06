@@ -57,7 +57,11 @@
       "backToSite": "Back to website"
     },
     "adminPanel": "Admin panel",
-    "providerPanel": "Professional panel"
+    "providerPanel": "Professional panel",
+    "accountMenu": "Account menu",
+    "settings": "Settings",
+    "becomeProfessional": "Become a professional",
+    "workspaces": "Workspaces"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -112,6 +116,9 @@
       "invalid_decision": "Choose approve, reject or request changes.",
       "application_not_found": "Application not found.",
       "document_not_found": "Document not found."
+    },
+    "user": {
+      "invalid_settings": "Enter a name of 2 to 100 characters and choose a language."
     }
   },
   "validation": {

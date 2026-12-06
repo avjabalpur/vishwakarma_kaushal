@@ -50,6 +50,8 @@ public interface IUserRepository
 
     Task RecordLoginAsync(Guid userId, DateTimeOffset now, CancellationToken cancellationToken);
 
+    Task UpdateSettingsAsync(Guid userId, string displayName, string preferredLocale, CancellationToken cancellationToken);
+
     Task<UserAccess?> GetAccessAsync(Guid userId, CancellationToken cancellationToken);
 
     /// <summary>Sets a new security stamp: every access token issued before this stops working.</summary>

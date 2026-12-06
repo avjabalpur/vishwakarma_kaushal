@@ -27,7 +27,7 @@ export function SiteHeader({ account, accountFallback }: SiteHeaderProps) {
               <li key={item.href}>
                 <Link
                   href={item.href}
-                  className="inline-flex h-10 items-center rounded-lg px-3 text-sm font-medium text-foreground hover:bg-primary/5"
+                  className="inline-flex h-10 items-center rounded-lg px-3 text-sm font-medium whitespace-nowrap text-foreground hover:bg-primary/5"
                 >
                   {t(`nav.${item.labelKey}`)}
                 </Link>
