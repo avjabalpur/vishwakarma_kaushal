@@ -55,3 +55,6 @@ public sealed class M0013Regions() : SqlScriptMigration("0013_regions.sql");
 
 [Migration(2026120601, "Admin: users.status.manage permission, user name search index")]
 public sealed class M0014AdminPermissions() : SqlScriptMigration("0014_admin_permissions.sql");
+
+[Migration(2026120602, "Provider: name lives only in users.display_name")]
+public sealed class M0015ProviderNameFromUsers() : SqlScriptMigration("0015_provider_name_from_users.sql");

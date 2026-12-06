@@ -12,13 +12,14 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
     private const string OpenStatuses = "('draft', 'submitted', 'under_review', 'changes_requested')";
 
     internal const string ProfileSelect = """
-        SELECT p.id AS Id, p.display_name AS DisplayName, p.business_name AS BusinessName, p.bio AS Bio,
+        SELECT p.id AS Id, COALESCE(u.display_name, '') AS DisplayName, p.business_name AS BusinessName, p.bio AS Bio,
                p.experience_years AS ExperienceYears, p.base_region_id AS BaseRegionId,
                ST_Y(p.base_location::geometry) AS Latitude, ST_X(p.base_location::geometry) AS Longitude,
                p.service_radius_km AS ServiceRadiusKm, p.status AS Status, p.is_available AS IsAvailable,
                COALESCE((SELECT array_agg(l.locale ORDER BY l.locale) FROM provider_languages l WHERE l.provider_id = p.id), '{}') AS Languages,
                p.rating_avg AS RatingAvg, p.rating_count AS RatingCount, p.completed_jobs_count AS CompletedJobsCount
         FROM providers p
+        JOIN users u ON u.id = p.user_id
         """;
 
     internal const string ServiceSelect = """
@@ -92,7 +93,8 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
     {
         var id = Guid.CreateVersion7(now);
         await ExecuteAsync("""
-            INSERT INTO providers (id, user_id, display_name) VALUES (@Id, @UserId, @Name);
+            INSERT INTO providers (id, user_id) VALUES (@Id, @UserId);
+            UPDATE users SET display_name = @Name WHERE id = @UserId;
             INSERT INTO provider_languages (provider_id, locale) VALUES (@Id, 'hi'), (@Id, 'en');
             INSERT INTO user_roles (user_id, role_code) VALUES (@UserId, 'provider') ON CONFLICT DO NOTHING;
             """, new { Id = id, UserId = userId, Name = displayName }, ct).ConfigureAwait(false);
@@ -121,7 +123,8 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
     {
         ArgumentNullException.ThrowIfNull(input);
         return ExecuteAsync("""
-            UPDATE providers SET display_name = @DisplayName, business_name = @BusinessName, bio = @Bio,
+            UPDATE users SET display_name = @DisplayName WHERE id = (SELECT user_id FROM providers WHERE id = @Id);
+            UPDATE providers SET business_name = @BusinessName, bio = @Bio,
                    experience_years = @ExperienceYears, base_region_id = @BaseRegionId,
                    base_location = ST_SetSRID(ST_MakePoint(@Longitude, @Latitude), 4326)::geography,
                    service_radius_km = @ServiceRadiusKm, version = version + 1

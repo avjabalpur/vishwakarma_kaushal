@@ -13,7 +13,7 @@ public sealed class VerificationReviewRepository(DbSession session) : IVerificat
         ArgumentNullException.ThrowIfNull(page);
         // Default view: applications waiting for a decision, oldest first.
         var rows = await QueryAsync<QueueRow>("""
-            SELECT a.id AS Id, a.provider_id AS ProviderId, p.display_name AS DisplayName, u.phone_e164 AS PhoneE164,
+            SELECT a.id AS Id, a.provider_id AS ProviderId, COALESCE(u.display_name, '') AS DisplayName, u.phone_e164 AS PhoneE164,
                    a.status AS Status, a.submitted_at AS SubmittedAt,
                    (SELECT count(*)::int FROM verification_documents d WHERE d.application_id = a.id) AS DocumentCount,
                    en.name AS CityNameEn, COALESCE(hi.name, en.name) AS CityNameHi,

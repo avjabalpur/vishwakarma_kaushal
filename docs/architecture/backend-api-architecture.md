@@ -596,7 +596,7 @@ sequenceDiagram
 OTP rules:
 - OTPs are stored **hashed**, are single-use, expire in minutes, and are **never logged**.
 - Strict rate limits on OTP request and verify (per phone number and per IP) protect against SMS-cost abuse and brute force.
-- **Current setup (decision 2026-12-05): fixed OTP `010101`, no SMS.** `FixedOtpCodeGenerator` always produces `010101` and `NoOpOtpSender` sends nothing. The code still goes through the normal path (hashed, expiry, attempt limits), so switching to real SMS or WhatsApp later only changes configuration.
+- **Current setup (decision 2026-12-05): fixed OTP `010101`, no SMS.** `FixedOtpCodeGenerator` always produces `010101` and `NoOpOtpSender` sends nothing. In fixed mode, verify accepts `010101` directly (decision 2026-12-06): no prior request, no expiry and not single use, so local sign-in never fails with `auth.otp_expired`. With `Generator=Random` the full path applies (hashed challenge, 5-minute expiry, single use, attempt limits), so switching to real SMS or WhatsApp later only changes configuration.
 - **Production guard:** with a fixed code, anyone who knows it can sign in as any phone number. The API therefore **refuses to start** when `ASPNETCORE_ENVIRONMENT=Production` and `Otp:Generator=Fixed`. Development and staging work normally.
 
 ### 9.2 Tokens (JWT for web and mobile)
@@ -670,9 +670,10 @@ Decision 2026-12-05: **both the website and the mobile app use JWT.** One token 
 ### 10.3 Example: "find approved electricians within 10 km"
 
 ```sql
-SELECT p.id, p.display_name, p.experience_years,
+SELECT p.id, u.display_name, p.experience_years,
        ST_Distance(p.location, @Point) AS distance_m
 FROM providers p
+JOIN users u ON u.id = p.user_id
 WHERE p.status = 'approved'
   AND ST_DWithin(p.location, @Point, @RadiusMeters)
   AND EXISTS (SELECT 1 FROM provider_services ps
