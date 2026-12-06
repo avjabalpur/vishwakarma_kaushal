@@ -38,7 +38,7 @@ public static class VerificationDecisions
     public const string RequestChanges = "request_changes";
 }
 
-public interface IVerificationReviewStore
+public interface IVerificationReviewRepository
 {
     Task<PagedResult<ApplicationQueueItem>> GetQueueAsync(string? status, PageRequest page, CancellationToken ct);
 
@@ -57,8 +57,8 @@ public interface IVerificationReviewStore
 /// Every decision and every document view is written to the audit log.
 /// </summary>
 public sealed class VerificationReview(
-    IVerificationReviewStore reviewStore,
-    IProviderStore providerStore,
+    IVerificationReviewRepository reviews,
+    IProviderRepository providers,
     INotificationWriter notifications,
     IFileStorage files,
     IAuditLog audit,
@@ -67,15 +67,15 @@ public sealed class VerificationReview(
     IClock clock)
 {
     public Task<PagedResult<ApplicationQueueItem>> GetQueueAsync(string? status, PageRequest page, CancellationToken ct) =>
-        reviewStore.GetQueueAsync(string.IsNullOrWhiteSpace(status) ? null : status, page, ct);
+        reviews.GetQueueAsync(string.IsNullOrWhiteSpace(status) ? null : status, page, ct);
 
     public async Task<Result<ApplicationDetail>> GetDetailAsync(Guid applicationId, CancellationToken ct)
     {
-        var found = await reviewStore.GetApplicationAsync(applicationId, ct).ConfigureAwait(false);
+        var found = await reviews.GetApplicationAsync(applicationId, ct).ConfigureAwait(false);
         if (found is null) return VerificationErrors.ApplicationNotFound;
 
         var (application, providerId, userId, phone) = found.Value;
-        var profile = await providerStore.GetProfileAsync(providerId, ct).ConfigureAwait(false);
+        var profile = await providers.GetProfileAsync(providerId, ct).ConfigureAwait(false);
         if (profile is null) return VerificationErrors.ApplicationNotFound;
 
         return new ApplicationDetail(
@@ -83,23 +83,23 @@ public sealed class VerificationReview(
             userId,
             phone,
             profile,
-            await providerStore.GetServicesAsync(providerId, ct).ConfigureAwait(false),
-            await providerStore.GetCommunityAsync(applicationId, ct).ConfigureAwait(false),
-            await providerStore.GetDocumentsAsync(applicationId, ct).ConfigureAwait(false),
-            await providerStore.GetEvidenceTypesAsync(ct).ConfigureAwait(false),
-            await reviewStore.GetEventsAsync(applicationId, ct).ConfigureAwait(false));
+            await providers.GetServicesAsync(providerId, ct).ConfigureAwait(false),
+            await providers.GetCommunityAsync(applicationId, ct).ConfigureAwait(false),
+            await providers.GetDocumentsAsync(applicationId, ct).ConfigureAwait(false),
+            await providers.GetEvidenceTypesAsync(ct).ConfigureAwait(false),
+            await reviews.GetEventsAsync(applicationId, ct).ConfigureAwait(false));
     }
 
     /// <summary>Marks a submitted application as being reviewed (so other reviewers can see someone has it).</summary>
     public async Task<Result> StartReviewAsync(Guid applicationId, CancellationToken ct)
     {
-        var found = await reviewStore.GetApplicationAsync(applicationId, ct).ConfigureAwait(false);
+        var found = await reviews.GetApplicationAsync(applicationId, ct).ConfigureAwait(false);
         if (found is null) return VerificationErrors.ApplicationNotFound;
         if (found.Value.Application.Status != ApplicationStatus.Submitted) return Result.Success();
 
         var actor = currentUser.RequireUserId();
         await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
-        await providerStore.SetApplicationStatusAsync(applicationId, ApplicationStatus.Submitted, ApplicationStatus.UnderReview, actor, null,
+        await providers.SetApplicationStatusAsync(applicationId, ApplicationStatus.Submitted, ApplicationStatus.UnderReview, actor, null,
             clock.UtcNow, ct).ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
         return Result.Success();
@@ -107,7 +107,7 @@ public sealed class VerificationReview(
 
     public async Task<Result> DecideAsync(Guid applicationId, string? decision, string? reason, CancellationToken ct)
     {
-        var found = await reviewStore.GetApplicationAsync(applicationId, ct).ConfigureAwait(false);
+        var found = await reviews.GetApplicationAsync(applicationId, ct).ConfigureAwait(false);
         if (found is null) return VerificationErrors.ApplicationNotFound;
 
         var (application, providerId, userId, _) = found.Value;
@@ -130,10 +130,10 @@ public sealed class VerificationReview(
         var actor = currentUser.RequireUserId();
         var now = clock.UtcNow;
         await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
-        await providerStore.SetApplicationStatusAsync(applicationId, application.Status, toStatus, actor, note, now, ct).ConfigureAwait(false);
+        await providers.SetApplicationStatusAsync(applicationId, application.Status, toStatus, actor, note, now, ct).ConfigureAwait(false);
         if (toStatus == ApplicationStatus.Approved)
         {
-            await reviewStore.ApproveProviderAsync(providerId, now, ct).ConfigureAwait(false);
+            await reviews.ApproveProviderAsync(providerId, now, ct).ConfigureAwait(false);
         }
 
         await notifications.AddAsync(userId, $"verification.{toStatus}", new { applicationId, reason = note }, ct).ConfigureAwait(false);
@@ -146,7 +146,7 @@ public sealed class VerificationReview(
     /// <summary>Streams a verification document to an authorized reviewer; the view itself is audited.</summary>
     public async Task<Result<StoredFile>> OpenDocumentAsync(Guid documentId, CancellationToken ct)
     {
-        var file = await reviewStore.GetDocumentFileAsync(documentId, ct).ConfigureAwait(false);
+        var file = await reviews.GetDocumentFileAsync(documentId, ct).ConfigureAwait(false);
         if (file is null) return VerificationErrors.DocumentNotFound;
 
         var stream = await files.OpenReadAsync(file.Value.StorageKey, ct).ConfigureAwait(false);

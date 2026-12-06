@@ -3,7 +3,7 @@ using VishwakarmaKaushal.Application.Common;
 namespace VishwakarmaKaushal.Application.Admin.Abstractions;
 
 /// <summary>Read models for the admin panel (Dapper queries in Infrastructure).</summary>
-public interface IAdminReadStore
+public interface IAdminReadRepository
 {
     Task<AdminStats> GetStatsAsync(CancellationToken cancellationToken);
 
@@ -21,7 +21,7 @@ public interface IAdminReadStore
 }
 
 /// <summary>Changes made from the admin panel.</summary>
-public interface IAdminWriteStore
+public interface IAdminWriteRepository
 {
     Task<IReadOnlyList<string>> FindExistingRolesAsync(IReadOnlyCollection<string> roleCodes, CancellationToken cancellationToken);
 

@@ -32,14 +32,14 @@ public static class DependencyInjection
         AddAuth(services, configuration, environment);
 
         services.AddScoped<IAuditLog, AuditLog>();
-        services.AddScoped<IAdminReadStore, AdminReadStore>();
-        services.AddScoped<IAdminWriteStore, AdminWriteStore>();
-        services.AddScoped<Application.Catalog.ICatalogReadStore, Catalog.CatalogReadStore>();
-        services.AddScoped<Application.Providers.Abstractions.IProviderStore, Providers.ProviderStore>();
+        services.AddScoped<IAdminReadRepository, AdminReadRepository>();
+        services.AddScoped<IAdminWriteRepository, AdminWriteRepository>();
+        services.AddScoped<Application.Catalog.ICatalogRepository, Catalog.CatalogRepository>();
+        services.AddScoped<Application.Providers.Abstractions.IProviderRepository, Providers.ProviderRepository>();
         services.AddScoped<Application.Providers.Abstractions.INotificationWriter, Providers.NotificationWriter>();
-        services.AddScoped<Application.Verification.IVerificationReviewStore, Providers.VerificationReviewStore>();
-        services.AddScoped<Application.Providers.Abstractions.IProviderPanelStore, Providers.ProviderPanelStore>();
-        services.AddScoped<Application.Notifications.INotificationStore, Notifications.NotificationStore>();
+        services.AddScoped<Application.Verification.IVerificationReviewRepository, Providers.VerificationReviewRepository>();
+        services.AddScoped<Application.Providers.Abstractions.IProviderPanelRepository, Providers.ProviderPanelRepository>();
+        services.AddScoped<Application.Notifications.INotificationRepository, Notifications.NotificationRepository>();
         services.AddOptions<Storage.StorageOptions>().BindConfiguration(Storage.StorageOptions.SectionName);
         services.AddSingleton<IFileStorage, Storage.LocalFileStorage>();
 

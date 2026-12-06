@@ -6,7 +6,7 @@ using VishwakarmaKaushal.Infrastructure.Persistence;
 
 namespace VishwakarmaKaushal.Infrastructure.Admin;
 
-public sealed class AdminReadStore(DbSession session) : IAdminReadStore
+public sealed class AdminReadRepository(DbSession session) : IAdminReadRepository
 {
     public async Task<AdminStats> GetStatsAsync(CancellationToken cancellationToken)
     {

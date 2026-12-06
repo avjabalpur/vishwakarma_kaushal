@@ -6,7 +6,7 @@ public sealed record CategoryItem(Guid Id, Guid? ParentId, string Slug, string? 
 /// <summary>An active state or city. Cities carry their centre point (used for distance search).</summary>
 public sealed record RegionItem(Guid Id, Guid? ParentId, string Kind, string Slug, string NameEn, string NameHi, double? Latitude, double? Longitude);
 
-public interface ICatalogReadStore
+public interface ICatalogRepository
 {
     Task<IReadOnlyList<CategoryItem>> GetActiveCategoriesAsync(CancellationToken cancellationToken);
 
@@ -14,9 +14,9 @@ public interface ICatalogReadStore
 }
 
 /// <summary>Public reference data: what services exist and where the platform is available.</summary>
-public sealed class CatalogQueries(ICatalogReadStore store)
+public sealed class CatalogQueries(ICatalogRepository repository)
 {
-    public Task<IReadOnlyList<CategoryItem>> GetCategoriesAsync(CancellationToken ct) => store.GetActiveCategoriesAsync(ct);
+    public Task<IReadOnlyList<CategoryItem>> GetCategoriesAsync(CancellationToken ct) => repository.GetActiveCategoriesAsync(ct);
 
-    public Task<IReadOnlyList<RegionItem>> GetRegionsAsync(CancellationToken ct) => store.GetActiveRegionsAsync(ct);
+    public Task<IReadOnlyList<RegionItem>> GetRegionsAsync(CancellationToken ct) => repository.GetActiveRegionsAsync(ct);
 }

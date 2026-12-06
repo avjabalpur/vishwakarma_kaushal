@@ -12,14 +12,14 @@ public sealed record ProviderWorkCounts(int ActiveServices, int NewLeads, int Op
 public sealed record ProviderDashboard(ProviderProfileDto Profile, ProviderWorkCounts Counts);
 
 /// <summary>The approved provider's own work area ("Vishwakarma Kaushal Professional"): dashboard and availability.</summary>
-public sealed class ProviderPanel(IProviderStore store, IProviderPanelStore panel, ICurrentUser currentUser, IClock clock)
+public sealed class ProviderPanel(IProviderRepository providers, IProviderPanelRepository panel, ICurrentUser currentUser, IClock clock)
 {
     public async Task<Result<ProviderDashboard>> GetDashboardAsync(CancellationToken ct)
     {
-        var providerId = await store.GetProviderIdAsync(currentUser.RequireUserId(), ct).ConfigureAwait(false);
+        var providerId = await providers.GetProviderIdAsync(currentUser.RequireUserId(), ct).ConfigureAwait(false);
         if (providerId is null) return ProviderErrors.NotStarted;
 
-        var profile = await store.GetProfileAsync(providerId.Value, ct).ConfigureAwait(false);
+        var profile = await providers.GetProfileAsync(providerId.Value, ct).ConfigureAwait(false);
         if (profile is null) return ProviderErrors.NotStarted;
 
         var counts = await panel.GetWorkCountsAsync(providerId.Value, currentUser.RequireUserId(), clock.UtcNow, ct).ConfigureAwait(false);
@@ -29,10 +29,10 @@ public sealed class ProviderPanel(IProviderStore store, IProviderPanelStore pane
     /// <summary>Approved providers can pause new work (they stop appearing in search) and resume it.</summary>
     public async Task<Result> SetAvailabilityAsync(bool isAvailable, CancellationToken ct)
     {
-        var providerId = await store.GetProviderIdAsync(currentUser.RequireUserId(), ct).ConfigureAwait(false);
+        var providerId = await providers.GetProviderIdAsync(currentUser.RequireUserId(), ct).ConfigureAwait(false);
         if (providerId is null) return ProviderErrors.NotStarted;
 
-        var profile = await store.GetProfileAsync(providerId.Value, ct).ConfigureAwait(false);
+        var profile = await providers.GetProfileAsync(providerId.Value, ct).ConfigureAwait(false);
         if (profile?.Status == "suspended") return ProviderErrors.Suspended;
         if (profile?.Status != "approved") return ProviderErrors.NotApproved;
 

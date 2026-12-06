@@ -15,7 +15,7 @@ namespace VishwakarmaKaushal.Application.Providers;
 /// Everything is "me"-scoped: the provider is always looked up from the signed-in user, never from a client id.
 /// </summary>
 public sealed partial class ProviderOnboarding(
-    IProviderStore store,
+    IProviderRepository repository,
     IFileStorage files,
     IUserAccessCache accessCache,
     IUnitOfWork unitOfWork,
@@ -27,19 +27,19 @@ public sealed partial class ProviderOnboarding(
     public async Task<OnboardingState> GetStateAsync(CancellationToken ct)
     {
         var userId = currentUser.RequireUserId();
-        var evidenceTypes = await store.GetEvidenceTypesAsync(ct).ConfigureAwait(false);
-        var providerId = await store.GetProviderIdAsync(userId, ct).ConfigureAwait(false);
+        var evidenceTypes = await repository.GetEvidenceTypesAsync(ct).ConfigureAwait(false);
+        var providerId = await repository.GetProviderIdAsync(userId, ct).ConfigureAwait(false);
         if (providerId is null)
         {
             return new OnboardingState(false, null, [], null, null, null, [], evidenceTypes, new OnboardingCompletion(false, false, false, false));
         }
 
-        var profile = await store.GetProfileAsync(providerId.Value, ct).ConfigureAwait(false);
-        var services = await store.GetServicesAsync(providerId.Value, ct).ConfigureAwait(false);
-        var application = await store.GetOpenApplicationAsync(providerId.Value, ct).ConfigureAwait(false);
-        var lastDecided = await store.GetLastDecidedApplicationAsync(providerId.Value, ct).ConfigureAwait(false);
-        var community = application is null ? null : await store.GetCommunityAsync(application.Id, ct).ConfigureAwait(false);
-        var documents = application is null ? [] : await store.GetDocumentsAsync(application.Id, ct).ConfigureAwait(false);
+        var profile = await repository.GetProfileAsync(providerId.Value, ct).ConfigureAwait(false);
+        var services = await repository.GetServicesAsync(providerId.Value, ct).ConfigureAwait(false);
+        var application = await repository.GetOpenApplicationAsync(providerId.Value, ct).ConfigureAwait(false);
+        var lastDecided = await repository.GetLastDecidedApplicationAsync(providerId.Value, ct).ConfigureAwait(false);
+        var community = application is null ? null : await repository.GetCommunityAsync(application.Id, ct).ConfigureAwait(false);
+        var documents = application is null ? [] : await repository.GetDocumentsAsync(application.Id, ct).ConfigureAwait(false);
 
         var completion = new OnboardingCompletion(
             Profile: profile is { Latitude: not null, Longitude: not null } && profile.DisplayName.Length >= 2,
@@ -60,14 +60,14 @@ public sealed partial class ProviderOnboarding(
             return ProviderErrors.InvalidProfile;
         }
 
-        if (await store.GetProviderIdAsync(userId, ct).ConfigureAwait(false) is not null)
+        if (await repository.GetProviderIdAsync(userId, ct).ConfigureAwait(false) is not null)
         {
             return ProviderErrors.AlreadyStarted;
         }
 
         await using (var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false))
         {
-            await store.CreateProviderAsync(userId, name, clock.UtcNow, ct).ConfigureAwait(false);
+            await repository.CreateProviderAsync(userId, name, clock.UtcNow, ct).ConfigureAwait(false);
             await transaction.CommitAsync(ct).ConfigureAwait(false);
         }
 
@@ -80,9 +80,9 @@ public sealed partial class ProviderOnboarding(
     {
         var providerId = await RequireProviderIdAsync(ct).ConfigureAwait(false);
         if (providerId is null) return ProviderErrors.NotStarted;
-        if (await store.GetOpenApplicationAsync(providerId.Value, ct).ConfigureAwait(false) is not null) return Result.Success();
+        if (await repository.GetOpenApplicationAsync(providerId.Value, ct).ConfigureAwait(false) is not null) return Result.Success();
 
-        await store.CreateDraftApplicationAsync(providerId.Value, clock.UtcNow, ct).ConfigureAwait(false);
+        await repository.CreateDraftApplicationAsync(providerId.Value, clock.UtcNow, ct).ConfigureAwait(false);
         return Result.Success();
     }
 
@@ -112,7 +112,7 @@ public sealed partial class ProviderOnboarding(
         }
         else if (input.BaseRegionId is { } regionId)
         {
-            point = await store.GetCityCenterAsync(regionId, ct).ConfigureAwait(false);
+            point = await repository.GetCityCenterAsync(regionId, ct).ConfigureAwait(false);
         }
 
         if (point is null || input.BaseRegionId is null)
@@ -128,7 +128,7 @@ public sealed partial class ProviderOnboarding(
             Languages = languages,
         };
         await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
-        await store.UpdateProfileAsync(providerId.Value, clean, point.Value.Latitude, point.Value.Longitude, ct).ConfigureAwait(false);
+        await repository.UpdateProfileAsync(providerId.Value, clean, point.Value.Latitude, point.Value.Longitude, ct).ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
         return Result.Success();
     }
@@ -151,7 +151,7 @@ public sealed partial class ProviderOnboarding(
             if (s.Notes?.Length > 500 || s.Unit?.Length > 30) return ProviderErrors.InvalidPricing;
         }
 
-        var valid = await store.FindActiveServiceCategoriesAsync(list.Select(s => s.CategoryId).ToArray(), ct).ConfigureAwait(false);
+        var valid = await repository.FindActiveServiceCategoriesAsync(list.Select(s => s.CategoryId).ToArray(), ct).ConfigureAwait(false);
         if (valid.Count != list.Count)
         {
             return ProviderErrors.InvalidServices;
@@ -166,7 +166,7 @@ public sealed partial class ProviderOnboarding(
         }).ToList();
 
         await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
-        await store.ReplaceServicesAsync(providerId.Value, cleaned, clock.UtcNow, ct).ConfigureAwait(false);
+        await repository.ReplaceServicesAsync(providerId.Value, cleaned, clock.UtcNow, ct).ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
         return Result.Success();
     }
@@ -191,7 +191,7 @@ public sealed partial class ProviderOnboarding(
             return ProviderErrors.InvalidCommunity;
         }
 
-        await store.UpsertCommunityAsync(editable.Value, new CommunityInput(input.SubCommunity.Trim(), Clean(input.SamajName),
+        await repository.UpsertCommunityAsync(editable.Value, new CommunityInput(input.SubCommunity.Trim(), Clean(input.SamajName),
             Clean(input.SamajCity), Clean(input.ReferenceName), referencePhone), ct).ConfigureAwait(false);
         return Result.Success();
     }
@@ -212,7 +212,7 @@ public sealed partial class ProviderOnboarding(
         var editable = await RequireEditableApplicationAsync(ct).ConfigureAwait(false);
         if (editable.IsFailure) return editable.Error!;
 
-        var evidenceType = await store.GetEvidenceTypeAsync(evidenceTypeCode.Trim(), ct).ConfigureAwait(false);
+        var evidenceType = await repository.GetEvidenceTypeAsync(evidenceTypeCode.Trim(), ct).ConfigureAwait(false);
         if (evidenceType is null) return ProviderErrors.InvalidDocument;
 
         using var buffer = new MemoryStream();
@@ -228,7 +228,7 @@ public sealed partial class ProviderOnboarding(
         try
         {
             await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
-            replaced = await store.AddDocumentAsync(userId, editable.Value, evidenceType.Value.Id, evidenceType.Value.Category,
+            replaced = await repository.AddDocumentAsync(userId, editable.Value, evidenceType.Value.Id, evidenceType.Value.Category,
                 key, contentType, buffer.Length, clock.UtcNow, ct).ConfigureAwait(false);
             await transaction.CommitAsync(ct).ConfigureAwait(false);
         }
@@ -251,7 +251,7 @@ public sealed partial class ProviderOnboarding(
         var editable = await RequireEditableApplicationAsync(ct).ConfigureAwait(false);
         if (editable.IsFailure) return editable.Error!;
 
-        var key = await store.DeleteDocumentAsync(editable.Value, documentId, ct).ConfigureAwait(false);
+        var key = await repository.DeleteDocumentAsync(editable.Value, documentId, ct).ConfigureAwait(false);
         if (key is null) return VerificationErrors.DocumentNotFound;
 
         await files.DeleteAsync(key, ct).ConfigureAwait(false);
@@ -264,7 +264,7 @@ public sealed partial class ProviderOnboarding(
         var providerId = await RequireProviderIdAsync(ct).ConfigureAwait(false);
         if (providerId is null) return ProviderErrors.NotStarted;
 
-        var file = await store.GetOwnDocumentFileAsync(providerId.Value, documentId, ct).ConfigureAwait(false);
+        var file = await repository.GetOwnDocumentFileAsync(providerId.Value, documentId, ct).ConfigureAwait(false);
         if (file is null) return VerificationErrors.DocumentNotFound;
 
         var stream = await files.OpenReadAsync(file.Value.StorageKey, ct).ConfigureAwait(false);
@@ -282,14 +282,14 @@ public sealed partial class ProviderOnboarding(
         if (!state.Completion.IsComplete) return ProviderErrors.Incomplete;
 
         await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
-        await store.SetApplicationStatusAsync(state.Application.Id, state.Application.Status, ApplicationStatus.Submitted, userId, null,
+        await repository.SetApplicationStatusAsync(state.Application.Id, state.Application.Status, ApplicationStatus.Submitted, userId, null,
             clock.UtcNow, ct).ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
         return Result.Success();
     }
 
     private async Task<Guid?> RequireProviderIdAsync(CancellationToken ct) =>
-        await store.GetProviderIdAsync(currentUser.RequireUserId(), ct).ConfigureAwait(false);
+        await repository.GetProviderIdAsync(currentUser.RequireUserId(), ct).ConfigureAwait(false);
 
     /// <summary>The open application, if the provider may still change it.</summary>
     private async Task<Result<Guid>> RequireEditableApplicationAsync(CancellationToken ct)
@@ -297,7 +297,7 @@ public sealed partial class ProviderOnboarding(
         var providerId = await RequireProviderIdAsync(ct).ConfigureAwait(false);
         if (providerId is null) return ProviderErrors.NotStarted;
 
-        var application = await store.GetOpenApplicationAsync(providerId.Value, ct).ConfigureAwait(false);
+        var application = await repository.GetOpenApplicationAsync(providerId.Value, ct).ConfigureAwait(false);
         if (application is null) return ProviderErrors.NotStarted;
         if (!ApplicationStatus.IsEditable(application.Status)) return VerificationErrors.NotEditable;
         return application.Id;

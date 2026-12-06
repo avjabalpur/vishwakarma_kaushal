@@ -6,7 +6,7 @@ using VishwakarmaKaushal.Infrastructure.Persistence;
 
 namespace VishwakarmaKaushal.Infrastructure.Providers;
 
-public sealed class VerificationReviewStore(DbSession session) : IVerificationReviewStore
+public sealed class VerificationReviewRepository(DbSession session) : IVerificationReviewRepository
 {
     public async Task<PagedResult<ApplicationQueueItem>> GetQueueAsync(string? status, PageRequest page, CancellationToken ct)
     {

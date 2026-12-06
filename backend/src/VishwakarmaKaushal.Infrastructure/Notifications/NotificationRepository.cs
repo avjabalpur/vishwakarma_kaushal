@@ -6,7 +6,7 @@ using VishwakarmaKaushal.Infrastructure.Persistence;
 
 namespace VishwakarmaKaushal.Infrastructure.Notifications;
 
-public sealed class NotificationStore(DbSession session) : INotificationStore
+public sealed class NotificationRepository(DbSession session) : INotificationRepository
 {
     public async Task<(IReadOnlyList<NotificationDto> Items, long TotalCount)> ListAsync(Guid userId, bool unreadOnly, PageRequest page, CancellationToken ct)
     {

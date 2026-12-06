@@ -7,7 +7,7 @@ namespace VishwakarmaKaushal.Application.Admin;
 
 /// <summary>Role assignment and blocking of user accounts.</summary>
 public sealed class AdminUserCommands(
-    IAdminWriteStore store,
+    IAdminWriteRepository repository,
     IUserRepository users,
     IRefreshTokenStore refreshTokens,
     IUserAccessCache accessCache,
@@ -22,12 +22,12 @@ public sealed class AdminUserCommands(
         var adminId = currentUser.RequireUserId();
         var requested = (roles ?? []).Select(r => r.Trim()).Where(r => r.Length > 0).Distinct(StringComparer.Ordinal).ToArray();
 
-        if (!await store.UserExistsAsync(userId, ct).ConfigureAwait(false))
+        if (!await repository.UserExistsAsync(userId, ct).ConfigureAwait(false))
         {
             return AdminErrors.UserNotFound;
         }
 
-        var existing = await store.FindExistingRolesAsync(requested, ct).ConfigureAwait(false);
+        var existing = await repository.FindExistingRolesAsync(requested, ct).ConfigureAwait(false);
         if (existing.Count != requested.Length)
         {
             return AdminErrors.UnknownRole;
@@ -40,7 +40,7 @@ public sealed class AdminUserCommands(
 
         await using (var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false))
         {
-            await store.SetUserRolesAsync(userId, requested, adminId, ct).ConfigureAwait(false);
+            await repository.SetUserRolesAsync(userId, requested, adminId, ct).ConfigureAwait(false);
             await audit.WriteAsync(new AuditEntry(adminId, "admin", "user.roles_changed", "user", userId, new { roles = requested }), ct)
                 .ConfigureAwait(false);
             await transaction.CommitAsync(ct).ConfigureAwait(false);
@@ -59,14 +59,14 @@ public sealed class AdminUserCommands(
             return AdminErrors.CannotBlockSelf;
         }
 
-        if (!await store.UserExistsAsync(userId, ct).ConfigureAwait(false))
+        if (!await repository.UserExistsAsync(userId, ct).ConfigureAwait(false))
         {
             return AdminErrors.UserNotFound;
         }
 
         await using (var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false))
         {
-            await store.SetUserStatusAsync(userId, "blocked", ct).ConfigureAwait(false);
+            await repository.SetUserStatusAsync(userId, "blocked", ct).ConfigureAwait(false);
             await users.RotateSecurityStampAsync(userId, ct).ConfigureAwait(false);
             await refreshTokens.RevokeAllForUserAsync(userId, clock.UtcNow, ct).ConfigureAwait(false);
             await audit.WriteAsync(new AuditEntry(adminId, "admin", "user.blocked", "user", userId), ct).ConfigureAwait(false);
@@ -80,14 +80,14 @@ public sealed class AdminUserCommands(
     public async Task<Result> UnblockAsync(Guid userId, CancellationToken ct)
     {
         var adminId = currentUser.RequireUserId();
-        if (!await store.UserExistsAsync(userId, ct).ConfigureAwait(false))
+        if (!await repository.UserExistsAsync(userId, ct).ConfigureAwait(false))
         {
             return AdminErrors.UserNotFound;
         }
 
         await using (var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false))
         {
-            await store.SetUserStatusAsync(userId, "active", ct).ConfigureAwait(false);
+            await repository.SetUserStatusAsync(userId, "active", ct).ConfigureAwait(false);
             await audit.WriteAsync(new AuditEntry(adminId, "admin", "user.unblocked", "user", userId), ct).ConfigureAwait(false);
             await transaction.CommitAsync(ct).ConfigureAwait(false);
         }

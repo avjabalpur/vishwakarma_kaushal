@@ -1,6 +1,6 @@
 namespace VishwakarmaKaushal.Application.Providers.Abstractions;
 
-public interface IProviderPanelStore
+public interface IProviderPanelRepository
 {
     Task<ProviderWorkCounts> GetWorkCountsAsync(Guid providerId, Guid userId, DateTimeOffset now, CancellationToken ct);
 

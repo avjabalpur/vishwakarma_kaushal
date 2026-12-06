@@ -5,7 +5,7 @@ using VishwakarmaKaushal.Infrastructure.Persistence;
 
 namespace VishwakarmaKaushal.Infrastructure.Providers;
 
-public sealed class ProviderPanelStore(DbSession session) : IProviderPanelStore
+public sealed class ProviderPanelRepository(DbSession session) : IProviderPanelRepository
 {
     public async Task<ProviderWorkCounts> GetWorkCountsAsync(Guid providerId, Guid userId, DateTimeOffset now, CancellationToken ct)
     {

@@ -7,7 +7,7 @@ using VishwakarmaKaushal.Infrastructure.Persistence;
 
 namespace VishwakarmaKaushal.Infrastructure.Providers;
 
-public sealed class ProviderStore(DbSession session) : IProviderStore
+public sealed class ProviderRepository(DbSession session) : IProviderRepository
 {
     private const string OpenStatuses = "('draft', 'submitted', 'under_review', 'changes_requested')";
 

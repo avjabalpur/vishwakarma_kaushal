@@ -8,7 +8,7 @@ namespace VishwakarmaKaushal.Application.Admin;
 
 /// <summary>Roles are data: admins can add roles (e.g. a samaj verifier) and choose their permissions.</summary>
 public sealed partial class AdminRoleCommands(
-    IAdminWriteStore store,
+    IAdminWriteRepository repository,
     IUserAccessCache accessCache,
     IAuditLog audit,
     IUnitOfWork unitOfWork,
@@ -24,7 +24,7 @@ public sealed partial class AdminRoleCommands(
             return AdminErrors.InvalidRoleCode;
         }
 
-        if (await store.GetRoleAsync(roleCode, ct).ConfigureAwait(false) is not null)
+        if (await repository.GetRoleAsync(roleCode, ct).ConfigureAwait(false) is not null)
         {
             return AdminErrors.RoleExists;
         }
@@ -36,8 +36,8 @@ public sealed partial class AdminRoleCommands(
         }
 
         await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
-        await store.CreateRoleAsync(roleCode, roleName, string.IsNullOrWhiteSpace(description) ? null : description.Trim(), ct).ConfigureAwait(false);
-        await store.SetRolePermissionsAsync(roleCode, permissionCodes, ct).ConfigureAwait(false);
+        await repository.CreateRoleAsync(roleCode, roleName, string.IsNullOrWhiteSpace(description) ? null : description.Trim(), ct).ConfigureAwait(false);
+        await repository.SetRolePermissionsAsync(roleCode, permissionCodes, ct).ConfigureAwait(false);
         await audit.WriteAsync(new AuditEntry(adminId, "admin", "role.created", "role", Guid.Empty, new { code = roleCode, permissions = permissionCodes }), ct)
             .ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
@@ -48,7 +48,7 @@ public sealed partial class AdminRoleCommands(
     public async Task<Result> SetPermissionsAsync(string code, IReadOnlyCollection<string>? permissions, CancellationToken ct)
     {
         var adminId = currentUser.RequireUserId();
-        var role = await store.GetRoleAsync(code, ct).ConfigureAwait(false);
+        var role = await repository.GetRoleAsync(code, ct).ConfigureAwait(false);
         if (role is null)
         {
             return AdminErrors.RoleNotFound;
@@ -68,13 +68,13 @@ public sealed partial class AdminRoleCommands(
 
         await using (var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false))
         {
-            await store.SetRolePermissionsAsync(code, permissionCodes, ct).ConfigureAwait(false);
+            await repository.SetRolePermissionsAsync(code, permissionCodes, ct).ConfigureAwait(false);
             await audit.WriteAsync(new AuditEntry(adminId, "admin", "role.permissions_changed", "role", Guid.Empty, new { code, permissions = permissionCodes }), ct)
                 .ConfigureAwait(false);
             await transaction.CommitAsync(ct).ConfigureAwait(false);
         }
 
-        foreach (var userId in await store.GetUserIdsWithRoleAsync(code, ct).ConfigureAwait(false))
+        foreach (var userId in await repository.GetUserIdsWithRoleAsync(code, ct).ConfigureAwait(false))
         {
             await accessCache.InvalidateAsync(userId, ct).ConfigureAwait(false);
         }
@@ -85,7 +85,7 @@ public sealed partial class AdminRoleCommands(
     public async Task<Result> DeleteAsync(string code, CancellationToken ct)
     {
         var adminId = currentUser.RequireUserId();
-        var role = await store.GetRoleAsync(code, ct).ConfigureAwait(false);
+        var role = await repository.GetRoleAsync(code, ct).ConfigureAwait(false);
         if (role is null)
         {
             return AdminErrors.RoleNotFound;
@@ -102,14 +102,14 @@ public sealed partial class AdminRoleCommands(
         }
 
         await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
-        await store.DeleteRoleAsync(code, ct).ConfigureAwait(false);
+        await repository.DeleteRoleAsync(code, ct).ConfigureAwait(false);
         await audit.WriteAsync(new AuditEntry(adminId, "admin", "role.deleted", "role", Guid.Empty, new { code }), ct).ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
         return Result.Success();
     }
 
     private async Task<bool> AllPermissionsExistAsync(string[] codes, CancellationToken ct) =>
-        (await store.FindExistingPermissionsAsync(codes, ct).ConfigureAwait(false)).Count == codes.Length;
+        (await repository.FindExistingPermissionsAsync(codes, ct).ConfigureAwait(false)).Count == codes.Length;
 
     private static string[] Normalize(IReadOnlyCollection<string>? values) =>
         (values ?? []).Select(v => v.Trim()).Where(v => v.Length > 0).Distinct(StringComparer.Ordinal).ToArray();

@@ -1,7 +1,7 @@
 namespace VishwakarmaKaushal.Application.Providers.Abstractions;
 
 /// <summary>Provider profile, services and verification application data (Dapper in Infrastructure).</summary>
-public interface IProviderStore
+public interface IProviderRepository
 {
     Task<Guid?> GetProviderIdAsync(Guid userId, CancellationToken ct);
 

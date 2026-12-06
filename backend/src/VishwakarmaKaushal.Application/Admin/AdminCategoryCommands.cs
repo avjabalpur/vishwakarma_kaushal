@@ -8,7 +8,7 @@ namespace VishwakarmaKaushal.Application.Admin;
 public sealed record CategoryInput(Guid? ParentId, string? Slug, string? Icon, int? SortOrder, bool? IsActive, string? NameEn, string? NameHi);
 
 /// <summary>Trades (top level) and services (one level below). Names are entered by people, so Hindi counts as reviewed.</summary>
-public sealed partial class AdminCategoryCommands(IAdminWriteStore store, IAuditLog audit, IUnitOfWork unitOfWork, ICurrentUser currentUser, IClock clock)
+public sealed partial class AdminCategoryCommands(IAdminWriteRepository repository, IAuditLog audit, IUnitOfWork unitOfWork, ICurrentUser currentUser, IClock clock)
 {
     public async Task<Result<Guid>> CreateAsync(CategoryInput input, CancellationToken ct)
     {
@@ -21,7 +21,7 @@ public sealed partial class AdminCategoryCommands(IAdminWriteStore store, IAudit
 
         if (input.ParentId is { } parentId)
         {
-            var parent = await store.GetCategoryAsync(parentId, ct).ConfigureAwait(false);
+            var parent = await repository.GetCategoryAsync(parentId, ct).ConfigureAwait(false);
             if (parent is null || parent.ParentId is not null)
             {
                 return AdminErrors.InvalidCategoryParent;
@@ -29,7 +29,7 @@ public sealed partial class AdminCategoryCommands(IAdminWriteStore store, IAudit
         }
 
         var slug = input.Slug!.Trim();
-        if (await store.CategorySlugExistsAsync(slug, ct).ConfigureAwait(false))
+        if (await repository.CategorySlugExistsAsync(slug, ct).ConfigureAwait(false))
         {
             return AdminErrors.CategorySlugExists;
         }
@@ -38,7 +38,7 @@ public sealed partial class AdminCategoryCommands(IAdminWriteStore store, IAudit
             input.SortOrder ?? 0, input.IsActive ?? true, input.NameEn!.Trim(), input.NameHi!.Trim(), HindiReviewed: true);
 
         await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
-        await store.CreateCategoryAsync(category, ct).ConfigureAwait(false);
+        await repository.CreateCategoryAsync(category, ct).ConfigureAwait(false);
         await audit.WriteAsync(new AuditEntry(adminId, "admin", "category.created", "category", category.Id, new { slug, category.NameEn }), ct)
             .ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
@@ -49,7 +49,7 @@ public sealed partial class AdminCategoryCommands(IAdminWriteStore store, IAudit
     {
         ArgumentNullException.ThrowIfNull(input);
         var adminId = currentUser.RequireUserId();
-        var existing = await store.GetCategoryAsync(id, ct).ConfigureAwait(false);
+        var existing = await repository.GetCategoryAsync(id, ct).ConfigureAwait(false);
         if (existing is null)
         {
             return AdminErrors.CategoryNotFound;
@@ -71,7 +71,7 @@ public sealed partial class AdminCategoryCommands(IAdminWriteStore store, IAudit
         }
 
         await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
-        await store.UpdateCategoryAsync(updated, ct).ConfigureAwait(false);
+        await repository.UpdateCategoryAsync(updated, ct).ConfigureAwait(false);
         await audit.WriteAsync(new AuditEntry(adminId, "admin", "category.updated", "category", id,
             new { updated.NameEn, updated.NameHi, updated.IsActive, updated.SortOrder }), ct).ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);

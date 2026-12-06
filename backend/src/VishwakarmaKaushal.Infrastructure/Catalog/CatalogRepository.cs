@@ -4,7 +4,7 @@ using VishwakarmaKaushal.Infrastructure.Persistence;
 
 namespace VishwakarmaKaushal.Infrastructure.Catalog;
 
-public sealed class CatalogReadStore(DbSession session) : ICatalogReadStore
+public sealed class CatalogRepository(DbSession session) : ICatalogRepository
 {
     public async Task<IReadOnlyList<CategoryItem>> GetActiveCategoriesAsync(CancellationToken cancellationToken)
     {

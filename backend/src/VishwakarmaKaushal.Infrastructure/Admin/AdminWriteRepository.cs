@@ -5,7 +5,7 @@ using VishwakarmaKaushal.Infrastructure.Persistence;
 
 namespace VishwakarmaKaushal.Infrastructure.Admin;
 
-public sealed class AdminWriteStore(DbSession session) : IAdminWriteStore
+public sealed class AdminWriteRepository(DbSession session) : IAdminWriteRepository
 {
     public async Task<IReadOnlyList<string>> FindExistingRolesAsync(IReadOnlyCollection<string> roleCodes, CancellationToken cancellationToken) =>
         await QueryAsync<string>("SELECT code FROM roles WHERE code = ANY(@Codes)", new { Codes = roleCodes.ToArray() }, cancellationToken)
