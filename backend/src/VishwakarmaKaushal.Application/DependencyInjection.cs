@@ -27,6 +27,8 @@ public static class DependencyInjection
         services.AddScoped<VishwakarmaKaushal.Application.Catalog.CatalogQueries>();
         services.AddScoped<VishwakarmaKaushal.Application.Providers.ProviderOnboarding>();
         services.AddScoped<VishwakarmaKaushal.Application.Verification.VerificationReview>();
+        services.AddScoped<VishwakarmaKaushal.Application.Providers.ProviderPanel>();
+        services.AddScoped<VishwakarmaKaushal.Application.Notifications.NotificationFeed>();
         return services;
     }
 }

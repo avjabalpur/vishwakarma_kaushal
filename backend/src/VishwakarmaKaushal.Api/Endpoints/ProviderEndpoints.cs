@@ -27,6 +27,8 @@ public sealed record ProviderServiceRequest(
 
 public sealed record SetProviderServicesRequest(IReadOnlyList<ProviderServiceRequest>? Services);
 
+public sealed record AvailabilityRequest(bool IsAvailable);
+
 public sealed record CommunityRequest(
     string? SubCommunity, string? SamajName = null, string? SamajCity = null, string? ReferenceName = null, string? ReferencePhone = null);
 
@@ -60,6 +62,18 @@ internal static class ProviderEndpoints
                     s.PriceMaxPaise, s.Unit, s.Notes)).ToList(), ct), http))
             .RequirePermission(Permissions.ProviderProfileManage)
             .WithSummary("Replaces the offered services and prices (amounts in paise). Services left out are deactivated.");
+
+        me.MapGet("/dashboard", async Task<Results<Ok<ProviderDashboard>, ProblemHttpResult>> (ProviderPanel p, HttpContext http, CancellationToken ct) =>
+                Respond(await p.GetDashboardAsync(ct), http))
+            .RequirePermission(Permissions.ProviderProfileManage)
+            .WithTags("Provider panel")
+            .WithSummary("Profile, rating and work counts for the provider's dashboard.");
+
+        me.MapPut("/availability", async Task<Results<NoContent, ProblemHttpResult>> (AvailabilityRequest b, ProviderPanel p, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await p.SetAvailabilityAsync(b.IsAvailable, ct), http))
+            .RequirePermission(Permissions.ProviderProfileManage)
+            .WithTags("Provider panel")
+            .WithSummary("Pauses or resumes new work. Only approved providers; paused providers are hidden from search.");
 
         me.MapPut("/application/community", async Task<Results<NoContent, ProblemHttpResult>> (CommunityRequest b, ProviderOnboarding o, HttpContext http, CancellationToken ct) =>
                 NoContentOr(await o.SaveCommunityAsync(new CommunityInput(b.SubCommunity, b.SamajName, b.SamajCity, b.ReferenceName, b.ReferencePhone), ct), http))

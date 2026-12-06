@@ -11,7 +11,7 @@ import { Select } from "@/components/ui/select";
 import { localizedName, type CategoryItem, type TradeWithServices } from "@/features/catalog";
 import { useMutation } from "@/hooks/use-mutation";
 import { browserApi } from "@/services/api/browser-client";
-import { useGoToNextStep } from "../hooks/use-go-to-next-step";
+import { useAfterSave, type AfterSave } from "../hooks/use-after-save";
 import { PRICING_TYPES } from "../lib/pricing";
 import { paiseToRupees, rupeesToPaise } from "../lib/steps";
 import type { ProviderService } from "../types/onboarding";
@@ -32,12 +32,15 @@ function toDraft(service: ProviderService): Draft {
 export function ServicesForm({
   trades,
   services,
+  afterSave = "nextStep",
 }: {
   trades: TradeWithServices[];
   services: ProviderService[];
+  afterSave?: AfterSave;
 }) {
   const t = useTranslations("providerOnboarding");
-  const goNext = useGoToNextStep("services");
+  const tCommon = useTranslations("common");
+  const after = useAfterSave("services", afterSave);
   const { run, pending, error } = useMutation();
   const [selected, setSelected] = useState<Record<string, Draft>>(() =>
     Object.fromEntries(services.filter((s) => s.isActive).map((s) => [s.categoryId, toDraft(s)])),
@@ -58,6 +61,7 @@ export function ServicesForm({
 
   return (
     <form
+      onChange={after.markDirty}
       className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
@@ -75,7 +79,7 @@ export function ServicesForm({
                 })),
               },
             }),
-          { onSuccess: goNext },
+          { onSuccess: after.onSuccess },
         );
       }}
     >
@@ -88,8 +92,9 @@ export function ServicesForm({
         ))}
       </ul>
       {error && <FormMessage tone="error">{error}</FormMessage>}
+      {after.saved && <FormMessage tone="success">{tCommon("saved")}</FormMessage>}
       <Button type="submit" size="lg" loading={pending} disabled={count === 0} className="self-start">
-        {t("next")}
+        {afterSave === "stay" ? t("saveOnly") : t("next")}
       </Button>
     </form>
   );

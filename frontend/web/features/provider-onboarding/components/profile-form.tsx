@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { localizedName, type RegionItem } from "@/features/catalog";
 import { useMutation } from "@/hooks/use-mutation";
 import { browserApi } from "@/services/api/browser-client";
-import { useGoToNextStep } from "../hooks/use-go-to-next-step";
+import { useAfterSave, type AfterSave } from "../hooks/use-after-save";
 import type { ProviderProfile } from "../types/onboarding";
 
 const LANGUAGES = ["hi", "en", "mr", "gu", "pa", "bn"] as const;
@@ -20,10 +20,19 @@ type Point = { latitude: number; longitude: number };
 type LocationState = "idle" | "locating" | "set" | "denied";
 
 /** Name, experience, city (or the browser's GPS point), travel distance and languages. */
-export function ProfileForm({ profile, cities }: { profile: ProviderProfile; cities: RegionItem[] }) {
+export function ProfileForm({
+  profile,
+  cities,
+  afterSave = "nextStep",
+}: {
+  profile: ProviderProfile;
+  cities: RegionItem[];
+  afterSave?: AfterSave;
+}) {
   const t = useTranslations("providerOnboarding");
   const locale = useLocale();
-  const goNext = useGoToNextStep("profile");
+  const tCommon = useTranslations("common");
+  const after = useAfterSave("profile", afterSave);
   const { run, pending, error } = useMutation();
 
   const [displayName, setDisplayName] = useState(profile.displayName);
@@ -60,6 +69,7 @@ export function ProfileForm({ profile, cities }: { profile: ProviderProfile; cit
 
   return (
     <form
+      onChange={after.markDirty}
       className="flex flex-col gap-5"
       onSubmit={(event) => {
         event.preventDefault();
@@ -78,7 +88,7 @@ export function ProfileForm({ profile, cities }: { profile: ProviderProfile; cit
                 languages,
               },
             }),
-          { onSuccess: goNext },
+          { onSuccess: after.onSuccess },
         );
       }}
     >
@@ -178,8 +188,9 @@ export function ProfileForm({ profile, cities }: { profile: ProviderProfile; cit
       />
 
       {error && <FormMessage tone="error">{error}</FormMessage>}
+      {after.saved && <FormMessage tone="success">{tCommon("saved")}</FormMessage>}
       <Button type="submit" size="lg" loading={pending} className="self-start">
-        {t("next")}
+        {afterSave === "stay" ? t("saveOnly") : t("next")}
       </Button>
     </form>
   );

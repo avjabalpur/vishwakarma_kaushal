@@ -977,6 +977,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/provider/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Profile, rating and work counts for the provider's dashboard. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProviderDashboard"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/provider/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Pauses or resumes new work. Only approved providers; paused providers are hidden from search. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AvailabilityRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/provider/application/community": {
         parameters: {
             query?: never;
@@ -1368,6 +1442,114 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Newest first, with the number of unread notifications. */
+        get: {
+            parameters: {
+                query?: {
+                    unreadOnly?: boolean;
+                    page?: number | string;
+                    pageSize?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NotificationList"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/notifications/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1487,6 +1669,9 @@ export interface components {
             entityId: string;
             changes: string;
         };
+        AvailabilityRequest: {
+            isAvailable: boolean;
+        };
         CategoryItem: {
             /** Format: uuid */
             id: string;
@@ -1555,6 +1740,7 @@ export interface components {
         };
         /** Format: binary */
         IFormFile: string;
+        JsonElement: unknown;
         LoginResponse: {
             /** Format: uuid */
             userId: string;
@@ -1574,6 +1760,27 @@ export interface components {
             preferredLocale: string;
             roles: string[];
             permissions: string[];
+        };
+        NotificationDto: {
+            /** Format: uuid */
+            id: string;
+            type: string;
+            data: components["schemas"]["JsonElement"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            readAt: null | string;
+        };
+        NotificationList: {
+            items: components["schemas"]["NotificationDto"][];
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            pageSize: number | string;
+            /** Format: int64 */
+            totalCount: number | string;
+            /** Format: int32 */
+            unreadCount: number | string;
         };
         OnboardingCompletion: {
             profile: boolean;
@@ -1629,6 +1836,10 @@ export interface components {
         PermissionDto: {
             code: string;
             description: string;
+        };
+        ProviderDashboard: {
+            profile: components["schemas"]["ProviderProfileDto"];
+            counts: components["schemas"]["ProviderWorkCounts"];
         };
         ProviderProfileDto: {
             /** Format: uuid */
@@ -1698,6 +1909,18 @@ export interface components {
             priceMaxPaise?: null | number | string;
             unit?: null | string;
             notes?: null | string;
+        };
+        ProviderWorkCounts: {
+            /** Format: int32 */
+            activeServices: number | string;
+            /** Format: int32 */
+            newLeads: number | string;
+            /** Format: int32 */
+            openQuotes: number | string;
+            /** Format: int32 */
+            upcomingBookings: number | string;
+            /** Format: int32 */
+            unreadNotifications: number | string;
         };
         RefreshTokenRequest: {
             refreshToken: null | string;

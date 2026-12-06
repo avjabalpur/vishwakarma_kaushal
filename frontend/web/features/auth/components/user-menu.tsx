@@ -1,7 +1,7 @@
-import { CircleUserRound, ShieldCheck } from "lucide-react";
+import { BriefcaseBusiness, CircleUserRound, ShieldCheck } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { buttonVariants } from "@/components/ui/button";
-import { hasAdminAccess } from "@/config/permissions";
+import { hasAdminAccess, isProvider } from "@/config/permissions";
 import { Link } from "@/i18n/navigation";
 import { formatIndianPhone } from "@/lib/format-phone";
 import { LOGIN_PATH } from "../config/routes";
@@ -30,6 +30,16 @@ export async function UserMenu() {
           <ShieldCheck className="size-4 text-primary" aria-hidden="true" />
           <span className="hidden lg:inline">{t("adminPanel")}</span>
           <span className="sr-only lg:hidden">{t("adminPanel")}</span>
+        </Link>
+      )}
+      {isProvider(user.roles) && (
+        <Link
+          href="/provider"
+          className="inline-flex h-9 items-center gap-1.5 rounded-(--radius-control) px-2 text-sm font-semibold text-foreground hover:bg-primary/5"
+        >
+          <BriefcaseBusiness className="size-4 text-primary" aria-hidden="true" />
+          <span className="hidden lg:inline">{t("providerPanel")}</span>
+          <span className="sr-only lg:hidden">{t("providerPanel")}</span>
         </Link>
       )}
       <Link

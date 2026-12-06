@@ -1,0 +1,48 @@
+{
+  "areaName": "Vishwakarma Kaushal Professional",
+  "nav": {
+    "dashboard": "Dashboard",
+    "profile": "My profile",
+    "services": "Services & prices",
+    "notifications": "Notifications"
+  },
+  "gate": {
+    "notStartedTitle": "Register as a professional first",
+    "notStartedText": "The professional panel is for approved Vishwakarma professionals. Registration takes a few minutes.",
+    "register": "Register as a professional",
+    "pendingTitle": "Your registration isn't approved yet",
+    "pendingText": "You can use the professional panel once the review team approves your application.",
+    "openRegistration": "View my registration",
+    "suspendedTitle": "Your professional profile is not active",
+    "suspendedText": "Please contact support to know more."
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "description": "Your work at a glance.",
+    "availabilityTitle": "Taking new work",
+    "available": "Available",
+    "paused": "Paused",
+    "availableText": "Customers can find you in search and send you requests.",
+    "pausedText": "You are hidden from search and won't get new requests. Existing work is not affected.",
+    "newLeads": "New requests near you",
+    "openQuotes": "Quotes waiting for the customer",
+    "upcomingBookings": "Active bookings",
+    "activeServices": "Services offered",
+    "unreadNotifications": "Unread notifications",
+    "completedJobs": "Completed jobs",
+    "rating": "Rated {rating} out of 5 from {count, plural, one {# review} other {# reviews}}",
+    "noRatings": "No reviews yet. Reviews from customers will appear after completed jobs."
+  },
+  "availability": {
+    "pause": "Pause new work",
+    "resume": "Start taking work"
+  },
+  "profile": {
+    "title": "My profile",
+    "description": "What customers see about you, and the area you work in."
+  },
+  "services": {
+    "title": "Services & prices",
+    "description": "Choose the work you do and your usual charges. Customers see these prices."
+  }
+}

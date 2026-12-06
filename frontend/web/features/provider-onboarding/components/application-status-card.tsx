@@ -1,7 +1,9 @@
 import { CheckCircle2, Clock, XCircle } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
+import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Link } from "@/i18n/navigation";
 import { formatDate } from "@/lib/format-date";
 import { cn } from "@/lib/cn";
 import { lockedStatus } from "../lib/steps";
@@ -76,6 +78,10 @@ export async function ApplicationStatusCard({ state }: { state: OnboardingState 
     return (
       <StatusCard tone="success" icon={<CheckCircle2 />} title={t("approvedTitle")}>
         <p>{t("approvedText")}</p>
+        {/* The professional panel (feature provider-panel) lives at /provider. */}
+        <Link href="/provider" className={buttonVariants({ variant: "primary", className: "self-start" })}>
+          {t("openPanel")}
+        </Link>
       </StatusCard>
     );
   }

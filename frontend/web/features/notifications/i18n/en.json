@@ -1,0 +1,19 @@
+{
+  "title": "Notifications",
+  "description": "Updates about your account, applications and work.",
+  "empty": "No notifications yet",
+  "emptyText": "We'll let you know here when something needs your attention.",
+  "unread": "{count, plural, one {# unread notification} other {# unread notifications}}",
+  "unreadLabel": "Unread",
+  "markAllRead": "Mark all as read",
+  "markRead": "Mark as read",
+  "open": "View",
+  "reason": "Reason: {reason}",
+  "types": {
+    "generic": "You have a new update.",
+    "verification_under_review": "Your professional application is being reviewed.",
+    "verification_approved": "Your professional application was approved. Welcome aboard!",
+    "verification_rejected": "Your professional application was not approved.",
+    "verification_changes_requested": "The review team asked for changes to your professional application."
+  }
+}

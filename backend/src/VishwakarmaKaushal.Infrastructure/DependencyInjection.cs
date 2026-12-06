@@ -38,6 +38,8 @@ public static class DependencyInjection
         services.AddScoped<Application.Providers.Abstractions.IProviderStore, Providers.ProviderStore>();
         services.AddScoped<Application.Providers.Abstractions.INotificationWriter, Providers.NotificationWriter>();
         services.AddScoped<Application.Verification.IVerificationReviewStore, Providers.VerificationReviewStore>();
+        services.AddScoped<Application.Providers.Abstractions.IProviderPanelStore, Providers.ProviderPanelStore>();
+        services.AddScoped<Application.Notifications.INotificationStore, Notifications.NotificationStore>();
         services.AddOptions<Storage.StorageOptions>().BindConfiguration(Storage.StorageOptions.SectionName);
         services.AddSingleton<IFileStorage, Storage.LocalFileStorage>();
 

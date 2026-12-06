@@ -16,6 +16,10 @@ import adminEn from "@/features/admin/i18n/en.json";
 import adminHi from "@/features/admin/i18n/hi.json";
 import providerOnboardingEn from "@/features/provider-onboarding/i18n/en.json";
 import providerOnboardingHi from "@/features/provider-onboarding/i18n/hi.json";
+import providerPanelEn from "@/features/provider-panel/i18n/en.json";
+import providerPanelHi from "@/features/provider-panel/i18n/hi.json";
+import notificationsEn from "@/features/notifications/i18n/en.json";
+import notificationsHi from "@/features/notifications/i18n/hi.json";
 
 /**
  * Message registry: app-level shared text (common, layout, errors, validation) plus one namespace per feature.
@@ -30,6 +34,8 @@ const en = {
   auth: authEn,
   admin: adminEn,
   providerOnboarding: providerOnboardingEn,
+  providerPanel: providerPanelEn,
+  notifications: notificationsEn,
 };
 
 const hi: typeof en = {
@@ -41,6 +47,8 @@ const hi: typeof en = {
   auth: authHi,
   admin: adminHi,
   providerOnboarding: providerOnboardingHi,
+  providerPanel: providerPanelHi,
+  notifications: notificationsHi,
 };
 
 export type Messages = typeof en;
