@@ -37,6 +37,8 @@ public static class DependencyInjection
         services.AddScoped<VishwakarmaKaushal.Application.Settings.AppSettingCommands>();
         services.AddScoped<Announcements.AnnouncementQueries>();
         services.AddScoped<Announcements.AnnouncementCommands>();
+        services.AddScoped<Promotions.PromoLinkQueries>();
+        services.AddScoped<Promotions.PromoLinkCommands>();
         return services;
     }
 }

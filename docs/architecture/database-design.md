@@ -845,6 +845,28 @@ CREATE TABLE announcements (
 - `GET /api/v1/announcements?surface=site|provider&regionId=` (public); admin `GET/POST/PUT /api/v1/admin/announcements`
   with `announcements.manage`; every change is audited (`announcement.*`). Switching off replaces deleting.
 
+### 11.3 `promo_links` and `promo_link_daily_scans`: promotion QR codes (migration 0021, decision 2026-12-08)
+
+```sql
+CREATE TABLE promo_links (
+  id uuid PRIMARY KEY, code text UNIQUE,        -- 6 characters without look-alikes: ^[A-HJKMNP-Z2-9]{6}$
+  name text, target_path text,                  -- a page of our own site only (same rule as announcements)
+  is_active boolean, starts_at timestamptz, ends_at timestamptz,
+  created_by uuid, updated_by uuid, created_at timestamptz, updated_at timestamptz
+);
+CREATE TABLE promo_link_daily_scans (link_id uuid, day date, scans integer, PRIMARY KEY (link_id, day));
+```
+
+- A printed QR code holds `{site}/q/{code}`. The website asks the API where the code points now and redirects there
+  (302, not cached) with `utm_source=qr&utm_medium=print&utm_campaign={code}`, so the target can change after printing.
+  Unknown, paused, not-yet-started or ended codes open the homepage.
+- The code never changes once created. Switching off replaces deleting.
+- Scans are a count per day in India time (Asia/Kolkata); no IP address, device or other personal data is stored.
+- `POST /api/v1/promo-links/{code}/scan` (public, counts the scan); admin `GET/POST /api/v1/admin/promo-links`,
+  `PUT /api/v1/admin/promo-links/{id}`, `GET /api/v1/admin/promo-links/{id}/scans` with `promotions.manage`; every
+  change is audited (`promo_link.*`). The QR image is made in the admin's browser (`qrcode` package, high error
+  correction), so no outside QR service sees the links.
+
 ---
 
 ## 12. Status lifecycles
@@ -1056,6 +1078,7 @@ Plain SQL files in `backend/database/migrations/`, embedded into the API and app
 | `0013_regions.sql` | 36 states/union territories and 26 major cities with centre points (English + draft Hindi), all **inactive** until launch cities are decided; adds `is_reviewed` to `region_translations` |
 | `0019_region_services.sql` | `regions.service_scope` (`all` / `selected`) and `region_categories`: which trades and services each city offers |
 | `0020_announcements.sql` | announcements and the `announcements.manage` permission |
+| `0021_promo_links.sql` | promotion QR codes, daily scan counts and the `promotions.manage` permission |
 
 Rules:
 - **Never edit an applied migration**; add a new one.

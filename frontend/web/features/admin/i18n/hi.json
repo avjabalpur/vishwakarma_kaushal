@@ -11,7 +11,8 @@
     "locations": "स्थान",
     "providers": "पेशेवर",
     "documentTypes": "दस्तावेज़ प्रकार",
-    "announcements": "घोषणाएँ"
+    "announcements": "घोषणाएँ",
+    "promotions": "QR कोड"
   },
   "gate": {
     "title": "एडमिन अनुमति आवश्यक है",
@@ -110,7 +111,8 @@
     "settings_manage": "सेटिंग्स बदलें",
     "providers_manage": "जॉइनिंग शुल्क और वेलकम किट दर्ज करें",
     "verification_types_manage": "सत्यापन दस्तावेज़ प्रकार प्रबंधित करें",
-    "announcements_manage": "घोषणाएँ बनाएँ और बदलें"
+    "announcements_manage": "घोषणाएँ बनाएँ और बदलें",
+    "promotions_manage": "प्रचार QR कोड बनाएँ और बदलें"
   },
   "categories": {
     "title": "सेवाएं",

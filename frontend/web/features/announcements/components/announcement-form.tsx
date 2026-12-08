@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useMutation } from "@/hooks/use-mutation";
+import { fromDateTimeLocal, toDateTimeLocal } from "@/lib/datetime-local";
 import { browserApi } from "@/services/api/browser-client";
 import { refreshAnnouncements } from "../actions/refresh-announcements";
 import {
@@ -28,16 +29,6 @@ const LINK_KEYS = {
 } as const;
 const COMMON_LINKS = Object.keys(LINK_KEYS) as (keyof typeof LINK_KEYS)[];
 const CUSTOM = "custom";
-
-/** "2026-12-08T09:30:00Z" → "2026-12-08T15:00" in the browser's time zone (datetime-local value). */
-function toLocalInput(iso: string | null | undefined): string {
-  if (!iso) return "";
-  const date = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-const toIso = (local: string): string | null => (local ? new Date(local).toISOString() : null);
 
 /** Create (no announcement) or edit an announcement, with a live preview of the banner. */
 export function AnnouncementForm({
@@ -69,8 +60,8 @@ export function AnnouncementForm({
   const [tone, setTone] = useState(announcement?.tone ?? "info");
   const [audience, setAudience] = useState(announcement?.audience ?? "everyone");
   const [regionId, setRegionId] = useState(announcement?.regionId ?? "");
-  const [startsAt, setStartsAt] = useState(toLocalInput(announcement?.startsAt));
-  const [endsAt, setEndsAt] = useState(toLocalInput(announcement?.endsAt));
+  const [startsAt, setStartsAt] = useState(toDateTimeLocal(announcement?.startsAt));
+  const [endsAt, setEndsAt] = useState(toDateTimeLocal(announcement?.endsAt));
   const [priority, setPriority] = useState(String(announcement?.priority ?? 0));
   const [dismissible, setDismissible] = useState(announcement?.isDismissible ?? true);
   const [active, setActive] = useState(announcement?.isActive ?? true);
@@ -93,8 +84,8 @@ export function AnnouncementForm({
     tone,
     audience,
     regionId: regionId || null,
-    startsAt: toIso(startsAt),
-    endsAt: toIso(endsAt),
+    startsAt: fromDateTimeLocal(startsAt),
+    endsAt: fromDateTimeLocal(endsAt),
     priority: Number(priority),
     isDismissible: dismissible,
     isActive: active,

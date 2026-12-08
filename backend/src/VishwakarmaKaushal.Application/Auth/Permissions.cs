@@ -34,6 +34,7 @@ public static class Permissions
     public const string ProvidersManage = "providers.manage";
     public const string VerificationTypesManage = "verification.types.manage";
     public const string AnnouncementsManage = "announcements.manage";
+    public const string PromotionsManage = "promotions.manage";
 
     public static IReadOnlyList<string> All { get; } =
     [
@@ -42,5 +43,6 @@ public static class Permissions
         VerificationReview, VerificationDocumentsView, ProviderSuspend, CatalogManage,
         ReviewModerate, ComplaintManage, UsersView, UsersRolesManage, UsersStatusManage, AuditView,
         SettingsView, SettingsManage, ProvidersManage, VerificationTypesManage, AnnouncementsManage,
+        PromotionsManage,
     ];
 }

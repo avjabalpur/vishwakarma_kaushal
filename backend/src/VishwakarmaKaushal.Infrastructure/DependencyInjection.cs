@@ -43,6 +43,7 @@ public static class DependencyInjection
         services.AddScoped<Application.Settings.IAppSettingRepository, Settings.AppSettingRepository>();
         services.AddScoped<Application.Settings.IAppSettings, Settings.AppSettingsCache>();
         services.AddScoped<Application.Announcements.IAnnouncementRepository, Announcements.AnnouncementRepository>();
+        services.AddScoped<Application.Promotions.IPromoLinkRepository, Promotions.PromoLinkRepository>();
         services.AddOptions<Storage.StorageOptions>().BindConfiguration(Storage.StorageOptions.SectionName);
         services.AddSingleton<IFileStorage, Storage.LocalFileStorage>();
 

@@ -406,6 +406,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/promo-links/{code}/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Where a scanned QR code points now; counts one scan for today. 404 promotions.unavailable when unknown, paused, not started or ended (the website then opens the homepage). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PromoLinkTarget"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/stats": {
         parameters: {
             query?: never;
@@ -2456,6 +2494,144 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/promo-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every QR code, newest first, with total scans, scans in the last 30 days and the last scan day. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminPromoLink"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Creates a QR code with a new random 6-character code. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PromoLinkRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CreatedIdResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/promo-links/{id}/scans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Scans per day for the last 30 days (India time), days without scans included. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PromoLinkDay"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/promo-links/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Changes name, target page, dates or on/off. The code itself never changes. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PromoLinkRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2519,6 +2695,27 @@ export interface components {
             hindiReviewed: boolean;
             /** Format: int64 */
             documentCount: number | string;
+        };
+        AdminPromoLink: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            targetPath: string;
+            isActive: boolean;
+            /** Format: date-time */
+            startsAt: null | string;
+            /** Format: date-time */
+            endsAt: null | string;
+            /** Format: int64 */
+            totalScans: number | string;
+            /** Format: int64 */
+            scansLast30Days: number | string;
+            /** Format: date */
+            lastScanOn: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            updatedByName: null | string;
         };
         AdminProviderAccount: {
             /** Format: uuid */
@@ -3046,6 +3243,24 @@ export interface components {
         PermissionDto: {
             code: string;
             description: string;
+        };
+        PromoLinkDay: {
+            /** Format: date */
+            day: string;
+            /** Format: int32 */
+            scans: number | string;
+        };
+        PromoLinkRequest: {
+            name: null | string;
+            targetPath: null | string;
+            isActive?: null | boolean;
+            /** Format: date-time */
+            startsAt?: null | string;
+            /** Format: date-time */
+            endsAt?: null | string;
+        };
+        PromoLinkTarget: {
+            targetPath: string;
         };
         ProviderDashboard: {
             profile: components["schemas"]["ProviderProfileDto"];

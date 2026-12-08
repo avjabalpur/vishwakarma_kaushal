@@ -11,7 +11,8 @@
     "locations": "Locations",
     "providers": "Professionals",
     "documentTypes": "Document types",
-    "announcements": "Announcements"
+    "announcements": "Announcements",
+    "promotions": "QR codes"
   },
   "gate": {
     "title": "Admin access required",
@@ -110,7 +111,8 @@
     "settings_manage": "Change settings",
     "providers_manage": "Record joining fees and welcome kits",
     "verification_types_manage": "Manage verification document types",
-    "announcements_manage": "Create and change announcements"
+    "announcements_manage": "Create and change announcements",
+    "promotions_manage": "Create and change promotion QR codes"
   },
   "categories": {
     "title": "Services",

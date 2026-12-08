@@ -1,0 +1,61 @@
+{
+  "admin": {
+    "title": "QR codes",
+    "description": "QR codes for posters, flyers and shop boards. Each opens a page of the website; you can change the page after printing.",
+    "new": "New QR code",
+    "newTitle": "New QR code",
+    "empty": "No QR codes yet.",
+    "name": "Name",
+    "nameHint": "Where it is used, e.g. \"Jabalpur market banner, January\".",
+    "target": "Opens",
+    "targets": {
+      "home": "Homepage",
+      "services": "All services",
+      "trade": "One trade",
+      "onboarding": "Become a professional",
+      "custom": "Another page of this site…"
+    },
+    "trade": "Trade",
+    "customPath": "Page path",
+    "customPathHint": "A page of this site, starting with /, e.g. /services?q=welding",
+    "customPathError": "Use a path on this site that starts with a single /.",
+    "startsAt": "Starts",
+    "startsAtHint": "Empty: right away. Before this, scans open the homepage.",
+    "endsAt": "Ends",
+    "endsAtHint": "Empty: no end. After this, scans open the homepage.",
+    "datesError": "The end must be after the start.",
+    "active": "Switched on (when off, scans open the homepage)",
+    "codeFixed": "The code stays the same, so printed QR codes keep working.",
+    "save": "Save",
+    "create": "Create QR code",
+    "cancel": "Cancel",
+    "showQr": "QR code for {name}",
+    "showScans": "Scans of {name}",
+    "edit": "Edit {name}",
+    "status": {
+      "live": "Active",
+      "scheduled": "Scheduled",
+      "ended": "Ended",
+      "paused": "Paused"
+    },
+    "scans": "{total, plural, one {# scan} other {# scans}} · {recent} in the last 30 days",
+    "lastScan": "last scan {date}",
+    "qr": {
+      "help": "Print this code. It opens the short link below, which sends people to the chosen page.",
+      "alt": "QR code for {url}",
+      "png": "Download PNG (print)",
+      "svg": "Download SVG",
+      "copy": "Copy link",
+      "copied": "Copied"
+    },
+    "chart": {
+      "title": "Scans in the last 30 days: {total}",
+      "tooltip": "{date}: {scans, plural, one {# scan} other {# scans}}",
+      "tableCaption": "Scans per day",
+      "day": "Day",
+      "scans": "Scans",
+      "loading": "Loading scans…",
+      "loadFailed": "Could not load the scans. Try again."
+    }
+  }
+}

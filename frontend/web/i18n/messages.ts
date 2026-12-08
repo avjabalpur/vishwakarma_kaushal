@@ -24,6 +24,8 @@ import settingsEn from "@/features/settings/i18n/en.json";
 import settingsHi from "@/features/settings/i18n/hi.json";
 import announcementsEn from "@/features/announcements/i18n/en.json";
 import announcementsHi from "@/features/announcements/i18n/hi.json";
+import promotionsEn from "@/features/promotions/i18n/en.json";
+import promotionsHi from "@/features/promotions/i18n/hi.json";
 
 /**
  * Message registry: app-level shared text (common, layout, errors, validation) plus one namespace per feature.
@@ -42,6 +44,7 @@ const en = {
   notifications: notificationsEn,
   settings: settingsEn,
   announcements: announcementsEn,
+  promotions: promotionsEn,
 };
 
 const hi: typeof en = {
@@ -57,6 +60,7 @@ const hi: typeof en = {
   notifications: notificationsHi,
   settings: settingsHi,
   announcements: announcementsHi,
+  promotions: promotionsHi,
 };
 
 export type Messages = typeof en;

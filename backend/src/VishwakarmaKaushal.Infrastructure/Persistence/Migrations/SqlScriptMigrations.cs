@@ -73,3 +73,6 @@ public sealed class M0019RegionServices() : SqlScriptMigration("0019_region_serv
 
 [Migration(2026120802, "Announcements: table and announcements.manage permission")]
 public sealed class M0020Announcements() : SqlScriptMigration("0020_announcements.sql");
+
+[Migration(2026120803, "Promotions: QR code short links, daily scan counts, promotions.manage permission")]
+public sealed class M0021PromoLinks() : SqlScriptMigration("0021_promo_links.sql");
