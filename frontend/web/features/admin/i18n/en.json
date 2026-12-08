@@ -10,7 +10,8 @@
     "settings": "Settings",
     "locations": "Locations",
     "providers": "Professionals",
-    "documentTypes": "Document types"
+    "documentTypes": "Document types",
+    "announcements": "Announcements"
   },
   "gate": {
     "title": "Admin access required",
@@ -108,7 +109,8 @@
     "settings_view": "View settings",
     "settings_manage": "Change settings",
     "providers_manage": "Record joining fees and welcome kits",
-    "verification_types_manage": "Manage verification document types"
+    "verification_types_manage": "Manage verification document types",
+    "announcements_manage": "Create and change announcements"
   },
   "categories": {
     "title": "Services",

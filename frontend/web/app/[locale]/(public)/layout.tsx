@@ -1,11 +1,16 @@
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import { Suspense } from "react";
+import { SiteAnnouncement } from "@/features/announcements/server";
 import { UserMenu, UserMenuSkeleton } from "@/features/auth";
 
-/** Public site shell: header + footer. */
+/** Public site shell: announcement banner, header, footer. */
 export default function PublicLayout({ children }: LayoutProps<"/[locale]">) {
   return (
     <>
+      <Suspense>
+        <SiteAnnouncement />
+      </Suspense>
       <SiteHeader account={<UserMenu />} accountFallback={<UserMenuSkeleton />} />
       <main id="main" className="flex flex-1 flex-col">
         {children}

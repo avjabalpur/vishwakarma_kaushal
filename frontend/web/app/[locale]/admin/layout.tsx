@@ -4,6 +4,7 @@ import {
   FileStack,
   History,
   LayoutDashboard,
+  Megaphone,
   ListTree,
   MapPinned,
   ShieldCheck,
@@ -48,6 +49,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/[locale]/a
         { href: "/admin/roles", label: t("nav.roles"), icon: <ShieldCheck /> },
         { href: "/admin/categories", label: t("nav.categories"), icon: <ListTree /> },
         { href: "/admin/locations", label: t("nav.locations"), icon: <MapPinned /> },
+        { href: "/admin/announcements", label: t("nav.announcements"), icon: <Megaphone /> },
         { href: "/admin/settings", label: t("nav.settings"), icon: <SlidersHorizontal /> },
         { href: "/admin/audit", label: t("nav.audit"), icon: <History /> },
       ]}

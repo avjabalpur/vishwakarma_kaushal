@@ -823,6 +823,28 @@ CREATE TABLE app_setting_translations (setting_id, locale, label, description, i
 - When a setting affects a record (e.g. a future cancellation window), the record stores the value it was created with;
   changing the setting never rewrites existing records.
 
+### 11.2 `announcements`: banners admins show in the apps (migration 0020, decision 2026-12-08)
+
+```sql
+CREATE TABLE announcements (
+  id, title_en, title_hi, body_en, body_hi,           -- Hindi optional: English is shown instead
+  link_path, link_label_en, link_label_hi,            -- link_path: a page of our own site only ("/services"), never a URL
+  tone        text,                                    -- info | offer | warning
+  audience    text,                                    -- everyone | guests | customers | providers
+  region_id   uuid REFERENCES regions (id),            -- optional city
+  starts_at, ends_at, priority, is_dismissible, is_active, created_by, updated_by, created_at, updated_at
+);
+```
+
+- Website: `everyone`, `guests` (signed out) and `customers` (signed in). Professional panel: `everyone` and `providers`.
+- One banner per place: the active one with the highest priority, then the newest, that the visitor has not dismissed.
+  Dismissed ids live in the `vk_hidden_announcements` cookie (no account, no personal data), so the server leaves them
+  out without a flash.
+- A city limits an announcement to professionals based there; website visitors see only announcements without a city
+  until customers choose a city.
+- `GET /api/v1/announcements?surface=site|provider&regionId=` (public); admin `GET/POST/PUT /api/v1/admin/announcements`
+  with `announcements.manage`; every change is audited (`announcement.*`). Switching off replaces deleting.
+
 ---
 
 ## 12. Status lifecycles
@@ -1033,6 +1055,7 @@ Plain SQL files in `backend/database/migrations/`, embedded into the API and app
 | `0012_append_only_permissions.sql` | removes `UPDATE`/`DELETE` on audit and `*_events` tables, and all writes on `public.schema_migrations`, from `vk_app` |
 | `0013_regions.sql` | 36 states/union territories and 26 major cities with centre points (English + draft Hindi), all **inactive** until launch cities are decided; adds `is_reviewed` to `region_translations` |
 | `0019_region_services.sql` | `regions.service_scope` (`all` / `selected`) and `region_categories`: which trades and services each city offers |
+| `0020_announcements.sql` | announcements and the `announcements.manage` permission |
 
 Rules:
 - **Never edit an applied migration**; add a new one.

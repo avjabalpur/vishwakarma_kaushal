@@ -1,0 +1,80 @@
+{
+  "label": "Announcement",
+  "dismiss": "Hide this announcement",
+  "learnMore": "Learn more",
+  "admin": {
+    "title": "Announcements",
+    "description": "Messages shown at the top of the website and in the professional panel.",
+    "new": "New announcement",
+    "newTitle": "New announcement",
+    "empty": "No announcements yet.",
+    "titleEn": "Title (English)",
+    "titleHi": "Title (Hindi)",
+    "hindiOptional": "Optional. English is shown when empty.",
+    "bodyEn": "Text (English, optional)",
+    "bodyHi": "Text (Hindi, optional)",
+    "link": "Link",
+    "noLink": "No link",
+    "customLink": "Another page of this site…",
+    "links": {
+      "home": "Homepage",
+      "services": "All services",
+      "provider_onboarding": "Become a professional",
+      "login": "Sign in"
+    },
+    "customPath": "Page path",
+    "customPathHint": "A page of this site, starting with /, e.g. /services?category=carpentry",
+    "customPathError": "Use a path on this site that starts with a single /.",
+    "linkLabelEn": "Link text (English)",
+    "linkLabelHi": "Link text (Hindi)",
+    "linkLabelHint": "Optional. \"Learn more\" when empty.",
+    "tone": "Style",
+    "tones": {
+      "info": "Information",
+      "offer": "Offer",
+      "warning": "Warning"
+    },
+    "audience": "Who sees it",
+    "audiences": {
+      "everyone": "Everyone",
+      "guests": "Signed-out visitors",
+      "customers": "Signed-in visitors",
+      "providers": "Professionals"
+    },
+    "audienceHelp": {
+      "everyone": "Website and professional panel.",
+      "guests": "Website, people who are not signed in.",
+      "customers": "Website, people who are signed in.",
+      "providers": "Professional panel only."
+    },
+    "city": "City",
+    "cityHint": "A city limits it to professionals based there; website visitors see only announcements for all cities for now.",
+    "allCities": "All cities",
+    "priority": "Priority",
+    "priorityHint": "0-100. Only the highest one is shown in each place.",
+    "priorityShort": "priority {priority}",
+    "startsAt": "Starts",
+    "startsAtHint": "Empty: right away.",
+    "endsAt": "Ends",
+    "endsAtHint": "Empty: until switched off.",
+    "datesError": "The end must be after the start.",
+    "dismissible": "People can hide it",
+    "active": "Switched on",
+    "preview": "Preview",
+    "save": "Save",
+    "create": "Create announcement",
+    "cancel": "Cancel",
+    "edit": "Edit \"{title}\"",
+    "status": {
+      "live": "Showing",
+      "scheduled": "Scheduled",
+      "ended": "Ended",
+      "off": "Switched off"
+    },
+    "noHindi": "English only",
+    "from": "From {date}",
+    "fromNow": "From now",
+    "until": "until {date}",
+    "noEnd": "no end date"
+  }
+}

@@ -818,6 +818,7 @@ All modules below are in scope for the current build (decision 2026-12-05). Only
 | **Bookings** | `POST /bookings` (direct), `GET /bookings/mine`, `POST /bookings/{id}/confirm`, `…/decline`, `…/start`, `…/complete`, `…/cancel` |
 | **Reviews & complaints** | `POST /bookings/{id}/review`, `POST /bookings/{id}/complaints`, admin review hiding and complaint handling |
 | **Notifications** | `GET /me/notifications`, `POST /me/notifications/{id}/read` (in-app only) |
+| **Announcements** | `GET /announcements?surface&regionId` (public); `GET/POST/PUT /admin/announcements` |
 | *Deferred:* SMS/WhatsApp/push, chat | *later* |
 | *Deferred:* Payments / subscriptions | *gateway and pricing not decided* |
 

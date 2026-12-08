@@ -14,6 +14,7 @@ export const ADMIN_PERMISSIONS = [
   "settings.manage",
   "providers.manage",
   "verification.types.manage",
+  "announcements.manage",
 ] as const;
 
 export function hasAdminAccess(permissions: readonly string[]): boolean {

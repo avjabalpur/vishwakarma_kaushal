@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { PanelShell } from "@/components/layout/panel-shell";
 import { PanelPageSkeleton } from "@/components/shared/panel-page-skeleton";
 import { PanelAccount } from "@/features/auth";
-import { ProviderAccessGate } from "@/features/provider-panel/server";
+import { ProviderAccessGate, ProviderAnnouncement } from "@/features/provider-panel/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("layout");
@@ -39,7 +39,10 @@ export default async function ProviderPanelLayout({ children }: LayoutProps<"/[l
       ]}
     >
       <Suspense fallback={<PanelPageSkeleton />}>
-        <ProviderAccessGate>{children}</ProviderAccessGate>
+        <ProviderAccessGate>
+          <ProviderAnnouncement />
+          {children}
+        </ProviderAccessGate>
       </Suspense>
     </PanelShell>
   );

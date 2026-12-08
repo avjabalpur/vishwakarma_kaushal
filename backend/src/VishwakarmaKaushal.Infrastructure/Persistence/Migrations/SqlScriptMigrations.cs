@@ -70,3 +70,6 @@ public sealed class M0018ProviderAdmin() : SqlScriptMigration("0018_provider_adm
 
 [Migration(2026120801, "Regions: services offered per city (service_scope, region_categories)")]
 public sealed class M0019RegionServices() : SqlScriptMigration("0019_region_services.sql");
+
+[Migration(2026120802, "Announcements: table and announcements.manage permission")]
+public sealed class M0020Announcements() : SqlScriptMigration("0020_announcements.sql");

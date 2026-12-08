@@ -66,6 +66,7 @@ api.MapProviderEndpoints();
 api.MapVerificationEndpoints();
 api.MapNotificationEndpoints();
 api.MapSettingsEndpoints();
+api.MapAnnouncementEndpoints();
 
 await app.RunAsync();
 

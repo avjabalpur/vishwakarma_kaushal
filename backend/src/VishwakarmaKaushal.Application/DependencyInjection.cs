@@ -35,6 +35,8 @@ public static class DependencyInjection
         services.AddScoped<VishwakarmaKaushal.Application.Notifications.NotificationFeed>();
         services.AddScoped<VishwakarmaKaushal.Application.Settings.AppSettingQueries>();
         services.AddScoped<VishwakarmaKaushal.Application.Settings.AppSettingCommands>();
+        services.AddScoped<Announcements.AnnouncementQueries>();
+        services.AddScoped<Announcements.AnnouncementCommands>();
         return services;
     }
 }

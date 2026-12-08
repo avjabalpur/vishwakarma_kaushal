@@ -42,6 +42,7 @@ public static class DependencyInjection
         services.AddScoped<Application.Notifications.INotificationRepository, Notifications.NotificationRepository>();
         services.AddScoped<Application.Settings.IAppSettingRepository, Settings.AppSettingRepository>();
         services.AddScoped<Application.Settings.IAppSettings, Settings.AppSettingsCache>();
+        services.AddScoped<Application.Announcements.IAnnouncementRepository, Announcements.AnnouncementRepository>();
         services.AddOptions<Storage.StorageOptions>().BindConfiguration(Storage.StorageOptions.SectionName);
         services.AddSingleton<IFileStorage, Storage.LocalFileStorage>();
 
