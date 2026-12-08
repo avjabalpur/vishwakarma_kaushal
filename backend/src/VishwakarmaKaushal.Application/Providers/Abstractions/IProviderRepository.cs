@@ -34,6 +34,12 @@ public interface IProviderRepository
     /// <summary>Ids of active services (leaf categories under an active trade) among the given ids.</summary>
     Task<IReadOnlyList<Guid>> FindActiveServiceCategoriesAsync(IReadOnlyCollection<Guid> categoryIds, CancellationToken ct);
 
+    /// <summary>
+    /// Ids among the given ones that the provider's base city does not offer and that the provider does not already offer
+    /// (services they have keep working when a city is narrowed). Empty when the provider has no city yet.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> FindServicesNotOfferedInCityAsync(Guid providerId, IReadOnlyCollection<Guid> categoryIds, CancellationToken ct);
+
     Task ReplaceServicesAsync(Guid providerId, IReadOnlyList<ServiceInput> services, DateTimeOffset now, CancellationToken ct);
 
     Task UpsertCommunityAsync(Guid applicationId, CommunityInput input, CancellationToken ct);

@@ -277,7 +277,33 @@
     "radiusLabel": "Service area (km)",
     "radiusHint": "Customers within this distance of the centre count as this city (1-200)",
     "checkOnMap": "Check the point on a map",
-    "newCityHidden": "New cities start hidden. Open them when you are ready."
+    "newCityHidden": "New cities start hidden. Open them when you are ready.",
+    "services": {
+      "summaryAll": "All services",
+      "summarySelected": "{count, plural, one {# trade selected} other {# trades selected}}",
+      "editFor": "Services in {city}",
+      "title": "Services offered in {city}",
+      "scope": {
+        "all": {
+          "label": "All services",
+          "help": "Every active service, including ones added later."
+        },
+        "selected": {
+          "label": "Selected services",
+          "help": "Only the trades and services you tick below."
+        }
+      },
+      "tradeHint": "Ticking a trade includes all its services, also ones added later. Open a trade to choose single services.",
+      "chooseOne": "Choose at least one trade or service.",
+      "chosenOf": "{chosen} of {total} services",
+      "providers": "{count, plural, one {# professional} other {# professionals}}",
+      "showServices": "Show services in {trade}",
+      "confirm": "Professionals in {city} offer services you are turning off. Their profiles and bookings stay, but customers in {city} will no longer find these services:",
+      "affected": "{service}: {count, plural, one {# professional} other {# professionals}}",
+      "confirmSave": "Yes, save",
+      "loading": "Loading services…",
+      "loadFailed": "Could not load the services for this city. Try again."
+    }
   },
   "providers": {
     "title": "Professionals",

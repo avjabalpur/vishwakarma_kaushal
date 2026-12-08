@@ -39,6 +39,9 @@ public sealed record EvidenceTypeRequest(
     string? Category = null, bool? IsRequired = null, bool? IsActive = null, int? SortOrder = null,
     string? NameEn = null, string? NameHi = null, string? HelpEn = null, string? HelpHi = null);
 
+/// <summary>Scope: all (every active service) or selected (CategoryIds: trades and/or services, at least one).</summary>
+public sealed record CityServicesRequest(string? Scope, IReadOnlyList<Guid>? CategoryIds = null);
+
 /// <summary>hidden, onboarding (professionals can register) or live (customers too).</summary>
 public sealed record CityStatusRequest(string? Status);
 
@@ -182,6 +185,16 @@ internal static class AdminEndpoints
                 NoContentOr(await c.SetStatusAsync(id, body.Status, ct), http))
             .RequirePermission(Permissions.CatalogManage)
             .WithSummary("Moving a city down never changes its professionals or bookings; they only stop appearing to new customers.");
+
+        admin.MapGet("/regions/cities/{id:guid}/services", async Task<Results<Ok<AdminRegionServices>, ProblemHttpResult>> (Guid id, AdminQueries q, HttpContext http, CancellationToken ct) =>
+                Respond(await q.GetRegionServicesAsync(id, ct), http))
+            .RequirePermission(Permissions.CatalogManage)
+            .WithSummary("The city's service scope and every active trade and service, with selection and professional counts.");
+
+        admin.MapPut("/regions/cities/{id:guid}/services", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, CityServicesRequest body, AdminRegionCommands c, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await c.SetServicesAsync(id, body.Scope, body.CategoryIds, ct), http))
+            .RequirePermission(Permissions.CatalogManage)
+            .WithSummary("Which services the city offers. A selected trade covers all its services. Professionals' services are never changed.");
 
         // Audit log
         admin.MapGet("/audit", (string? entityType, int? page, int? pageSize, AdminQueries q, CancellationToken ct) =>

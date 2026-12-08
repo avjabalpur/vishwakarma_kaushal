@@ -7,10 +7,11 @@ internal static class CatalogEndpoints
 {
     public static RouteGroupBuilder MapCatalogEndpoints(this RouteGroupBuilder api)
     {
-        api.MapGet("/categories", (CatalogQueries q, CancellationToken ct) => q.GetCategoriesAsync(ct))
+        api.MapGet("/categories", (Guid? regionId, string? audience, CatalogQueries q, CancellationToken ct) => q.GetCategoriesAsync(regionId, audience, ct))
             .WithTags("Catalog")
             .AllowAnonymous()
-            .WithSummary("Active trades and services, with English and Hindi names.");
+            .WithSummary("Active trades and services, with English and Hindi names. regionId: only those offered in that city "
+                + "(empty when the city is not open to the audience; audience as for /regions).");
 
         api.MapGet("/regions", (string? audience, CatalogQueries q, CancellationToken ct) => q.GetRegionsAsync(audience, ct))
             .WithTags("Catalog")

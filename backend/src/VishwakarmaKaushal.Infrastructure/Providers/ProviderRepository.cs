@@ -3,6 +3,7 @@ using Dapper;
 using VishwakarmaKaushal.Application.Common.Abstractions;
 using VishwakarmaKaushal.Application.Providers;
 using VishwakarmaKaushal.Application.Providers.Abstractions;
+using VishwakarmaKaushal.Infrastructure.Catalog;
 using VishwakarmaKaushal.Infrastructure.Persistence;
 
 namespace VishwakarmaKaushal.Infrastructure.Providers;
@@ -156,6 +157,17 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
             SELECT c.id FROM categories c JOIN categories p ON p.id = c.parent_id
             WHERE c.id = ANY(@Ids) AND c.is_active AND p.is_active
             """, new { Ids = categoryIds.ToArray() }, ct).ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<Guid>> FindServicesNotOfferedInCityAsync(Guid providerId, IReadOnlyCollection<Guid> categoryIds, CancellationToken ct) =>
+        await QueryAsync<Guid>($"""
+            SELECT c.id
+            FROM categories c
+            JOIN providers pr ON pr.id = @ProviderId
+            JOIN regions r ON r.id = pr.base_region_id
+            WHERE c.id = ANY(@Ids)
+              AND NOT {CatalogSql.ServiceOfferedIn("c", "r")}
+              AND NOT EXISTS (SELECT 1 FROM provider_services ps WHERE ps.provider_id = pr.id AND ps.category_id = c.id AND ps.is_active)
+            """, new { ProviderId = providerId, Ids = categoryIds.ToArray() }, ct).ConfigureAwait(false);
 
     public async Task ReplaceServicesAsync(Guid providerId, IReadOnlyList<ServiceInput> services, DateTimeOffset now, CancellationToken ct)
     {

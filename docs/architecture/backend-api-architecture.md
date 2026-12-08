@@ -810,7 +810,7 @@ All modules below are in scope for the current build (decision 2026-12-05). Only
 |---|---|
 | **Auth** | `POST /auth/otp/request`, `POST /auth/otp/verify`, `POST /auth/refresh`, `POST /auth/logout`, `POST /auth/logout-all` |
 | **Users** | `GET /me`, `PATCH /me` (name, language), `GET/POST/PUT/DELETE /me/addresses` |
-| **Catalog** | `GET /service-categories`, `GET /regions` (public); admin category management |
+| **Catalog** | `GET /categories?regionId&audience`, `GET /regions` (public); admin category management; `GET/PUT /admin/regions/cities/{id}/services` (which services a city offers) |
 | **Provider onboarding** | `GET/PUT /providers/me`, `PUT /providers/me/services`, work photos, `GET/PUT /providers/me/application` (community details), document upload-url/confirm, `POST /providers/me/application/submit` |
 | **Admin verification** | `GET /admin/applications?status=submitted`, `GET /admin/applications/{id}`, `POST …/approve`, `…/reject`, `…/request-changes`, `GET …/documents/{docId}/view-url`, `POST /admin/providers/{id}/suspend` |
 | **Discovery** | `GET /providers?categoryId&lat&lng` (public, approved only), `GET /providers/{id}` (public profile), `GET /providers/{id}/reviews` |

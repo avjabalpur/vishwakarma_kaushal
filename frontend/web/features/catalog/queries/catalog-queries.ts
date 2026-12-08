@@ -3,12 +3,20 @@ import { cacheLife, cacheTag } from "next/cache";
 import { publicApi } from "@/services/api/public-client";
 import { CATALOG_TAG, type CategoryItem, type RegionAudience, type RegionItem } from "../types/catalog";
 
-/** Active trades and services. Same for every visitor, so cached (admins' changes show within minutes). */
-export async function getCategories(): Promise<CategoryItem[]> {
+/**
+ * Active trades and services. With a city: only the services offered there (and their trades); nothing when the city
+ * is not open to the audience. Cached per city (admins' changes clear the "catalog" tag at once).
+ */
+export async function getCategories(city?: {
+  regionId: string;
+  audience: RegionAudience;
+}): Promise<CategoryItem[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag(CATALOG_TAG);
-  const { data } = await publicApi.GET("/api/v1/categories");
+  const { data } = await publicApi.GET("/api/v1/categories", {
+    params: { query: city ? { regionId: city.regionId, audience: city.audience } : {} },
+  });
   return data ?? [];
 }
 

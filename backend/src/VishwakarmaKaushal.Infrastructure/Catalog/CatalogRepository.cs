@@ -6,10 +6,14 @@ namespace VishwakarmaKaushal.Infrastructure.Catalog;
 
 public sealed class CatalogRepository(DbSession session) : ICatalogRepository
 {
-    public async Task<IReadOnlyList<CategoryItem>> GetActiveCategoriesAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<CategoryItem>> GetActiveCategoriesAsync(Guid? cityId, IReadOnlyCollection<string> statuses,
+        CancellationToken cancellationToken)
     {
-        // A service is listed only when its trade is active too.
-        const string sql = """
+        ArgumentNullException.ThrowIfNull(statuses);
+
+        // A service is listed only when its trade is active too. For a city, a trade is listed when at least one of
+        // its services is offered there.
+        var sql = $"""
             SELECT c.id AS Id, c.parent_id AS ParentId, c.slug AS Slug, c.icon AS Icon, c.sort_order AS SortOrder,
                    COALESCE(en.name, c.slug) AS NameEn, COALESCE(hi.name, en.name, c.slug) AS NameHi
             FROM categories c
@@ -17,10 +21,16 @@ public sealed class CatalogRepository(DbSession session) : ICatalogRepository
             LEFT JOIN category_translations en ON en.category_id = c.id AND en.locale = 'en'
             LEFT JOIN category_translations hi ON hi.category_id = c.id AND hi.locale = 'hi'
             WHERE c.is_active AND (p.id IS NULL OR p.is_active)
+              AND (CAST(@CityId AS uuid) IS NULL OR EXISTS (
+                    SELECT 1 FROM categories s
+                    JOIN regions r ON r.id = @CityId AND r.kind = 'city' AND r.operating_status = ANY(@Statuses)
+                    WHERE s.is_active AND s.parent_id IS NOT NULL AND (s.id = c.id OR s.parent_id = c.id)
+                      AND {CatalogSql.ServiceOfferedIn("s", "r")}))
             ORDER BY c.parent_id NULLS FIRST, c.sort_order, c.slug
             """;
         var connection = await session.GetConnectionAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await connection.QueryAsync<CategoryRow>(new CommandDefinition(sql, cancellationToken: cancellationToken)).ConfigureAwait(false);
+        var rows = await connection.QueryAsync<CategoryRow>(new CommandDefinition(sql, new { CityId = cityId, Statuses = statuses.ToArray() },
+            cancellationToken: cancellationToken)).ConfigureAwait(false);
         return rows.Select(r => new CategoryItem(r.Id, r.ParentId, r.Slug, r.Icon, r.SortOrder, r.NameEn, r.NameHi)).ToList();
     }
 

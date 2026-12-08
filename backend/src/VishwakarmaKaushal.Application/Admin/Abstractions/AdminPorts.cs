@@ -34,6 +34,9 @@ public interface IAdminReadRepository
     /// <summary>States and cities (not districts or localities), with operating status and provider counts.</summary>
     Task<IReadOnlyList<AdminRegion>> GetRegionsAsync(CancellationToken cancellationToken);
 
+    /// <summary>The city's service scope and every active trade and service, or null when the id is not a city.</summary>
+    Task<AdminRegionServices?> GetRegionServicesAsync(Guid cityId, CancellationToken cancellationToken);
+
     Task<PagedResult<AuditLogItem>> GetAuditLogAsync(string? entityType, PageRequest page, CancellationToken cancellationToken);
 }
 
@@ -79,6 +82,15 @@ public interface IAdminWriteRepository
     Task UpdateCityAsync(AdminRegion city, CancellationToken cancellationToken);
 
     Task SetCityStatusAsync(Guid id, string status, CancellationToken cancellationToken);
+
+    /// <summary>The trades and services listed for the city.</summary>
+    Task<IReadOnlyList<Guid>> GetRegionCategoryIdsAsync(Guid cityId, CancellationToken cancellationToken);
+
+    /// <summary>The active categories among the ids (a service counts only when its trade is active too).</summary>
+    Task<IReadOnlyList<CategoryRef>> FindActiveCategoriesAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
+
+    /// <summary>Sets the city's service scope and replaces its listed categories.</summary>
+    Task SetRegionServicesAsync(Guid cityId, string scope, IReadOnlyCollection<Guid> categoryIds, CancellationToken cancellationToken);
 
     /// <summary>The provider's status and user id, or null.</summary>
     Task<(string Status, Guid UserId)?> GetProviderStatusAsync(Guid providerId, CancellationToken cancellationToken);

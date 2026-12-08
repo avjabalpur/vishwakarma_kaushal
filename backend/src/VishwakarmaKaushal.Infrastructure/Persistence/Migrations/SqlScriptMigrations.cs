@@ -67,3 +67,6 @@ public sealed class M0017RegionOperatingStatus() : SqlScriptMigration("0017_regi
 
 [Migration(2026120605, "Provider admin: joining fees, welcome kits, locked evidence types, permissions")]
 public sealed class M0018ProviderAdmin() : SqlScriptMigration("0018_provider_admin.sql");
+
+[Migration(2026120801, "Regions: services offered per city (service_scope, region_categories)")]
+public sealed class M0019RegionServices() : SqlScriptMigration("0019_region_services.sql");

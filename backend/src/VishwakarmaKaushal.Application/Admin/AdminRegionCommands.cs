@@ -121,6 +121,64 @@ public sealed partial class AdminRegionCommands(IAdminWriteRepository repository
         return Result.Success();
     }
 
+    /// <summary>
+    /// Which services the city offers: "all", or "selected" with the chosen trades (covering all their services, also
+    /// ones added later) and single services. A service whose trade is also chosen is dropped as redundant. Narrowing a
+    /// city never touches professionals' services or bookings; the services only stop being offered to new customers.
+    /// </summary>
+    public async Task<Result> SetServicesAsync(Guid id, string? scope, IReadOnlyList<Guid>? categoryIds, CancellationToken ct)
+    {
+        var adminId = currentUser.RequireUserId();
+        if (scope is not ("all" or "selected"))
+        {
+            return AdminErrors.InvalidRegionServices;
+        }
+
+        var existing = await repository.GetRegionAsync(id, ct).ConfigureAwait(false);
+        if (existing is not { Kind: "city" })
+        {
+            return AdminErrors.RegionNotFound;
+        }
+
+        Guid[] selected = [];
+        if (scope == "selected")
+        {
+            var requested = (categoryIds ?? []).Distinct().ToArray();
+            if (requested.Length is 0 or > MaxSelectedCategories)
+            {
+                return AdminErrors.InvalidRegionServices;
+            }
+
+            var found = await repository.FindActiveCategoriesAsync(requested, ct).ConfigureAwait(false);
+            if (found.Count != requested.Length)
+            {
+                return AdminErrors.InvalidRegionServices;
+            }
+
+            var trades = found.Where(c => c.ParentId is null).Select(c => c.Id).ToHashSet();
+            selected = found.Where(c => c.ParentId is null || !trades.Contains(c.ParentId.Value)).Select(c => c.Id).Order().ToArray();
+        }
+
+        var before = await repository.GetRegionCategoryIdsAsync(id, ct).ConfigureAwait(false);
+        if (existing.ServiceScope == scope && before.Order().SequenceEqual(selected))
+        {
+            return Result.Success();
+        }
+
+        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        await repository.SetRegionServicesAsync(id, scope, selected, ct).ConfigureAwait(false);
+        await audit.WriteAsync(new AuditEntry(adminId, "admin", "region.services_changed", "region", id, new
+        {
+            existing.NameEn,
+            Old = new { Scope = existing.ServiceScope, CategoryIds = before },
+            New = new { Scope = scope, CategoryIds = selected },
+        }), ct).ConfigureAwait(false);
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
+        return Result.Success();
+    }
+
+    private const int MaxSelectedCategories = 500;
+
     private static bool IsValid(AdminRegion city) =>
         city.Slug.Length is >= 1 and <= 60
         && city.NameEn.Length is >= 1 and <= 120

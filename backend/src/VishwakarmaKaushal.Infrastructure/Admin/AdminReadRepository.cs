@@ -147,7 +147,13 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
             """;
         var rows = await QueryAsync<ProviderListRow>(sql, new
         {
-            filter.Search, filter.Status, filter.RegionId, filter.CategoryId, filter.FollowUp, page.Skip, Take = page.PageSize,
+            filter.Search,
+            filter.Status,
+            filter.RegionId,
+            filter.CategoryId,
+            filter.FollowUp,
+            page.Skip,
+            Take = page.PageSize,
         }, cancellationToken).ConfigureAwait(false);
         var items = rows.Select(r => new AdminProviderListItem(r.Id, r.UserId, r.DisplayName, r.Phone, r.Status, r.IsAvailable, r.CityNameEn,
             r.CityNameHi, r.ServiceCount, r.ApplicationStatus, DbTime.ToOffset(r.CreatedAt), DbTime.ToOffset(r.ApprovedAt), r.JoiningFeeStatus,
@@ -231,6 +237,35 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
     public async Task<IReadOnlyList<AdminRegion>> GetRegionsAsync(CancellationToken cancellationToken) =>
         (await QueryAsync<RegionRow>(RegionSql.Select + " WHERE r.kind IN ('state', 'city') ORDER BY r.parent_id NULLS FIRST, en.name", null, cancellationToken)
             .ConfigureAwait(false)).Select(RegionSql.Map).ToList();
+
+    public async Task<AdminRegionServices?> GetRegionServicesAsync(Guid cityId, CancellationToken cancellationToken)
+    {
+        var scope = await QueryAsync<string>("SELECT service_scope FROM regions WHERE id = @Id AND kind = 'city'", new { Id = cityId }, cancellationToken)
+            .ConfigureAwait(false);
+        if (scope.Count == 0) return null;
+
+        // Professionals based in the city (approved or registering) with an active service in this trade / this service.
+        const string sql = """
+            SELECT c.id AS Id, c.parent_id AS ParentId,
+                   COALESCE(en.name, c.slug) AS NameEn, COALESCE(hi.name, en.name, c.slug) AS NameHi,
+                   EXISTS (SELECT 1 FROM region_categories rc WHERE rc.region_id = @Id AND rc.category_id = c.id) AS Selected,
+                   (SELECT count(DISTINCT ps.provider_id)
+                    FROM provider_services ps
+                    JOIN providers pr ON pr.id = ps.provider_id
+                    JOIN categories s ON s.id = ps.category_id
+                    WHERE pr.base_region_id = @Id AND pr.deleted_at IS NULL AND pr.status IN ('onboarding', 'approved')
+                      AND ps.is_active AND (s.id = c.id OR s.parent_id = c.id)) AS Providers
+            FROM categories c
+            LEFT JOIN categories p ON p.id = c.parent_id
+            LEFT JOIN category_translations en ON en.category_id = c.id AND en.locale = 'en'
+            LEFT JOIN category_translations hi ON hi.category_id = c.id AND hi.locale = 'hi'
+            WHERE c.is_active AND (p.id IS NULL OR p.is_active)
+            ORDER BY c.parent_id NULLS FIRST, c.sort_order, c.slug
+            """;
+        var rows = await QueryAsync<RegionServiceRow>(sql, new { Id = cityId }, cancellationToken).ConfigureAwait(false);
+        return new AdminRegionServices(cityId, scope[0],
+            rows.Select(r => new AdminRegionService(r.Id, r.ParentId, r.NameEn, r.NameHi, r.Selected, r.Providers)).ToList());
+    }
 
     public async Task<PagedResult<AuditLogItem>> GetAuditLogAsync(string? entityType, PageRequest page, CancellationToken cancellationToken)
     {
@@ -374,7 +409,10 @@ internal static class RegionSql
                ST_Y(r.center::geometry) AS Latitude, ST_X(r.center::geometry) AS Longitude,
                r.operating_status AS OperatingStatus, r.service_radius_km AS ServiceRadiusKm,
                (SELECT count(*) FROM providers p WHERE p.base_region_id = r.id AND p.deleted_at IS NULL AND p.status = 'approved') AS ApprovedProviders,
-               (SELECT count(*) FROM providers p WHERE p.base_region_id = r.id AND p.deleted_at IS NULL AND p.status = 'onboarding') AS OtherProviders
+               (SELECT count(*) FROM providers p WHERE p.base_region_id = r.id AND p.deleted_at IS NULL AND p.status = 'onboarding') AS OtherProviders,
+               r.service_scope AS ServiceScope,
+               (SELECT count(DISTINCT COALESCE(c.parent_id, c.id)) FROM region_categories rc JOIN categories c ON c.id = rc.category_id
+                WHERE rc.region_id = r.id) AS SelectedTrades
         FROM regions r
         LEFT JOIN region_translations en ON en.region_id = r.id AND en.locale = 'en'
         LEFT JOIN region_translations hi ON hi.region_id = r.id AND hi.locale = 'hi'
@@ -382,7 +420,7 @@ internal static class RegionSql
 
     public static AdminRegion Map(RegionRow r) =>
         new(r.Id, r.ParentId, r.Kind, r.Slug, r.NameEn, r.NameHi, r.HindiReviewed, r.Latitude, r.Longitude, r.OperatingStatus,
-            r.ServiceRadiusKm, r.ApprovedProviders, r.OtherProviders);
+            r.ServiceRadiusKm, r.ApprovedProviders, r.OtherProviders, r.ServiceScope, r.SelectedTrades);
 }
 
 internal sealed class RegionRow
@@ -400,6 +438,18 @@ internal sealed class RegionRow
     public short ServiceRadiusKm { get; set; }
     public long ApprovedProviders { get; set; }
     public long OtherProviders { get; set; }
+    public string ServiceScope { get; set; } = "all";
+    public long SelectedTrades { get; set; }
+}
+
+internal sealed class RegionServiceRow
+{
+    public Guid Id { get; set; }
+    public Guid? ParentId { get; set; }
+    public string NameEn { get; set; } = "";
+    public string NameHi { get; set; } = "";
+    public bool Selected { get; set; }
+    public long Providers { get; set; }
 }
 
 internal static class EvidenceTypeSql

@@ -53,6 +53,7 @@
     "heading": "Services and prices",
     "help": "Choose the services you offer and your usual price. You can change these later.",
     "selected": "{count, plural, =0 {No services selected} one {# service selected} other {# services selected}}",
+    "noneInCity": "No services are offered in your city yet. Please check again later.",
     "pricingType": "Price type",
     "pricing": {
       "per_visit": "Per visit",

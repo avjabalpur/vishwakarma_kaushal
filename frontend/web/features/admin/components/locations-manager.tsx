@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, ExternalLink, MapPin, Pencil, Plus } from "lucide-react";
+import { ChevronDown, ExternalLink, ListChecks, MapPin, Pencil, Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useMemo, useState } from "react";
 import { FormMessage } from "@/components/shared/form-message";
@@ -8,24 +8,18 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { refreshCatalog } from "@/features/catalog/actions";
 import { useMutation } from "@/hooks/use-mutation";
 import { cn } from "@/lib/cn";
 import { browserApi } from "@/services/api/browser-client";
+import { withCatalogRefresh } from "../lib/with-catalog-refresh";
 import type { AdminRegion } from "../types/admin";
+import { CityServicesPanel } from "./city-services-panel";
 
 const STATUSES = ["hidden", "onboarding", "live"] as const;
 type Status = (typeof STATUSES)[number];
 type Filter = Status | "all";
 
 const statusOf = (city: AdminRegion) => city.operatingStatus as Status;
-
-/** After a successful change, clears the website's cached city lists so the change shows at once. */
-async function withCatalogRefresh<T extends { error?: unknown }>(call: Promise<T>): Promise<T> {
-  const result = await call;
-  if (result.error === undefined) await refreshCatalog();
-  return result;
-}
 
 /** Where the platform operates: every state with its cities, each hidden / onboarding / live. */
 export function LocationsManager({ regions }: { regions: AdminRegion[] }) {
@@ -196,6 +190,7 @@ function CityRow({ city }: { city: AdminRegion }) {
   const t = useTranslations("admin.locations");
   const locale = useLocale();
   const [editing, setEditing] = useState(false);
+  const [editingServices, setEditingServices] = useState(false);
   const [pendingStatus, setPendingStatus] = useState<Status | null>(null);
   const { run, pending, error } = useMutation();
   const current = statusOf(city);
@@ -237,7 +232,10 @@ function CityRow({ city }: { city: AdminRegion }) {
               approved: Number(city.approvedProviders),
               registering: Number(city.otherProviders),
             })}{" "}
-            · {t("radius", { km: Number(city.serviceRadiusKm) })}
+            · {t("radius", { km: Number(city.serviceRadiusKm) })} ·{" "}
+            {city.serviceScope === "selected"
+              ? t("services.summarySelected", { count: Number(city.selectedTrades) })
+              : t("services.summaryAll")}
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -272,6 +270,15 @@ function CityRow({ city }: { city: AdminRegion }) {
           <Button
             variant="ghost"
             size="icon"
+            aria-label={t("services.editFor", { city: name })}
+            aria-expanded={editingServices}
+            onClick={() => setEditingServices((v) => !v)}
+          >
+            <ListChecks className="size-4" aria-hidden="true" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
             aria-label={t("editCity", { city: name })}
             aria-expanded={editing}
             onClick={() => setEditing((v) => !v)}
@@ -299,6 +306,7 @@ function CityRow({ city }: { city: AdminRegion }) {
       )}
       {error && <FormMessage tone="error">{error}</FormMessage>}
       {editing && <CityForm city={city} onDone={() => setEditing(false)} />}
+      {editingServices && <CityServicesPanel city={city} onDone={() => setEditingServices(false)} />}
     </div>
   );
 }

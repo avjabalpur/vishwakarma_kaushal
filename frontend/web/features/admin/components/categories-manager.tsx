@@ -8,9 +8,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { refreshCatalog } from "@/features/catalog/actions";
 import { useMutation } from "@/hooks/use-mutation";
 import { browserApi } from "@/services/api/browser-client";
+import { withCatalogRefresh } from "../lib/with-catalog-refresh";
 import type { AdminCategory } from "../types/admin";
 
 /** Trades with their services: rename in both languages, show/hide, reorder, and add new ones. */
@@ -192,11 +192,4 @@ function NewCategoryForm({ parentId }: { parentId: string | null }) {
       </Button>
     </form>
   );
-}
-
-/** After a successful change, clears the website's cached services so visitors see it at once. */
-async function withCatalogRefresh<T extends { error?: unknown }>(call: Promise<T>): Promise<T> {
-  const result = await call;
-  if (result.error === undefined) await refreshCatalog();
-  return result;
 }

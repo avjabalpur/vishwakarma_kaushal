@@ -93,8 +93,15 @@ public sealed class AdminWriteRepository(DbSession session) : IAdminWriteReposit
               received_on = EXCLUDED.received_on, note = EXCLUDED.note, recorded_by = EXCLUDED.recorded_by, recorded_at = EXCLUDED.recorded_at
             """, new
         {
-            ProviderId = providerId, fee.Status, fee.AmountPaise, fee.Method, fee.Reference,
-            ReceivedOn = fee.ReceivedOn?.ToDateTime(TimeOnly.MinValue), fee.Note, RecordedBy = recordedBy, Now = now,
+            ProviderId = providerId,
+            fee.Status,
+            fee.AmountPaise,
+            fee.Method,
+            fee.Reference,
+            ReceivedOn = fee.ReceivedOn?.ToDateTime(TimeOnly.MinValue),
+            fee.Note,
+            RecordedBy = recordedBy,
+            Now = now,
         }, cancellationToken);
     }
 
@@ -112,8 +119,13 @@ public sealed class AdminWriteRepository(DbSession session) : IAdminWriteReposit
               updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at
             """, new
         {
-            ProviderId = providerId, kit.Status, SentOn = kit.SentOn?.ToDateTime(TimeOnly.MinValue),
-            DeliveredOn = kit.DeliveredOn?.ToDateTime(TimeOnly.MinValue), kit.Note, UpdatedBy = updatedBy, Now = now,
+            ProviderId = providerId,
+            kit.Status,
+            SentOn = kit.SentOn?.ToDateTime(TimeOnly.MinValue),
+            DeliveredOn = kit.DeliveredOn?.ToDateTime(TimeOnly.MinValue),
+            kit.Note,
+            UpdatedBy = updatedBy,
+            Now = now,
         }, cancellationToken);
     }
 
@@ -218,6 +230,27 @@ public sealed class AdminWriteRepository(DbSession session) : IAdminWriteReposit
     public Task SetCityStatusAsync(Guid id, string status, CancellationToken cancellationToken) =>
         ExecuteAsync("UPDATE regions SET operating_status = @Status WHERE id = @Id AND kind = 'city'", new { Id = id, Status = status }, cancellationToken);
 
+    public async Task<IReadOnlyList<Guid>> GetRegionCategoryIdsAsync(Guid cityId, CancellationToken cancellationToken) =>
+        await QueryAsync<Guid>("SELECT category_id FROM region_categories WHERE region_id = @Id", new { Id = cityId }, cancellationToken)
+            .ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<CategoryRef>> FindActiveCategoriesAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
+        (await QueryAsync<CategoryRefRow>("""
+            SELECT c.id AS Id, c.parent_id AS ParentId
+            FROM categories c LEFT JOIN categories p ON p.id = c.parent_id
+            WHERE c.id = ANY(@Ids) AND c.is_active AND (p.id IS NULL OR p.is_active)
+            """, new { Ids = ids.ToArray() }, cancellationToken).ConfigureAwait(false))
+        .Select(r => new CategoryRef(r.Id, r.ParentId)).ToList();
+
+    public Task SetRegionServicesAsync(Guid cityId, string scope, IReadOnlyCollection<Guid> categoryIds, CancellationToken cancellationToken) =>
+        ExecuteAsync("""
+            UPDATE regions SET service_scope = @Scope WHERE id = @Id AND kind = 'city';
+            DELETE FROM region_categories WHERE region_id = @Id AND category_id <> ALL(@Ids);
+            INSERT INTO region_categories (region_id, category_id)
+            SELECT @Id, unnest(@Ids)
+            ON CONFLICT DO NOTHING;
+            """, new { Id = cityId, Scope = scope, Ids = categoryIds.ToArray() }, cancellationToken);
+
     public async Task<AdminCategory?> GetCategoryAsync(Guid id, CancellationToken cancellationToken)
     {
         var rows = await QueryAsync<CategoryRow>(CategorySql.Select + " WHERE c.id = @Id", new { Id = id }, cancellationToken).ConfigureAwait(false);
@@ -272,6 +305,12 @@ public sealed class AdminWriteRepository(DbSession session) : IAdminWriteReposit
         public bool IsSystem { get; set; }
         public string[] Permissions { get; set; } = [];
         public long UserCount { get; set; }
+    }
+
+    private sealed class CategoryRefRow
+    {
+        public Guid Id { get; set; }
+        public Guid? ParentId { get; set; }
     }
 
     private sealed class ProviderStatusRow

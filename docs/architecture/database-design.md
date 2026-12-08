@@ -334,6 +334,7 @@ CREATE TABLE regions (
   boundary    geography(MultiPolygon, 4326),                  -- optional, for "is this address in X?"
   operating_status   text NOT NULL DEFAULT 'hidden',          -- cities: hidden | onboarding | live (migration 0017)
   service_radius_km  smallint NOT NULL DEFAULT 25,            -- GPS point within this distance of center = this city
+  service_scope      text NOT NULL DEFAULT 'all',             -- cities: all | selected services (migration 0019)
   created_at  timestamptz NOT NULL DEFAULT now(),
   updated_at  timestamptz NOT NULL DEFAULT now(),
   UNIQUE (parent_id, slug)
@@ -346,6 +347,15 @@ CREATE TABLE region_translations (
   name       text NOT NULL,
   PRIMARY KEY (region_id, locale)
 );
+
+-- Which services a city offers when service_scope = 'selected' (migration 0019).
+CREATE TABLE region_categories (
+  region_id    uuid NOT NULL REFERENCES regions (id) ON DELETE CASCADE,
+  category_id  uuid NOT NULL REFERENCES categories (id) ON DELETE CASCADE,   -- a trade or a single service
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (region_id, category_id)
+);
+CREATE INDEX ix_region_categories_category ON region_categories (category_id);
 ```
 
 - Launch geography is **data**, never code, as `CLAUDE.md` requires. Admins manage it on the Locations page
@@ -354,6 +364,16 @@ CREATE TABLE region_translations (
   before it can be offered. Admins can add cities (they start hidden), edit names, centre and radius; every change is
   audited (`region.*`). Lowering a city's status never touches its professionals or bookings.
 - `GET /api/v1/regions?audience=providers` lists onboarding + live cities; without it, live only (customers).
+- **Services per city** (decision 2026-12-08). A city offers `all` services (the default, also for new cities) or only
+  `selected` ones. A `region_categories` row names a trade (covering all its services, also ones added later) or a
+  single service. A service is offered in a city when the service and its trade are active, the city is not hidden, and
+  the scope is `all` or the city lists the service or its trade. The global `categories.is_active` switch always wins.
+  Admins set this per city on the Locations page (`PUT /admin/regions/cities/{id}/services`, audited as
+  `region.services_changed`, with a warning listing the services professionals there would stop being found for).
+  Narrowing a city never touches `provider_services` or bookings.
+- `GET /api/v1/categories?regionId=…&audience=…` lists only what that city offers (empty when the city is not open to
+  the audience). Professionals may only add services offered in their base city; services they already offer are kept.
+  Customer search, requests and bookings must apply the same rule when they are built.
 - Regions also power SEO pages like "Carpenters in Jaipur" (`/services/carpentry/jaipur`) later.
 
 ---
@@ -1012,6 +1032,7 @@ Plain SQL files in `backend/database/migrations/`, embedded into the API and app
 | `0011_reference_data.sql` | the 16 trades and 86 services from [`service-categories.md`](../product/service-categories.md) with English names (`is_reviewed = true`) and draft Hindi names (`is_reviewed = false`); evidence types (section 8); regions are added once launch cities are chosen |
 | `0012_append_only_permissions.sql` | removes `UPDATE`/`DELETE` on audit and `*_events` tables, and all writes on `public.schema_migrations`, from `vk_app` |
 | `0013_regions.sql` | 36 states/union territories and 26 major cities with centre points (English + draft Hindi), all **inactive** until launch cities are decided; adds `is_reviewed` to `region_translations` |
+| `0019_region_services.sql` | `regions.service_scope` (`all` / `selected`) and `region_categories`: which trades and services each city offers |
 
 Rules:
 - **Never edit an applied migration**; add a new one.
@@ -1046,7 +1067,7 @@ Still open:
 | Decision | Affects | Default until decided |
 |---|---|---|
 | Legal confirmation of full Aadhaar storage (D9) | `evidence_types` rows | Full Aadhaar required, with section 14.1 controls |
-| Launch cities / regions | `regions` rows | No region restriction in search |
+| Launch cities / regions | `regions` rows (status and services per city) | No region restriction in search |
 | Request expiry and quotation validity | Configuration | Requests expire after 7 days; quotations valid for 3 days |
 | Cancellation and refund policy | Booking rules (schema already records who and why) | Either side may cancel before `in_progress`, with a reason |
 

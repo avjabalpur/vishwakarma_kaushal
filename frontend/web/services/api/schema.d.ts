@@ -261,10 +261,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Active trades and services, with English and Hindi names. */
+        /** Active trades and services, with English and Hindi names. regionId: only those offered in that city (empty when the city is not open to the audience; audience as for /regions). */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    regionId?: string;
+                    audience?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -1375,6 +1378,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/regions/cities/{id}/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The city's service scope and every active trade and service, with selection and professional counts. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminRegionServices"];
+                    };
+                };
+            };
+        };
+        /** Which services the city offers. A selected trade covers all its services. Professionals' services are never changed. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CityServicesRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/audit": {
         parameters: {
             query?: never;
@@ -2367,6 +2432,30 @@ export interface components {
             approvedProviders: number | string;
             /** Format: int64 */
             otherProviders: number | string;
+            /** @default all */
+            serviceScope: string;
+            /**
+             * Format: int64
+             * @default 0
+             */
+            selectedTrades: number | string;
+        };
+        AdminRegionService: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            parentId: null | string;
+            nameEn: string;
+            nameHi: string;
+            selected: boolean;
+            /** Format: int64 */
+            providers: number | string;
+        };
+        AdminRegionServices: {
+            /** Format: uuid */
+            regionId: string;
+            serviceScope: string;
+            items: components["schemas"]["AdminRegionService"][];
         };
         AdminStats: {
             /** Format: int64 */
@@ -2576,6 +2665,10 @@ export interface components {
             longitude?: null | number | string;
             /** Format: int32 */
             serviceRadiusKm?: null | number | string;
+        };
+        CityServicesRequest: {
+            scope: null | string;
+            categoryIds?: null | string[];
         };
         CityStatusRequest: {
             status: null | string;

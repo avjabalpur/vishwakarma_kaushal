@@ -1,10 +1,10 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Card } from "@/components/ui/card";
-import { citiesOf, groupTrades } from "@/features/catalog";
-import { getCategories, getRegions } from "@/features/catalog/server";
+import { citiesOf } from "@/features/catalog";
+import { getRegions } from "@/features/catalog/server";
 import { ProfileForm, ServicesForm } from "@/features/provider-onboarding";
-import { getOnboardingState } from "@/features/provider-onboarding/server";
+import { getOnboardingState, getServiceChoices } from "@/features/provider-onboarding/server";
 
 /** Profile editing in the panel: the registration form, saving in place. */
 export async function ProviderProfileEditor() {
@@ -22,17 +22,22 @@ export async function ProviderProfileEditor() {
   );
 }
 
-/** Services and prices in the panel: the registration form, saving in place. */
+/** Services and prices in the panel: the registration form, saving in place. Only services offered in their city. */
 export async function ProviderServicesEditor() {
-  const [state, categories, tCommon] = await Promise.all([
+  const [state, tCommon, t] = await Promise.all([
     getOnboardingState(),
-    getCategories(),
     getTranslations("common"),
+    getTranslations("providerOnboarding.services"),
   ]);
   if (!state) return <EmptyState title={tCommon("tryAgain")} />;
+  const trades = await getServiceChoices(state);
   return (
     <Card className="p-5 sm:p-6">
-      <ServicesForm trades={groupTrades(categories)} services={state.services} afterSave="stay" />
+      {trades.length === 0 ? (
+        <p className="text-muted-foreground">{t("noneInCity")}</p>
+      ) : (
+        <ServicesForm trades={trades} services={state.services} afterSave="stay" />
+      )}
     </Card>
   );
 }

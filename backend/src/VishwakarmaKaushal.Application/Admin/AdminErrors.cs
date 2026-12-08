@@ -75,6 +75,10 @@ public static class AdminErrors
     public static readonly Error InvalidRegionStatus =
         Error.Validation("admin.invalid_region_status", "Status must be hidden, onboarding or live.");
 
+    public static readonly Error InvalidRegionServices = Error.Validation(
+        "admin.invalid_region_services",
+        "Choose all services, or at least one trade or service from the active list.");
+
     public static readonly Error InvalidCategoryParent =
         Error.Validation("admin.invalid_category_parent", "Services can only be added under a top-level trade.");
 }

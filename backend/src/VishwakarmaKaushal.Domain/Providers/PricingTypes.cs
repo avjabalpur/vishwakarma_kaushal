@@ -63,6 +63,9 @@ public static class ProviderErrors
     public static readonly Error InvalidServices =
         Error.Validation("provider.invalid_services", "Choose at least one service (up to 30), each only once, from the service list.");
 
+    public static readonly Error ServiceUnavailableInCity = Error.Validation(
+        "provider.service_unavailable_in_city", "One or more of these services are not offered in your city yet. Choose from the list.");
+
     public static readonly Error InvalidCommunity = Error.Validation(
         "provider.invalid_community",
         "Fill in your community (sub-community) and check the lengths; the reference phone must be a valid mobile number.");

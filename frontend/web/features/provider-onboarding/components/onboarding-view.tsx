@@ -3,11 +3,12 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { Card } from "@/components/ui/card";
 import { getCurrentUser } from "@/features/auth/server";
 import { JoiningTerms } from "@/features/settings/server";
-import { citiesOf, groupTrades } from "@/features/catalog";
-import { getCategories, getRegions } from "@/features/catalog/server";
+import { citiesOf } from "@/features/catalog";
+import { getRegions } from "@/features/catalog/server";
 import { redirect } from "@/i18n/navigation";
 import { currentStep, lockedStatus, ONBOARDING_PATH, stepDone } from "../lib/steps";
 import { getOnboardingState } from "../queries/get-onboarding";
+import { getServiceChoices } from "../queries/get-service-choices";
 import { ONBOARDING_STEPS, type OnboardingState, type OnboardingStep } from "../types/onboarding";
 import { ApplicationStatusCard, ChangesRequestedBanner } from "./application-status-card";
 import { CommunityForm } from "./community-form";
@@ -100,11 +101,15 @@ async function StepContent({
       );
     }
     case "services": {
-      const categories = await getCategories();
+      const trades = await getServiceChoices(state);
       return (
         <>
           {heading(t("services.heading"), t("services.help"))}
-          <ServicesForm trades={groupTrades(categories)} services={state.services} />
+          {trades.length === 0 ? (
+            <p className="text-muted-foreground">{t("services.noneInCity")}</p>
+          ) : (
+            <ServicesForm trades={trades} services={state.services} />
+          )}
         </>
       );
     }

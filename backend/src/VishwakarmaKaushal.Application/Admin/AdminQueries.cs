@@ -62,6 +62,9 @@ public sealed class AdminQueries(IAdminReadRepository repository, IProviderRepos
 
     public Task<IReadOnlyList<AdminRegion>> GetRegionsAsync(CancellationToken ct) => repository.GetRegionsAsync(ct);
 
+    public async Task<Result<AdminRegionServices>> GetRegionServicesAsync(Guid cityId, CancellationToken ct) =>
+        await repository.GetRegionServicesAsync(cityId, ct).ConfigureAwait(false) is { } services ? services : AdminErrors.RegionNotFound;
+
     public Task<PagedResult<AuditLogItem>> GetAuditLogAsync(string? entityType, PageRequest page, CancellationToken ct) =>
         repository.GetAuditLogAsync(Clean(entityType), page, ct);
 

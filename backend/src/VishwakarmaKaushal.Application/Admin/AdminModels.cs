@@ -67,6 +67,7 @@ public sealed record AuditLogItem(
 /// <summary>
 /// A state or city for the Locations page. Cities carry their operating status (hidden / onboarding / live),
 /// service radius and how many professionals are based there (approved, and still registering or in review).
+/// ServiceScope: "all" services, or "selected" ones; SelectedTrades counts the trades with at least one selected service.
 /// </summary>
 public sealed record AdminRegion(
     Guid Id,
@@ -81,7 +82,21 @@ public sealed record AdminRegion(
     string OperatingStatus,
     int ServiceRadiusKm,
     long ApprovedProviders,
-    long OtherProviders);
+    long OtherProviders,
+    string ServiceScope = "all",
+    long SelectedTrades = 0);
+
+/// <summary>Which services a city offers: all, or the selected trades and services.</summary>
+public sealed record AdminRegionServices(Guid RegionId, string ServiceScope, IReadOnlyList<AdminRegionService> Items);
+
+/// <summary>
+/// An active trade (ParentId null) or service for a city's service picker. Selected: listed for the city (a selected
+/// trade covers all its services). Providers: professionals based in the city (approved or registering) who offer it.
+/// </summary>
+public sealed record AdminRegionService(Guid Id, Guid? ParentId, string NameEn, string NameHi, bool Selected, long Providers);
+
+/// <summary>A category id with its trade (null for a trade itself).</summary>
+public sealed record CategoryRef(Guid Id, Guid? ParentId);
 
 /// <summary>One professional in the admin list. Fee/kit status are null when nothing is recorded yet.</summary>
 public sealed record AdminProviderListItem(

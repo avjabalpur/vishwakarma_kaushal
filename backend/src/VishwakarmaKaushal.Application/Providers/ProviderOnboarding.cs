@@ -158,6 +158,13 @@ public sealed partial class ProviderOnboarding(
             return ProviderErrors.InvalidServices;
         }
 
+        var notOffered = await repository.FindServicesNotOfferedInCityAsync(providerId.Value, list.Select(s => s.CategoryId).ToArray(), ct)
+            .ConfigureAwait(false);
+        if (notOffered.Count > 0)
+        {
+            return ProviderErrors.ServiceUnavailableInCity;
+        }
+
         var cleaned = list.Select(s => s with
         {
             PriceMinPaise = s.PricingType == PricingTypes.OnInspection ? null : s.PriceMinPaise,
