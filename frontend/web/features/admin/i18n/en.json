@@ -306,7 +306,8 @@
       "affected": "{service}: {count, plural, one {# professional} other {# professionals}}",
       "confirmSave": "Yes, save",
       "loading": "Loading services…",
-      "loadFailed": "Could not load the services for this city. Try again."
+      "loadFailed": "Could not load the services for this city. Try again.",
+      "button": "Services"
     }
   },
   "providers": {

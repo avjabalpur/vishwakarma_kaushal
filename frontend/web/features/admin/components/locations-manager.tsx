@@ -268,13 +268,14 @@ function CityRow({ city }: { city: AdminRegion }) {
             ))}
           </div>
           <Button
-            variant="ghost"
-            size="icon"
+            variant="outline"
+            size="sm"
             aria-label={t("services.editFor", { city: name })}
             aria-expanded={editingServices}
             onClick={() => setEditingServices((v) => !v)}
           >
             <ListChecks className="size-4" aria-hidden="true" />
+            {t("services.button")}
           </Button>
           <Button
             variant="ghost"
