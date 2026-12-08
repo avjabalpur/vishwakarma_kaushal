@@ -66,6 +66,7 @@ public sealed class VerificationReview(
     INotificationWriter notifications,
     IFileStorage files,
     IAppSettings settings,
+    Referrals.ReferralLifecycle referrals,
     IAuditLog audit,
     IUnitOfWork unitOfWork,
     ICurrentUser currentUser,
@@ -135,7 +136,8 @@ public sealed class VerificationReview(
         if (toStatus == ApplicationStatus.Approved
             && await settings.GetBooleanAsync(AppSettingKeys.ProviderJoiningFeeEnabled, ct).ConfigureAwait(false)
             && await settings.GetBooleanAsync(AppSettingKeys.ProviderJoiningFeeRequiredBeforeApproval, ct).ConfigureAwait(false)
-            && !await reviews.HasJoiningFeeRecordAsync(providerId, ct).ConfigureAwait(false))
+            && !await reviews.HasJoiningFeeRecordAsync(providerId, ct).ConfigureAwait(false)
+            && !await referrals.WaivesJoiningFeeAsync(userId, ct).ConfigureAwait(false))
         {
             return VerificationErrors.JoiningFeeRequired;
         }
@@ -147,6 +149,7 @@ public sealed class VerificationReview(
         if (toStatus == ApplicationStatus.Approved)
         {
             await reviews.ApproveProviderAsync(providerId, now, ct).ConfigureAwait(false);
+            await referrals.QualifyAsync(userId, Referrals.ReferralParties.Provider, actor, now, ct).ConfigureAwait(false);
         }
 
         await notifications.AddAsync(userId, $"verification.{toStatus}", new { applicationId, reason = note }, ct).ConfigureAwait(false);

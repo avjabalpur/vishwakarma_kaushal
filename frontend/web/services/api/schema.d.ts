@@ -444,6 +444,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/referral": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in user's referral code (made on first use), people who joined with it, rewards earned, and the rewards on offer now. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyReferral"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/stats": {
         parameters: {
             query?: never;
@@ -2632,6 +2668,340 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/referral-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The four reward rules: customer or professional inviting a customer or professional. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReferralRule"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/referral-rules/{referrerType}/{referredType}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Changes one rule. Applies to referrals that qualify from now on. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    referrerType: string;
+                    referredType: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReferralRuleRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/referrals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Referrals, newest first, with their rewards. status: pending | qualified | cancelled | to_pay (cash still to pay). */
+        get: {
+            parameters: {
+                query?: {
+                    status?: string;
+                    search?: string;
+                    page?: number | string;
+                    pageSize?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfAdminReferral"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/referrals/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pending and qualified referrals, cash rewards still to pay, and booking credit not yet used. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReferralSummary"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/referrals/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancels a pending referral (for example a fake account), so it never earns rewards. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CancelReferralRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/referral-rewards/{id}/settle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Marks a cash reward as paid by hand, or cancels an earned reward. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SettleRewardRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every welcome offer, newest first. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminOffer"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Creates a welcome offer (off unless IsActive is true). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OfferRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CreatedIdResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/offers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Changes a welcome offer. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OfferRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2695,6 +3065,41 @@ export interface components {
             hindiReviewed: boolean;
             /** Format: int64 */
             documentCount: number | string;
+        };
+        AdminOffer: {
+            /** Format: uuid */
+            id: string;
+            nameEn: string;
+            nameHi: null | string;
+            discountKind: string;
+            /** Format: int32 */
+            percentOff: null | number | string;
+            /** Format: int64 */
+            flatOffPaise: null | number | string;
+            /** Format: int64 */
+            maxDiscountPaise: null | number | string;
+            /** Format: int64 */
+            minBookingPaise: number | string;
+            /** Format: int32 */
+            firstBookings: number | string;
+            /** Format: int32 */
+            validDaysAfterSignup: null | number | string;
+            /** Format: uuid */
+            categoryId: null | string;
+            categoryNameEn: null | string;
+            categoryNameHi: null | string;
+            /** Format: uuid */
+            regionId: null | string;
+            regionNameEn: null | string;
+            regionNameHi: null | string;
+            /** Format: date-time */
+            startsAt: null | string;
+            /** Format: date-time */
+            endsAt: null | string;
+            isActive: boolean;
+            /** Format: date-time */
+            updatedAt: string;
+            updatedByName: null | string;
         };
         AdminPromoLink: {
             /** Format: uuid */
@@ -2773,6 +3178,39 @@ export interface components {
             approvedAt: null | string;
             joiningFeeStatus: null | string;
             welcomeKitStatus: null | string;
+        };
+        AdminReferral: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            referrerId: string;
+            referrerName: string;
+            referrerPhone: string;
+            /** Format: uuid */
+            referredId: string;
+            referredName: string;
+            referredPhone: string;
+            status: string;
+            referrerType: null | string;
+            referredType: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            qualifiedAt: null | string;
+            cancelReason: null | string;
+            rewards: components["schemas"]["AdminReferralReward"][];
+        };
+        AdminReferralReward: {
+            /** Format: uuid */
+            id: string;
+            side: string;
+            kind: string;
+            /** Format: int64 */
+            amountPaise: number | string;
+            status: string;
+            /** Format: date-time */
+            settledAt: null | string;
+            note: null | string;
         };
         AdminRegion: {
             /** Format: uuid */
@@ -3007,6 +3445,9 @@ export interface components {
         AvailabilityRequest: {
             isAvailable: boolean;
         };
+        CancelReferralRequest: {
+            reason: null | string;
+        };
         CategoryItem: {
             /** Format: uuid */
             id: string;
@@ -3159,6 +3600,19 @@ export interface components {
             roles: string[];
             permissions: string[];
         };
+        MyReferral: {
+            code: string;
+            party: string;
+            /** Format: int32 */
+            invited: number | string;
+            /** Format: int32 */
+            qualified: number | string;
+            /** Format: int64 */
+            creditEarnedPaise: number | string;
+            /** Format: int64 */
+            cashEarnedPaise: number | string;
+            offers: components["schemas"]["ReferralOffer"][];
+        };
         NotificationDto: {
             /** Format: uuid */
             id: string;
@@ -3179,6 +3633,32 @@ export interface components {
             totalCount: number | string;
             /** Format: int32 */
             unreadCount: number | string;
+        };
+        OfferRequest: {
+            nameEn: null | string;
+            nameHi: null | string;
+            discountKind: null | string;
+            /** Format: int32 */
+            percentOff: null | number | string;
+            /** Format: int64 */
+            flatOffPaise: null | number | string;
+            /** Format: int64 */
+            maxDiscountPaise: null | number | string;
+            /** Format: int64 */
+            minBookingPaise: null | number | string;
+            /** Format: int32 */
+            firstBookings: null | number | string;
+            /** Format: int32 */
+            validDaysAfterSignup?: null | number | string;
+            /** Format: uuid */
+            categoryId?: null | string;
+            /** Format: uuid */
+            regionId?: null | string;
+            /** Format: date-time */
+            startsAt?: null | string;
+            /** Format: date-time */
+            endsAt?: null | string;
+            isActive?: null | boolean;
         };
         OnboardingCompletion: {
             profile: boolean;
@@ -3206,6 +3686,15 @@ export interface components {
         };
         PagedResultOfAdminProviderListItem: {
             items: components["schemas"]["AdminProviderListItem"][];
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            pageSize: number | string;
+            /** Format: int64 */
+            totalCount: number | string;
+        };
+        PagedResultOfAdminReferral: {
+            items: components["schemas"]["AdminReferral"][];
             /** Format: int32 */
             page: number | string;
             /** Format: int32 */
@@ -3364,6 +3853,54 @@ export interface components {
             priority: number | string;
             isDismissible: boolean;
         };
+        ReferralOffer: {
+            referredType: string;
+            referrerReward: string;
+            /** Format: int64 */
+            referrerAmountPaise: number | string;
+            referredReward: string;
+            /** Format: int64 */
+            referredAmountPaise: number | string;
+        };
+        ReferralRule: {
+            referrerType: string;
+            referredType: string;
+            isActive: boolean;
+            referrerReward: string;
+            /** Format: int64 */
+            referrerAmountPaise: number | string;
+            referredReward: string;
+            /** Format: int64 */
+            referredAmountPaise: number | string;
+            /** Format: int32 */
+            monthlyCap: null | number | string;
+            /** Format: date-time */
+            updatedAt: string;
+            updatedByName: null | string;
+        };
+        ReferralRuleRequest: {
+            isActive: null | boolean;
+            referrerReward: null | string;
+            /** Format: int64 */
+            referrerAmountPaise: null | number | string;
+            referredReward: null | string;
+            /** Format: int64 */
+            referredAmountPaise: null | number | string;
+            /** Format: int32 */
+            monthlyCap?: null | number | string;
+        };
+        ReferralSummary: {
+            /** Format: int64 */
+            pending: number | string;
+            /** Format: int64 */
+            qualified: number | string;
+            /** Format: int64 */
+            cashToPayPaise: number | string;
+            /** Format: int64 */
+            cashToPayCount: number | string;
+            /** Format: int64 */
+            creditOutstandingPaise: number | string;
+        };
         RefreshTokenRequest: {
             refreshToken: null | string;
         };
@@ -3403,6 +3940,10 @@ export interface components {
         SetRolePermissionsRequest: {
             permissions: null | string[];
         };
+        SettleRewardRequest: {
+            action: null | string;
+            note: null | string;
+        };
         SetUserRolesRequest: {
             roles: null | string[];
         };
@@ -3428,6 +3969,7 @@ export interface components {
         VerifyOtpRequest: {
             phone: null | string;
             code: null | string;
+            referralCode?: null | string;
         };
         WelcomeKitDto: {
             status: string;

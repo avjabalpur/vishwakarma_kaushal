@@ -76,3 +76,6 @@ public sealed class M0020Announcements() : SqlScriptMigration("0020_announcement
 
 [Migration(2026120803, "Promotions: QR code short links, daily scan counts, promotions.manage permission")]
 public sealed class M0021PromoLinks() : SqlScriptMigration("0021_promo_links.sql");
+
+[Migration(2026120804, "Referral codes, rules and rewards; welcome offers; referrals.manage permission")]
+public sealed class M0022ReferralsAndOffers() : SqlScriptMigration("0022_referrals_and_offers.sql");

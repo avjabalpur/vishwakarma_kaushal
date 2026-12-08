@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+using VishwakarmaKaushal.Application.Common;
 using VishwakarmaKaushal.Application.Common.Abstractions;
 using VishwakarmaKaushal.Domain.Common;
 
@@ -12,19 +12,11 @@ public sealed class PromoLinkCommands(
     ICurrentUser currentUser,
     IClock clock)
 {
-    /// <summary>Letters and digits that are not easily confused when typed from print (no 0/O, 1/I/L).</summary>
-    private const string CodeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-
-    private const int CodeLength = 6;
-
     /// <summary>Where an active code points now, counting the scan; Unavailable for unknown, paused or out-of-date codes.</summary>
     public async Task<Result<PromoLinkTarget>> ScanAsync(string? code, CancellationToken ct)
     {
-        var normalized = code?.Trim().ToUpperInvariant();
-        if (normalized is not { Length: CodeLength } || normalized.Any(c => !CodeAlphabet.Contains(c, StringComparison.Ordinal)))
-        {
-            return PromoLinkErrors.Unavailable;
-        }
+        var normalized = ShortCodes.Normalize(code);
+        if (normalized is null) return PromoLinkErrors.Unavailable;
 
         var target = await repository.ScanAsync(normalized, clock.UtcNow, ct).ConfigureAwait(false);
         return target is null ? PromoLinkErrors.Unavailable : new PromoLinkTarget(target);
@@ -85,12 +77,12 @@ public sealed class PromoLinkCommands(
         return valid ? clean : null;
     }
 
-    /// <summary>A random unused code. 31^6 ≈ 887 million codes, so a clash is rare; a few retries cover it.</summary>
+    /// <summary>A random unused code. A clash is rare; a few retries cover it.</summary>
     private async Task<string> NewCodeAsync(CancellationToken ct)
     {
         for (var attempt = 0; attempt < 10; attempt++)
         {
-            var code = RandomNumberGenerator.GetString(CodeAlphabet, CodeLength);
+            var code = ShortCodes.New();
             if (!await repository.CodeExistsAsync(code, ct).ConfigureAwait(false)) return code;
         }
 

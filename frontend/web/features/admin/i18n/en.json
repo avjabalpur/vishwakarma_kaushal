@@ -13,7 +13,9 @@
     "documentTypes": "Document types",
     "announcements": "Announcements",
     "promotions": "QR codes",
-    "cityServices": "Services by city"
+    "cityServices": "Services by city",
+    "referrals": "Referrals",
+    "offers": "Welcome offers"
   },
   "gate": {
     "title": "Admin access required",
@@ -113,7 +115,8 @@
     "providers_manage": "Record joining fees and welcome kits",
     "verification_types_manage": "Manage verification document types",
     "announcements_manage": "Create and change announcements",
-    "promotions_manage": "Create and change promotion QR codes"
+    "promotions_manage": "Create and change promotion QR codes",
+    "referrals_manage": "Set referral rewards and welcome offers; settle and cancel rewards"
   },
   "categories": {
     "title": "Services",

@@ -23,14 +23,19 @@ const showDevHint = process.env.NODE_ENV === "development";
 
 /**
  * Two-step login: mobile number, then the 6-digit code. The API sets httpOnly token cookies on success;
- * this component never sees or stores a token.
+ * this component never sees or stores a token. An optional referral code (from an invite link, ?ref= or typed in)
+ * goes with the code; the API uses it only when this sign-in creates the account.
  */
-export function LoginForm() {
+export function LoginForm({ initialReferralCode }: { initialReferralCode?: string | null }) {
   const t = useTranslations("auth.login");
   const tRoot = useTranslations();
   const errorMessage = useApiErrorMessage();
   const router = useRouter();
-  const next = safeNextPath(useSearchParams().get("next"));
+  const searchParams = useSearchParams();
+  const next = safeNextPath(searchParams.get("next"));
+  const presetReferral = initialReferralCode ?? searchParams.get("ref")?.trim().toUpperCase() ?? "";
+  const [referralCode, setReferralCode] = useState(presetReferral);
+  const [showReferral, setShowReferral] = useState(presetReferral !== "");
 
   const [phone, setPhone] = useState<string | null>(null);
   const [resendIn, setResendIn] = useState(0);
@@ -74,7 +79,10 @@ export function LoginForm() {
     if (!phone) return;
     setFormError(null);
     try {
-      const { error } = await browserApi.POST("/api/v1/auth/otp/verify", { body: { phone, code } });
+      const referral = referralCode.trim().toUpperCase();
+      const { error } = await browserApi.POST("/api/v1/auth/otp/verify", {
+        body: { phone, code, referralCode: referral || null },
+      });
       if (error) {
         setFormError(errorMessage(error));
         otpForm.setFocus("code");
@@ -108,6 +116,26 @@ export function LoginForm() {
           error={fieldError(phoneForm.formState.errors.phone?.message)}
           {...phoneForm.register("phone")}
         />
+        {showReferral ? (
+          <Input
+            label={t("referralLabel")}
+            hint={t("referralHint")}
+            autoComplete="off"
+            autoCapitalize="characters"
+            maxLength={6}
+            className="tracking-[0.2em] uppercase"
+            value={referralCode}
+            onChange={(e) => setReferralCode(e.target.value)}
+          />
+        ) : (
+          <button
+            type="button"
+            className="self-start rounded text-sm font-semibold text-primary underline-offset-4 hover:underline"
+            onClick={() => setShowReferral(true)}
+          >
+            {t("referralToggle")}
+          </button>
+        )}
         {formError && <FormError message={formError} />}
         <Button type="submit" size="lg" width="full" loading={phoneForm.formState.isSubmitting}>
           {t("sendCode")}

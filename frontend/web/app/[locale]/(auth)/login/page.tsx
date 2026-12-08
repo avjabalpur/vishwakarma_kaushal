@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Wordmark } from "@/components/shared/wordmark";
 import { Card } from "@/components/ui/card";
 import { LoginForm } from "@/features/auth";
+import { getReferralCodeFromCookie } from "@/features/referrals/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("auth.login");
@@ -24,10 +25,15 @@ export default async function LoginPage() {
         </div>
         {/* LoginForm reads ?next= (useSearchParams), so it renders behind <Suspense>. */}
         <Suspense fallback={<div className="h-40" aria-hidden="true" />}>
-          <LoginForm />
+          <LoginWithReferral />
         </Suspense>
         <p className="text-xs text-muted-foreground">{t("consent")}</p>
       </Card>
     </main>
   );
+}
+
+/** Reads a code remembered from an invite link (request-time cookie), so it renders behind <Suspense>. */
+async function LoginWithReferral() {
+  return <LoginForm initialReferralCode={await getReferralCodeFromCookie()} />;
 }

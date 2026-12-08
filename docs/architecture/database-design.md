@@ -867,6 +867,34 @@ CREATE TABLE promo_link_daily_scans (link_id uuid, day date, scans integer, PRIM
   change is audited (`promo_link.*`). The QR image is made in the admin's browser (`qrcode` package, high error
   correction), so no outside QR service sees the links.
 
+### 11.4 Referrals and welcome offers (migration 0022, decision 2026-12-08)
+
+Tables: `referral_codes` (one per user, made on first use), `referrals` (who invited whom), `referral_rules` (four
+rows: customer/provider inviting customer/provider), `referral_rewards` (one row per side of a qualified referral),
+`offers` (welcome offers).
+
+- **Who pays:** the platform pays every reward and discount. Cash rewards are paid by hand and marked paid by an admin,
+  like joining fees, until a payment gateway exists.
+- **Reward kinds:** customers get `booking_credit`, never cash. Professionals get `cash`. A new professional can
+  instead get `fee_waiver`: when approved, a `waived` joining-fee record is written, and approval does not wait for
+  a fee. The database checks these combinations.
+- **Capture:** an invite link `/r/{code}` stores the code in the `vk_ref` cookie for 30 days. The sign-in form
+  sends it (or a typed code) with `POST /auth/otp/verify` as `referralCode`. It counts only when that sign-in creates
+  the account; unknown codes and one's own code are ignored, and sign-in never fails because of them.
+- **Qualifying:** the referral stays `pending` until the new user qualifies: approval as a professional (in
+  `VerificationReview.DecideAsync`), or a first completed booking as a customer (`ReferralLifecycle.QualifyAsync`,
+  to be called by the booking flow). The rule is chosen by what each side is at that moment, and its amounts are
+  copied into `referral_rewards`.
+- **Anti-abuse:** one referral per new account; no self-referral; an optional monthly limit per referrer per rule
+  (India time); admins can cancel a pending referral or an earned reward, with a reason.
+- **Welcome offers:** percent (optional maximum) or flat discount on a new customer's first 1-10 bookings, with an
+  optional minimum booking, days after sign-up, service or trade, city and dates. They are stored now and applied by
+  the booking flow, which will also add the discount to the booking and record each use.
+- **API:** `GET /me/referral`; admin `GET /admin/referral-rules`, `PUT /admin/referral-rules/{referrerType}/{referredType}`,
+  `GET /admin/referrals`, `GET /admin/referrals/summary`, `POST /admin/referrals/{id}/cancel`,
+  `POST /admin/referral-rewards/{id}/settle`, `GET/POST /admin/offers`, `PUT /admin/offers/{id}`, all with
+  `referrals.manage`. Every admin change is audited (`referral_rule.*`, `referral.*`, `referral_reward.*`, `offer.*`).
+
 ---
 
 ## 12. Status lifecycles
@@ -1079,6 +1107,7 @@ Plain SQL files in `backend/database/migrations/`, embedded into the API and app
 | `0019_region_services.sql` | `regions.service_scope` (`all` / `selected`) and `region_categories`: which trades and services each city offers |
 | `0020_announcements.sql` | announcements and the `announcements.manage` permission |
 | `0021_promo_links.sql` | promotion QR codes, daily scan counts and the `promotions.manage` permission |
+| `0022_referrals_and_offers.sql` | referral codes, rules and rewards, welcome offers, and the `referrals.manage` permission |
 
 Rules:
 - **Never edit an applied migration**; add a new one.

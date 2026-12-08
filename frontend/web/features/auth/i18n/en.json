@@ -13,7 +13,10 @@
     "resend": "Resend code",
     "resendIn": "Resend code in {seconds}s",
     "devHint": "Development: the code is always 010101 (no SMS is sent).",
-    "consent": "By continuing you agree to our Terms of use and Privacy policy."
+    "consent": "By continuing you agree to our Terms of use and Privacy policy.",
+    "referralToggle": "Have a referral code?",
+    "referralLabel": "Referral code (optional)",
+    "referralHint": "From the person who invited you. It counts only when you create a new account."
   },
   "account": {
     "metaTitle": "My account",

@@ -15,7 +15,8 @@ public sealed record RequestOtpRequest(string? Phone);
 
 public sealed record OtpRequestedResponse(int ExpiresInSeconds, int ResendAfterSeconds);
 
-public sealed record VerifyOtpRequest(string? Phone, string? Code);
+/// <summary>ReferralCode: optional code of the person who invited a new user; ignored for existing accounts and when unknown.</summary>
+public sealed record VerifyOtpRequest(string? Phone, string? Code, string? ReferralCode = null);
 
 /// <summary>Mobile clients send the refresh token in the body; the website sends it as a cookie.</summary>
 public sealed record RefreshTokenRequest(string? RefreshToken);
@@ -78,7 +79,7 @@ internal static class AuthEndpoints
     {
         var isWeb = TokenCookies.IsWebClient(http.Request);
         var result = await handler.HandleAsync(
-            new VerifyOtpCommand(body?.Phone, body?.Code, isWeb ? ClientType.Web : ClientType.Mobile, UserAgent(http)), ct)
+            new VerifyOtpCommand(body?.Phone, body?.Code, isWeb ? ClientType.Web : ClientType.Mobile, UserAgent(http), body?.ReferralCode), ct)
             .ConfigureAwait(false);
 
         return result.IsSuccess

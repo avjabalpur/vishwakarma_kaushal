@@ -3,13 +3,15 @@ using System.Text;
 using Microsoft.Extensions.Options;
 using VishwakarmaKaushal.Application.Auth.Abstractions;
 using VishwakarmaKaushal.Application.Common.Abstractions;
+using VishwakarmaKaushal.Application.Referrals;
 using VishwakarmaKaushal.Domain.Auth;
 using VishwakarmaKaushal.Domain.Common;
 using VishwakarmaKaushal.Domain.Users;
 
 namespace VishwakarmaKaushal.Application.Auth.VerifyOtp;
 
-public sealed record VerifyOtpCommand(string? Phone, string? Code, ClientType Client, string? UserAgent);
+/// <summary>ReferralCode: optional; used only when this sign-in creates the account.</summary>
+public sealed record VerifyOtpCommand(string? Phone, string? Code, ClientType Client, string? UserAgent, string? ReferralCode = null);
 
 /// <summary>
 /// Checks the code; on success signs the user in (creating the account on first login).
@@ -22,6 +24,7 @@ public sealed class VerifyOtpHandler(
     IUserRepository users,
     IRefreshTokenStore refreshTokens,
     IAccessTokenIssuer accessTokens,
+    ReferralLifecycle referrals,
     IUnitOfWork unitOfWork,
     IClock clock,
     IOptions<OtpOptions> options)
@@ -64,6 +67,11 @@ public sealed class VerifyOtpHandler(
         if (user.Status != "active")
         {
             return AuthErrors.AccountBlocked;
+        }
+
+        if (existing is null)
+        {
+            await referrals.RecordSignupAsync(user.Id, command.ReferralCode, now, cancellationToken).ConfigureAwait(false);
         }
 
         await users.RecordLoginAsync(user.Id, now, cancellationToken).ConfigureAwait(false);

@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Container } from "@/components/shared/container";
 import { AccountSummary } from "@/features/auth";
+import { MyReferral } from "@/features/referrals/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("auth.account");
@@ -21,6 +22,9 @@ export default async function AccountPage() {
         }
       >
         <AccountSummary />
+      </Suspense>
+      <Suspense>
+        <MyReferral />
       </Suspense>
     </Container>
   );

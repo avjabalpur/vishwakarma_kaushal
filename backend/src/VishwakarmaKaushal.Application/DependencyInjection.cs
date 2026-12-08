@@ -39,6 +39,10 @@ public static class DependencyInjection
         services.AddScoped<Announcements.AnnouncementCommands>();
         services.AddScoped<Promotions.PromoLinkQueries>();
         services.AddScoped<Promotions.PromoLinkCommands>();
+        services.AddScoped<Referrals.ReferralLifecycle>();
+        services.AddScoped<Referrals.ReferralQueries>();
+        services.AddScoped<Referrals.ReferralCommands>();
+        services.AddScoped<Offers.OfferCommands>();
         return services;
     }
 }

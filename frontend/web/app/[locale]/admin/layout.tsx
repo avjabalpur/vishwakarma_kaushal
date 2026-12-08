@@ -6,6 +6,8 @@ import {
   LayoutDashboard,
   Megaphone,
   QrCode,
+  Gift,
+  BadgePercent,
   ListTree,
   MapPinned,
   MapPinCheck,
@@ -54,6 +56,8 @@ export default async function AdminLayout({ children }: LayoutProps<"/[locale]/a
         { href: "/admin/city-services", label: t("nav.cityServices"), icon: <MapPinCheck /> },
         { href: "/admin/announcements", label: t("nav.announcements"), icon: <Megaphone /> },
         { href: "/admin/promotions", label: t("nav.promotions"), icon: <QrCode /> },
+        { href: "/admin/referrals", label: t("nav.referrals"), icon: <Gift /> },
+        { href: "/admin/offers", label: t("nav.offers"), icon: <BadgePercent /> },
         { href: "/admin/settings", label: t("nav.settings"), icon: <SlidersHorizontal /> },
         { href: "/admin/audit", label: t("nav.audit"), icon: <History /> },
       ]}

@@ -68,6 +68,8 @@ api.MapNotificationEndpoints();
 api.MapSettingsEndpoints();
 api.MapAnnouncementEndpoints();
 api.MapPromotionEndpoints();
+api.MapReferralEndpoints();
+api.MapOfferEndpoints();
 
 await app.RunAsync();
 

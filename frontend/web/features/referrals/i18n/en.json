@@ -1,0 +1,188 @@
+{
+  "reward": {
+    "bookingCredit": "{amount} off a booking",
+    "cash": "{amount} cash",
+    "feeWaiver": "Joining fee waived",
+    "none": "Nothing"
+  },
+  "card": {
+    "title": "Invite and earn",
+    "description": "Share your code. When the people you invite join, you both get rewards.",
+    "invite": {
+      "customer": "Invite a customer",
+      "provider": "Invite a professional"
+    },
+    "youGet": "You get",
+    "theyGet": "They get",
+    "when": {
+      "customer": "After their first completed booking.",
+      "provider": "When their professional profile is approved."
+    },
+    "yourCode": "Your code",
+    "share": "Share",
+    "whatsapp": "Share on WhatsApp",
+    "copy": "Copy link",
+    "copied": "Copied",
+    "shareText": "Join me on Vishwakarma Kaushal. Use my code {code} when you sign up: {url}",
+    "stats": {
+      "invited": "Joined with your code",
+      "qualified": "Rewarded",
+      "credit": "Booking credit",
+      "cash": "Cash rewards"
+    }
+  },
+  "admin": {
+    "title": "Referrals",
+    "description": "Rewards for people who invite others, and every referral with its rewards. The platform pays all rewards.",
+    "rules": {
+      "title": "Reward rules",
+      "description": "One rule for each pair. A rule applies to referrals that qualify after you save it.",
+      "pair": {
+        "customer_customer": "Customer invites a customer",
+        "customer_provider": "Customer invites a professional",
+        "provider_customer": "Professional invites a customer",
+        "provider_provider": "Professional invites a professional"
+      },
+      "trigger": {
+        "customer": "Earned after the new customer's first completed booking. This starts when customer bookings go live.",
+        "provider": "Earned when the new professional is approved."
+      },
+      "on": "On",
+      "off": "Off",
+      "referrerGets": "Person who invites gets",
+      "referredGets": "New person gets",
+      "monthlyCap": "Monthly limit per person",
+      "monthlyCapHint": "Most rewards one person can earn with this rule in a month. Empty: no limit.",
+      "capValue": "{count} a month",
+      "noCap": "No limit",
+      "kinds": {
+        "none": "Nothing",
+        "booking_credit": "Credit off a booking",
+        "cash": "Cash, paid by hand",
+        "fee_waiver": "Joining fee waived"
+      },
+      "amount": "Amount",
+      "amountError": "Enter ₹1 to ₹1,00,000.",
+      "capError": "Enter 1 to 1000, or leave empty.",
+      "active": "Switched on",
+      "chooseReward": "Choose a reward for at least one side before switching it on.",
+      "feeWaiverNote": "The new professional's joining fee is recorded as waived when they are approved, and they can be approved without paying it.",
+      "edit": "Change",
+      "save": "Save rule",
+      "cancel": "Cancel",
+      "updated": "Last changed by {name} on {date}"
+    },
+    "list": {
+      "title": "Referrals",
+      "search": "Search by name or phone",
+      "status": "Status",
+      "apply": "Search",
+      "filters": {
+        "all": "All",
+        "pending": "Pending",
+        "qualified": "Qualified",
+        "to_pay": "Cash to pay",
+        "cancelled": "Cancelled"
+      },
+      "summary": {
+        "pending": "Pending referrals",
+        "qualified": "Qualified referrals",
+        "cashToPay": "Cash to pay ({count})",
+        "credit": "Booking credit not used yet"
+      },
+      "empty": "No referrals yet.",
+      "referrer": "Invited by",
+      "referred": "New person",
+      "joined": "Joined {date}",
+      "qualifiedOn": "qualified {date}",
+      "cancelReason": "Cancelled: {reason}",
+      "pair": {
+        "customer_customer": "customer → customer",
+        "customer_provider": "customer → professional",
+        "provider_customer": "professional → customer",
+        "provider_provider": "professional → professional"
+      },
+      "statuses": {
+        "pending": "Pending",
+        "qualified": "Qualified",
+        "cancelled": "Cancelled"
+      },
+      "side": {
+        "referrer": "Person who invited",
+        "referred": "New person"
+      },
+      "rewardStatuses": {
+        "earned": "Earned",
+        "paid": "Paid",
+        "used": "Used",
+        "cancelled": "Cancelled"
+      },
+      "cancelReferral": "Cancel referral",
+      "markPaid": "Mark as paid",
+      "cancelReward": "Cancel reward"
+    },
+    "actions": {
+      "reason": "Reason",
+      "reasonHint": "5 to 500 characters, e.g. \"Same person, second number\".",
+      "paidNote": "How it was paid (optional)",
+      "paidNoteHint": "For example the UPI reference.",
+      "back": "Back"
+    },
+    "offers": {
+      "title": "Welcome offers",
+      "description": "Discounts on a new customer's first bookings. The platform pays the discount.",
+      "notice": "Offers are saved now and apply once customers can book through the website. Until then, no customer sees them.",
+      "new": "New offer",
+      "newTitle": "New welcome offer",
+      "empty": "No welcome offers yet.",
+      "nameEn": "Name (English)",
+      "nameHi": "Name (Hindi)",
+      "nameHiHint": "Optional. Shown to Hindi readers; English is used when empty.",
+      "kind": "Discount",
+      "kinds": {
+        "percent": "Percent off",
+        "flat": "Fixed amount off"
+      },
+      "percentOff": "Percent off",
+      "percentError": "Enter 1 to 100.",
+      "flatOff": "Amount off",
+      "maxOff": "Largest discount",
+      "maxOffHint": "Optional limit in rupees.",
+      "amountError": "Enter a valid amount.",
+      "minBooking": "Smallest booking",
+      "minBookingHint": "Optional. The booking must cost at least this much.",
+      "firstBookings": "Number of first bookings",
+      "firstBookingsHint": "The discount applies to this many of a new customer's first bookings.",
+      "firstBookingsError": "Enter 1 to 10.",
+      "validDays": "Days after sign-up",
+      "validDaysHint": "Optional. The offer ends this many days after the customer signs up.",
+      "validDaysError": "Enter 1 to 365, or leave empty.",
+      "category": "Service",
+      "allServices": "All services",
+      "city": "City",
+      "allCities": "All cities",
+      "startsAt": "Starts",
+      "endsAt": "Ends",
+      "datesError": "The end must be after the start.",
+      "active": "Switched on",
+      "save": "Save",
+      "create": "Create offer",
+      "cancel": "Cancel",
+      "edit": "Edit {name}",
+      "status": {
+        "live": "Active",
+        "scheduled": "Scheduled",
+        "ended": "Ended",
+        "off": "Off"
+      },
+      "summary": {
+        "percent": "{percent}% off",
+        "percentMax": "{percent}% off, up to {max}",
+        "flat": "{amount} off",
+        "first": "{count, plural, one {first booking} other {first # bookings}}",
+        "min": "bookings from {amount}",
+        "days": "within {days} days of sign-up"
+      }
+    }
+  }
+}
