@@ -8,6 +8,7 @@ export { ProvidersList } from "./components/providers-list";
 export { ProviderDetail } from "./components/provider-detail";
 export { EvidenceTypesManager } from "./components/evidence-types-manager";
 export { LocationsManager } from "./components/locations-manager";
+export { CityServicesManager } from "./components/city-services-manager";
 export { SettingsManager } from "./components/settings-manager";
 export { AuditList } from "./components/audit-list";
 export { hasAdminAccess } from "./lib/access";

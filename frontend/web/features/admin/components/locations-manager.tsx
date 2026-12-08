@@ -5,15 +5,15 @@ import { useLocale, useTranslations } from "next-intl";
 import { useId, useMemo, useState } from "react";
 import { FormMessage } from "@/components/shared/form-message";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useMutation } from "@/hooks/use-mutation";
 import { cn } from "@/lib/cn";
+import { Link } from "@/i18n/navigation";
 import { browserApi } from "@/services/api/browser-client";
 import { withCatalogRefresh } from "../lib/with-catalog-refresh";
 import type { AdminRegion } from "../types/admin";
-import { CityServicesPanel } from "./city-services-panel";
 
 const STATUSES = ["hidden", "onboarding", "live"] as const;
 type Status = (typeof STATUSES)[number];
@@ -190,7 +190,6 @@ function CityRow({ city }: { city: AdminRegion }) {
   const t = useTranslations("admin.locations");
   const locale = useLocale();
   const [editing, setEditing] = useState(false);
-  const [editingServices, setEditingServices] = useState(false);
   const [pendingStatus, setPendingStatus] = useState<Status | null>(null);
   const { run, pending, error } = useMutation();
   const current = statusOf(city);
@@ -267,16 +266,14 @@ function CityRow({ city }: { city: AdminRegion }) {
               </button>
             ))}
           </div>
-          <Button
-            variant="outline"
-            size="sm"
+          <Link
+            href={{ pathname: "/admin/city-services", query: { city: city.id } }}
             aria-label={t("services.editFor", { city: name })}
-            aria-expanded={editingServices}
-            onClick={() => setEditingServices((v) => !v)}
+            className={buttonVariants({ variant: "outline", size: "sm" })}
           >
             <ListChecks className="size-4" aria-hidden="true" />
             {t("services.button")}
-          </Button>
+          </Link>
           <Button
             variant="ghost"
             size="icon"
@@ -307,7 +304,6 @@ function CityRow({ city }: { city: AdminRegion }) {
       )}
       {error && <FormMessage tone="error">{error}</FormMessage>}
       {editing && <CityForm city={city} onDone={() => setEditing(false)} />}
-      {editingServices && <CityServicesPanel city={city} onDone={() => setEditingServices(false)} />}
     </div>
   );
 }

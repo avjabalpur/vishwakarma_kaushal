@@ -21,7 +21,16 @@ const nameOf = (item: AdminRegionService, locale: string) => (locale === "hi" ? 
  * Which services a city offers: all, or selected trades and services. A ticked trade covers all its services (also ones
  * added later). Narrowing a city never changes professionals' services; customers just stop finding them there.
  */
-export function CityServicesPanel({ city, onDone }: { city: AdminRegion; onDone: () => void }) {
+export function CityServicesPanel({
+  city,
+  onDone,
+  onSaved = onDone,
+}: {
+  city: AdminRegion;
+  /** Cancel (and save, unless onSaved is given). */
+  onDone: () => void;
+  onSaved?: () => void;
+}) {
   const t = useTranslations("admin.locations.services");
   const [data, setData] = useState<AdminRegionServices | null>(null);
   const [failed, setFailed] = useState(false);
@@ -49,17 +58,19 @@ export function CityServicesPanel({ city, onDone }: { city: AdminRegion; onDone:
       </p>
     );
   }
-  return <ServicesEditor city={city} data={data} onDone={onDone} />;
+  return <ServicesEditor city={city} data={data} onDone={onDone} onSaved={onSaved} />;
 }
 
 function ServicesEditor({
   city,
   data,
   onDone,
+  onSaved,
 }: {
   city: AdminRegion;
   data: AdminRegionServices;
   onDone: () => void;
+  onSaved: () => void;
 }) {
   const t = useTranslations("admin.locations.services");
   const tl = useTranslations("admin.locations");
@@ -124,7 +135,7 @@ function ServicesEditor({
             body: { scope, categoryIds: scope === "selected" ? [...selected] : [] },
           }),
         ),
-      { onSuccess: onDone },
+      { onSuccess: onSaved },
     );
 
   const cityName = locale === "hi" ? city.nameHi : city.nameEn;

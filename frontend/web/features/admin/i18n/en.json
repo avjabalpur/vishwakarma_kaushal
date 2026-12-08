@@ -12,7 +12,8 @@
     "providers": "Professionals",
     "documentTypes": "Document types",
     "announcements": "Announcements",
-    "promotions": "QR codes"
+    "promotions": "QR codes",
+    "cityServices": "Services by city"
   },
   "gate": {
     "title": "Admin access required",
@@ -463,5 +464,15 @@
     "save": "Save",
     "create": "Add",
     "cancel": "Cancel"
+  },
+  "cityServices": {
+    "title": "Services by city",
+    "description": "Choose a city, then switch on the trades and services offered there. Customers in that city only find what is switched on.",
+    "city": "City",
+    "cityHint": "Grouped by state. The label shows whether the city is live, onboarding or hidden.",
+    "choose": "Choose a city",
+    "noCities": "No cities yet. Add one under Locations.",
+    "hiddenNote": "This city is hidden, so nobody uses it yet. You can still prepare its services.",
+    "saved": "Services in {city} saved."
   }
 }
