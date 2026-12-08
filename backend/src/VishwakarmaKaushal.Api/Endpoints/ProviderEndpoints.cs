@@ -103,7 +103,39 @@ internal static class ProviderEndpoints
             .RequirePermission(Permissions.VerificationApply)
             .WithSummary("After a rejection, opens a new application.");
 
+        me.MapPut("/photo", UploadPhotoAsync)
+            .RequirePermission(Permissions.ProviderProfileManage)
+            .DisableAntiforgery() // cookie requests are protected by the X-VK-Client header check instead
+            .WithMetadata(new RequestSizeLimitAttribute(FileRules.MaxPhotoBytes + 64 * 1024))
+            .WithSummary("Uploads your profile photo (multipart: file; JPG, PNG or WebP up to 5 MB), replacing the old one.");
+
+        me.MapDelete("/photo", async Task<Results<NoContent, ProblemHttpResult>> (ProviderPhoto p, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await p.RemoveOwnAsync(ct), http))
+            .RequirePermission(Permissions.ProviderProfileManage);
+
+        api.MapGet("/providers/{id:guid}/photo", OpenPhotoAsync)
+            .WithTags("Providers")
+            .AllowAnonymous()
+            .WithSummary("A provider's profile photo. Public once the provider is approved; before that only for them and reviewers.");
+
         return api;
+    }
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> UploadPhotoAsync(IFormFile? file, ProviderPhoto p, HttpContext http, CancellationToken ct)
+    {
+        await using var stream = file?.OpenReadStream();
+        return NoContentOr(await p.UploadAsync(stream, file?.Length ?? 0, ct), http);
+    }
+
+    private static async Task<Results<FileStreamHttpResult, ProblemHttpResult>> OpenPhotoAsync(Guid id, ProviderPhoto p, HttpContext http, CancellationToken ct)
+    {
+        var canSeeAll = await http.HasPermissionAsync(Permissions.VerificationReview) || await http.HasPermissionAsync(Permissions.UsersView);
+        var result = await p.OpenAsync(id, canSeeAll, ct);
+        if (result.IsFailure) return result.Error!.ToProblem(http);
+        // Each upload has a new id, which the website puts in the URL (?v=), so a changed photo is fetched again.
+        http.Response.Headers.CacheControl = result.Value.Public ? "public, max-age=3600" : "private, no-store";
+        http.Response.Headers.XContentTypeOptions = "nosniff";
+        return TypedResults.File(result.Value.Content, result.Value.ContentType);
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> UploadDocumentAsync(

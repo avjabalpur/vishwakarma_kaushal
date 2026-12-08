@@ -8,6 +8,7 @@ const MESSAGE_KEYS = {
   "verification.changes_requested": "verification_changes_requested",
   "provider.suspended": "provider_suspended",
   "provider.reactivated": "provider_reactivated",
+  "provider.photo_removed": "provider_photo_removed",
 } as const;
 
 type KnownType = keyof typeof MESSAGE_KEYS;
@@ -30,8 +31,10 @@ export function notificationContent(item: NotificationItem): NotificationContent
   const data = (item.data ?? {}) as Record<string, unknown>;
   const reason = typeof data.reason === "string" && data.reason.trim() ? data.reason : undefined;
   const href =
-    item.type.startsWith("provider.") || item.type === "verification.approved"
-      ? "/provider"
-      : "/provider/onboarding";
+    item.type === "provider.photo_removed"
+      ? "/provider/profile"
+      : item.type.startsWith("provider.") || item.type === "verification.approved"
+        ? "/provider"
+        : "/provider/onboarding";
   return { key: MESSAGE_KEYS[item.type], reason, href };
 }

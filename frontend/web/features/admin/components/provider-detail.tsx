@@ -13,7 +13,13 @@ import { formatIndianPhone } from "@/lib/format-phone";
 import { applicationStatusVariant } from "../lib/application-status";
 import { providerStatusVariant } from "../lib/provider-status";
 import { getAdminProvider } from "../queries/admin-queries";
-import { JoiningFeeForm, ProviderStatusActions, WelcomeKitForm } from "./provider-admin-actions";
+import { ProviderAvatar } from "@/features/providers";
+import {
+  JoiningFeeForm,
+  ProviderStatusActions,
+  RemovePhotoButton,
+  WelcomeKitForm,
+} from "./provider-admin-actions";
 
 /** Everything about one professional: account, profile, services, applications, status, joining fee and welcome kit. */
 export async function ProviderDetail({ id }: { id: string }) {
@@ -52,6 +58,14 @@ export async function ProviderDetail({ id }: { id: string }) {
       <PageHeader
         title={profile.displayName || formatIndianPhone(account.phone)}
         description={`${formatIndianPhone(account.phone)} · ${city}`}
+        leading={
+          <ProviderAvatar
+            providerId={profile.id}
+            photoId={profile.photoId}
+            name={profile.displayName}
+            size="lg"
+          />
+        }
         actions={
           <span className="flex flex-wrap gap-2">
             <Badge variant={providerStatusVariant(profile.status)}>
@@ -61,6 +75,7 @@ export async function ProviderDetail({ id }: { id: string }) {
               <Badge>{profile.isAvailable ? t("available") : t("paused")}</Badge>
             )}
             {account.userStatus === "blocked" && <Badge variant="danger">{t("accountBlocked")}</Badge>}
+            {profile.photoId && can("providers.manage") && <RemovePhotoButton providerId={profile.id} />}
           </span>
         }
       />

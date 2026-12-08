@@ -16,7 +16,8 @@ public sealed record ProviderProfileDto(
     decimal RatingAvg,
     int RatingCount,
     int CompletedJobsCount,
-    string? SuspensionReason = null);
+    string? SuspensionReason = null,
+    Guid? PhotoId = null);
 
 public sealed record ProviderServiceDto(
     Guid Id,
@@ -77,3 +78,6 @@ public sealed record ServiceInput(Guid CategoryId, string? PricingType, long? Pr
 public sealed record CommunityInput(string? SubCommunity, string? SamajName, string? SamajCity, string? ReferenceName, string? ReferencePhone);
 
 public sealed record StoredFile(Stream Content, string ContentType);
+
+/// <summary>A provider's profile photo; Public when anyone may see it (approved provider), so it may be cached.</summary>
+public sealed record ProfilePhotoFile(Stream Content, string ContentType, bool Public);

@@ -4,6 +4,7 @@ using VishwakarmaKaushal.Api.Errors;
 using VishwakarmaKaushal.Application.Admin;
 using VishwakarmaKaushal.Application.Auth;
 using VishwakarmaKaushal.Application.Common;
+using VishwakarmaKaushal.Application.Providers;
 using VishwakarmaKaushal.Domain.Common;
 using static VishwakarmaKaushal.Api.Errors.EndpointResults;
 
@@ -129,6 +130,11 @@ internal static class AdminEndpoints
         admin.MapPost("/providers/{id:guid}/reactivate", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, AdminProviderCommands c, HttpContext http, CancellationToken ct) =>
                 NoContentOr(await c.ReactivateAsync(id, ct), http))
             .RequirePermission(Permissions.ProviderSuspend);
+
+        admin.MapDelete("/providers/{id:guid}/photo", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, ProviderPhoto p, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await p.RemoveByAdminAsync(id, ct), http))
+            .RequirePermission(Permissions.ProvidersManage)
+            .WithSummary("Removes an unsuitable profile photo; the professional is notified.");
 
         admin.MapPut("/providers/{id:guid}/joining-fee", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, JoiningFeeRequest b, AdminProviderCommands c, HttpContext http, CancellationToken ct) =>
                 NoContentOr(await c.RecordJoiningFeeAsync(id, new JoiningFeeInput(b.Status, b.AmountPaise, b.Method, b.Reference, b.ReceivedOn, b.Note), ct), http))

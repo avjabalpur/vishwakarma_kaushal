@@ -15,6 +15,7 @@ import { CommunityForm } from "./community-form";
 import { DocumentsForm } from "./documents-form";
 import { OnboardingStepper } from "./onboarding-stepper";
 import { ProfileForm } from "./profile-form";
+import { ProfilePhoto } from "./profile-photo";
 import { ReviewSubmit } from "./review-submit";
 import { ServicesForm } from "./services-form";
 import { StartForm } from "./start-form";
@@ -96,6 +97,7 @@ async function StepContent({
       return (
         <>
           {heading(t("profile.heading"))}
+          <ProfilePhoto profile={state.profile!} />
           <ProfileForm profile={state.profile!} cities={citiesOf(regions, locale)} />
         </>
       );

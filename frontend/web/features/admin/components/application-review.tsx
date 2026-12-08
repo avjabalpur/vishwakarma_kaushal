@@ -14,6 +14,7 @@ import { formatIndianPhone } from "@/lib/format-phone";
 import { applicationStatusVariant } from "../lib/application-status";
 import { getApplication } from "../queries/admin-queries";
 import type { ApplicationDetail } from "../types/admin";
+import { ProviderAvatar } from "@/features/providers";
 import { ReviewActions } from "./review-actions";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -59,6 +60,14 @@ export async function ApplicationReview({ id }: { id: string }) {
       <PageHeader
         title={profile.displayName}
         description={formatIndianPhone(detail.phoneE164)}
+        leading={
+          <ProviderAvatar
+            providerId={profile.id}
+            photoId={profile.photoId}
+            name={profile.displayName}
+            size="lg"
+          />
+        }
         actions={
           <Badge variant={applicationStatusVariant(application.status)}>
             {t(`statuses.${application.status}` as never)}

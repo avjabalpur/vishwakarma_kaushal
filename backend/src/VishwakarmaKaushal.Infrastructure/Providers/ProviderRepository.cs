@@ -19,7 +19,7 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
                p.service_radius_km AS ServiceRadiusKm, p.status AS Status, p.is_available AS IsAvailable,
                COALESCE((SELECT array_agg(l.locale ORDER BY l.locale) FROM provider_languages l WHERE l.provider_id = p.id), '{}') AS Languages,
                p.rating_avg AS RatingAvg, p.rating_count AS RatingCount, p.completed_jobs_count AS CompletedJobsCount,
-               p.suspension_reason AS SuspensionReason
+               p.suspension_reason AS SuspensionReason, p.profile_photo_file_id AS PhotoId
         FROM providers p
         JOIN users u ON u.id = p.user_id
         """;
@@ -253,6 +253,48 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
         return replaced;
     }
 
+    public async Task<string?> SetProfilePhotoAsync(Guid providerId, Guid userId, string? storageKey, string? contentType, long sizeBytes,
+        DateTimeOffset now, CancellationToken ct)
+    {
+        // Lock the provider row so two uploads at once cannot both keep the same old file.
+        var oldKey = (await QueryAsync<string?>("""
+            SELECT f.storage_key FROM providers p LEFT JOIN files f ON f.id = p.profile_photo_file_id
+            WHERE p.id = @ProviderId FOR UPDATE OF p
+            """, new { ProviderId = providerId }, ct).ConfigureAwait(false)).FirstOrDefault();
+
+        Guid? fileId = storageKey is null ? null : Guid.CreateVersion7(now);
+        await ExecuteAsync("""
+            UPDATE files SET status = 'deleted', deleted_at = @Now
+            WHERE id = (SELECT profile_photo_file_id FROM providers WHERE id = @ProviderId);
+            INSERT INTO files (id, owner_user_id, purpose, storage_key, content_type, size_bytes, status, uploaded_at)
+            SELECT @FileId, @UserId, 'profile_photo', @StorageKey, @ContentType, @SizeBytes, 'uploaded', @Now WHERE @FileId IS NOT NULL;
+            UPDATE providers SET profile_photo_file_id = @FileId, updated_at = @Now WHERE id = @ProviderId;
+            """, new
+        {
+            ProviderId = providerId,
+            UserId = userId,
+            FileId = fileId,
+            StorageKey = storageKey,
+            ContentType = contentType,
+            SizeBytes = sizeBytes,
+            Now = now
+        }, ct).ConfigureAwait(false);
+        return oldKey;
+    }
+
+    public async Task<(string StorageKey, string ContentType, string ProviderStatus, Guid OwnerUserId)?> GetProfilePhotoAsync(
+        Guid providerId, CancellationToken ct)
+    {
+        var rows = await QueryAsync<PhotoRow>("""
+            SELECT f.storage_key AS StorageKey, f.content_type AS ContentType, p.status AS ProviderStatus, p.user_id AS OwnerUserId
+            FROM providers p JOIN files f ON f.id = p.profile_photo_file_id
+            WHERE p.id = @ProviderId AND p.deleted_at IS NULL AND f.status = 'uploaded'
+            """, new { ProviderId = providerId }, ct).ConfigureAwait(false);
+        return rows.Count == 0 ? null : (rows[0].StorageKey, rows[0].ContentType, rows[0].ProviderStatus, rows[0].OwnerUserId);
+    }
+
+    private sealed record PhotoRow(string StorageKey, string ContentType, string ProviderStatus, Guid OwnerUserId);
+
     public async Task<string?> DeleteDocumentAsync(Guid applicationId, Guid documentId, CancellationToken ct) =>
         (await QueryAsync<string>("""
             WITH old AS (
@@ -315,9 +357,10 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
         public int RatingCount { get; set; }
         public int CompletedJobsCount { get; set; }
         public string? SuspensionReason { get; set; }
+        public Guid? PhotoId { get; set; }
 
         public ProviderProfileDto ToDto() => new(Id, DisplayName, BusinessName, Bio, ExperienceYears, BaseRegionId, Latitude, Longitude,
-            ServiceRadiusKm, Status, IsAvailable, Languages, RatingAvg, RatingCount, CompletedJobsCount, SuspensionReason);
+            ServiceRadiusKm, Status, IsAvailable, Languages, RatingAvg, RatingCount, CompletedJobsCount, SuspensionReason, PhotoId);
     }
 
     internal sealed class ServiceRow

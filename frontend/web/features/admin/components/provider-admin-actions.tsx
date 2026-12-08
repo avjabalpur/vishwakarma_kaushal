@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, CircleCheck, Trash2 } from "lucide-react";
+import { Ban, CircleCheck, ImageOff, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { FormMessage } from "@/components/shared/form-message";
@@ -18,6 +18,43 @@ const fieldClass =
 /** Today's date in India as yyyy-mm-dd (the default for "received on" / "sent on"). */
 function todayInIndia(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+}
+
+/** Removes an unsuitable profile photo (asks once to confirm); the professional is told and can upload another. */
+export function RemovePhotoButton({ providerId }: { providerId: string }) {
+  const t = useTranslations("admin.provider");
+  const { run, pending, error } = useMutation();
+  const [confirming, setConfirming] = useState(false);
+
+  if (!confirming) {
+    return (
+      <Button variant="ghost" size="sm" onClick={() => setConfirming(true)}>
+        <ImageOff className="size-4" aria-hidden="true" />
+        {t("removePhoto")}
+      </Button>
+    );
+  }
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <span className="text-sm">{t("removePhotoConfirm")}</span>
+      <Button
+        variant="outline"
+        size="sm"
+        loading={pending}
+        onClick={() =>
+          run(() =>
+            browserApi.DELETE("/api/v1/admin/providers/{id}/photo", { params: { path: { id: providerId } } }),
+          )
+        }
+      >
+        {t("removePhoto")}
+      </Button>
+      <Button variant="ghost" size="sm" disabled={pending} onClick={() => setConfirming(false)}>
+        {t("cancel")}
+      </Button>
+      {error && <FormMessage tone="error">{error}</FormMessage>}
+    </span>
+  );
 }
 
 /** Suspend (with a reason the professional sees) or reactivate. */

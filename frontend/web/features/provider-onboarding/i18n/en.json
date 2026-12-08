@@ -119,5 +119,14 @@
     "reapply": "Apply again"
   },
   "next": "Save and continue",
-  "saveOnly": "Save"
+  "saveOnly": "Save",
+  "photo": {
+    "label": "Profile photo",
+    "hint": "A clear photo of your face builds trust. Customers see it once you are approved. JPG, PNG or WebP.",
+    "choose": "Add photo",
+    "change": "Change photo",
+    "uploading": "Uploading…",
+    "remove": "Remove",
+    "removing": "Removing…"
+  }
 }

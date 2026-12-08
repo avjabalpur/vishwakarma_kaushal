@@ -813,6 +813,7 @@ All modules below are in scope for the current build (decision 2026-12-05). Only
 | **Catalog** | `GET /categories?regionId&audience`, `GET /regions` (public); admin category management; `GET/PUT /admin/regions/cities/{id}/services` (which services a city offers) |
 | **Provider onboarding** | `GET/PUT /providers/me`, `PUT /providers/me/services`, work photos, `GET/PUT /providers/me/application` (community details), document upload-url/confirm, `POST /providers/me/application/submit` |
 | **Admin verification** | `GET /admin/applications?status=submitted`, `GET /admin/applications/{id}`, `POST …/approve`, `…/reject`, `…/request-changes`, `GET …/documents/{docId}/view-url`, `POST /admin/providers/{id}/suspend` |
+| **Profile photo** | `PUT/DELETE /me/provider/photo` (multipart; shrunk to 800 px JPEG by the website), `GET /providers/{id}/photo` (public once approved, cache key `?v=photoId`; before approval only the provider and reviewers), `DELETE /admin/providers/{id}/photo` (`providers.manage`; audited, provider notified) |
 | **Discovery** | `GET /providers?categoryId&lat&lng` (public, approved only), `GET /providers/{id}` (public profile), `GET /providers/{id}/reviews` |
 | **Service requests & quotations** | `POST /service-requests`, `GET /service-requests/mine`, `GET /provider/requests` (open near me), `POST /service-requests/{id}/quotations`, `POST /quotations/{id}/accept` |
 | **Bookings** | `POST /bookings` (direct), `GET /bookings/mine`, `POST /bookings/{id}/confirm`, `…/decline`, `…/start`, `…/complete`, `…/cancel` |

@@ -84,6 +84,12 @@ internal static class ApiAuthentication
         where TBuilder : IEndpointConventionBuilder =>
         builder.RequireAuthorization(PolicyPrefix + permission);
 
+    /// <summary>For endpoints open to everyone that show more to some users: does the caller hold <paramref name="permission"/>?</summary>
+    public static async Task<bool> HasPermissionAsync(this HttpContext http, string permission) =>
+        http.User.Identity?.IsAuthenticated == true
+        && (await http.RequestServices.GetRequiredService<IAuthorizationService>().AuthorizeAsync(http.User, http, PolicyPrefix + permission)
+            .ConfigureAwait(false)).Succeeded;
+
     private static AuthorizationBuilder AddPermissionPolicies(this AuthorizationBuilder builder)
     {
         foreach (var permission in Permissions.All)

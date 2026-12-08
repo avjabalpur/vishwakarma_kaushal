@@ -32,6 +32,7 @@ public static class DependencyInjection
         services.AddScoped<VishwakarmaKaushal.Application.Providers.ProviderOnboarding>();
         services.AddScoped<VishwakarmaKaushal.Application.Verification.VerificationReview>();
         services.AddScoped<VishwakarmaKaushal.Application.Providers.ProviderPanel>();
+        services.AddScoped<VishwakarmaKaushal.Application.Providers.ProviderPhoto>();
         services.AddScoped<VishwakarmaKaushal.Application.Notifications.NotificationFeed>();
         services.AddScoped<VishwakarmaKaushal.Application.Settings.AppSettingQueries>();
         services.AddScoped<VishwakarmaKaushal.Application.Settings.AppSettingCommands>();

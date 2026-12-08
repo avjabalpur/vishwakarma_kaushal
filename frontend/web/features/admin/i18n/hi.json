@@ -433,7 +433,9 @@
     "markDelivered": "पहुँची चिह्नित करें",
     "updateDelivered": "डिलीवरी बदलें",
     "kitSentSummary": "{sent} को भेजी गई।",
-    "kitDeliveredSummary": "{sent} को भेजी, {delivered} को पहुँची।"
+    "kitDeliveredSummary": "{sent} को भेजी, {delivered} को पहुँची।",
+    "removePhoto": "फ़ोटो हटाएं",
+    "removePhotoConfirm": "यह फ़ोटो हटाएं? पेशेवर को बताया जाएगा और वे दूसरी फ़ोटो जोड़ सकते हैं।"
   },
   "documentTypes": {
     "title": "दस्तावेज़ प्रकार",
