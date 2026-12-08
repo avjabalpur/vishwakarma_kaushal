@@ -18,5 +18,5 @@ export async function AdminAccountMenu() {
     getTranslations("admin"),
   ]);
   const links = filterAdminNav(accountLinks, user?.permissions ?? []);
-  return <UserMenu panelLinks={links} panelLinksLabel={t("areaName")} />;
+  return <UserMenu currentPanel="admin" panelLinks={links} panelLinksLabel={t("areaName")} />;
 }

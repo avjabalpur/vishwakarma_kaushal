@@ -4,7 +4,8 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { PanelShell } from "@/components/layout/panel-shell";
 import { PanelPageSkeleton } from "@/components/shared/panel-page-skeleton";
-import { PanelAccount } from "@/features/auth";
+import { UserMenu, UserMenuSkeleton } from "@/features/auth";
+import { NotificationBell } from "@/features/notifications/server";
 import { ProviderAccessGate, ProviderAnnouncement } from "@/features/provider-panel/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -17,7 +18,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * "Vishwakarma Kaushal Professional": the approved provider's work area. Registration itself
- * (/provider/onboarding) lives in the public layout.
+ * (/provider/onboarding) lives in the public layout. Same layout as the admin panel: sidebar, and a top bar with
+ * where you are, language, notifications and the account menu.
  */
 export default async function ProviderPanelLayout({ children }: LayoutProps<"/[locale]/provider">) {
   const [t, tLayout] = await Promise.all([getTranslations("providerPanel"), getTranslations("layout")]);
@@ -26,10 +28,16 @@ export default async function ProviderPanelLayout({ children }: LayoutProps<"/[l
     <PanelShell
       areaName={t("areaName")}
       navLabel={tLayout("panel.navigation")}
-      account={
-        <Suspense>
-          <PanelAccount />
-        </Suspense>
+      breadcrumbLabel={tLayout("panel.breadcrumb")}
+      actions={
+        <div className="flex items-center gap-1">
+          <Suspense fallback={<div className="size-11" />}>
+            <NotificationBell href="/provider/notifications" />
+          </Suspense>
+          <Suspense fallback={<UserMenuSkeleton />}>
+            <UserMenu currentPanel="provider" />
+          </Suspense>
+        </div>
       }
       entries={[
         { href: "/provider", label: t("nav.dashboard"), icon: <LayoutDashboard />, exact: true },

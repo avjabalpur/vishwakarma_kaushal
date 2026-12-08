@@ -12,9 +12,10 @@ import { UserMenuDropdown, type UserMenuLink } from "./user-menu-dropdown";
  * A work area can add its own links (panelLinks), shown first.
  */
 export async function UserMenu({
+  currentPanel,
   panelLinks,
   panelLinksLabel,
-}: { panelLinks?: UserMenuLink[]; panelLinksLabel?: string } = {}) {
+}: { currentPanel?: "admin" | "provider"; panelLinks?: UserMenuLink[]; panelLinksLabel?: string } = {}) {
   const [user, t] = await Promise.all([getCurrentUser(), getTranslations("layout")]);
 
   if (!user) {
@@ -32,6 +33,7 @@ export async function UserMenu({
       phone={phone}
       showAdminPanel={hasAdminAccess(user.permissions)}
       professional={isProvider(user.roles) ? "panel" : "register"}
+      currentPanel={currentPanel}
       panelLinks={panelLinks}
       panelLinksLabel={panelLinksLabel}
     />

@@ -26,6 +26,8 @@ type UserMenuDropdownProps = {
   showAdminPanel: boolean;
   /** "panel": has the provider role; "register": may still register as a professional. */
   professional: "panel" | "register";
+  /** The work area this menu sits in: its own link is left out and "Back to website" is added. */
+  currentPanel?: "admin" | "provider";
   panelLinks?: UserMenuLink[];
   panelLinksLabel?: string;
 };
@@ -56,6 +58,7 @@ export function UserMenuDropdown({
   phone,
   showAdminPanel,
   professional,
+  currentPanel,
   panelLinks = [],
   panelLinksLabel,
 }: UserMenuDropdownProps) {
@@ -68,7 +71,7 @@ export function UserMenuDropdown({
   const menuId = useId();
   const triggerId = useId();
   const initials = initialsOf(name);
-  const inPanel = panelLinks.length > 0;
+  const inPanel = currentPanel !== undefined;
 
   const items = () => Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
 
@@ -176,7 +179,7 @@ export function UserMenuDropdown({
             </div>
           </div>
 
-          {inPanel && (
+          {panelLinks.length > 0 && (
             <div role="group" aria-label={panelLinksLabel} className="mt-2 flex flex-col">
               {panelLinks.map((item) => (
                 <Fragment key={item.href}>{link(item.href, item.icon, item.label)}</Fragment>
@@ -184,22 +187,28 @@ export function UserMenuDropdown({
             </div>
           )}
 
-          <div role="group" className={cn("mt-2 flex flex-col", inPanel && "border-t border-border pt-2")}>
+          <div
+            role="group"
+            className={cn("mt-2 flex flex-col", panelLinks.length > 0 && "border-t border-border pt-2")}
+          >
             {inPanel && link("/", <Globe />, t("panel.backToSite"))}
             {link("/account", <CircleUserRound />, t("account"))}
             {link("/account/settings", <Settings />, inPanel ? t("accountSettings") : t("settings"))}
           </div>
 
-          <div
-            role="group"
-            aria-label={t("workspaces")}
-            className="mt-2 flex flex-col border-t border-border pt-2"
-          >
-            {showAdminPanel && !inPanel && link("/admin", <ShieldCheck />, t("adminPanel"))}
-            {professional === "panel"
-              ? link("/provider", <BriefcaseBusiness />, t("providerPanel"))
-              : link("/provider/onboarding", <Hammer />, t("becomeProfessional"))}
-          </div>
+          {(showAdminPanel && currentPanel !== "admin") || currentPanel !== "provider" ? (
+            <div
+              role="group"
+              aria-label={t("workspaces")}
+              className="mt-2 flex flex-col border-t border-border pt-2"
+            >
+              {showAdminPanel && currentPanel !== "admin" && link("/admin", <ShieldCheck />, t("adminPanel"))}
+              {currentPanel !== "provider" &&
+                (professional === "panel"
+                  ? link("/provider", <BriefcaseBusiness />, t("providerPanel"))
+                  : link("/provider/onboarding", <Hammer />, t("becomeProfessional")))}
+            </div>
+          ) : null}
 
           <div className="mt-2 border-t border-border pt-2">
             <button

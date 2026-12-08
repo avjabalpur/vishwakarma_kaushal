@@ -33,7 +33,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/[locale]/a
       breadcrumbLabel={tLayout("panel.breadcrumb")}
       entries={[...nav.entries, ...nav.accountLinks]}
       nav={<AdminNav />}
-      accountMenu={
+      actions={
         <Suspense fallback={<UserMenuSkeleton />}>
           <AdminAccountMenu />
         </Suspense>

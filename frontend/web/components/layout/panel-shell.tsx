@@ -12,33 +12,28 @@ type PanelShellProps = {
   /** e.g. "Vishwakarma Kaushal Admin" or "Vishwakarma Kaushal Professional". */
   areaName: string;
   navLabel: string;
+  breadcrumbLabel: string;
   /** Every page of the panel, top-level pages and groups. Used for the breadcrumb and while the menu loads. */
   entries: PanelNavEntry[];
   /** The menu itself, when it differs from `entries` (e.g. only the pages the user may open). */
   nav?: ReactNode;
-  /** Sidebar footer (name, sign out), for panels without a top bar. */
-  account?: ReactNode;
-  /**
-   * Account dropdown. When given, a top bar on large screens shows the breadcrumb, language and this menu, and the
-   * phone bar shows the menu on the right.
-   */
-  accountMenu?: ReactNode;
-  breadcrumbLabel?: string;
+  /** Right side of the top bar (e.g. notifications and the account menu); also shown in the phone bar. */
+  actions: ReactNode;
   children: ReactNode;
 };
 
 /**
- * Shared shell for signed-in work areas (admin panel, provider panel): sidebar navigation on large screens,
- * a top bar with a drawer on small screens. Knows nothing about admin or providers: entries are passed in.
+ * Shared shell for signed-in work areas (admin panel, provider panel). Large screens: sidebar navigation, and a top bar
+ * with where you are, the language switch and the actions. Small screens: a dark bar with the menu drawer and the
+ * actions. Knows nothing about admin or providers: entries and actions are passed in.
  */
 export function PanelShell({
   areaName,
   navLabel,
+  breadcrumbLabel,
   entries,
   nav,
-  account,
-  accountMenu,
-  breadcrumbLabel,
+  actions,
   children,
 }: PanelShellProps) {
   // The menu reads the current URL, so it streams in (needed for dynamic routes such as /admin/users/[id]); the
@@ -46,11 +41,6 @@ export function PanelShell({
   const navList = (
     <Suspense fallback={<PanelNavFallback entries={entries} />}>
       {nav ?? <PanelNav entries={entries} />}
-    </Suspense>
-  );
-  const darkLanguageSwitcher = (
-    <Suspense fallback={<div className="h-11" />}>
-      <LanguageSwitcher className="justify-start text-white hover:bg-white/10" />
     </Suspense>
   );
 
@@ -64,42 +54,35 @@ export function PanelShell({
         <nav aria-label={navLabel} className="-mx-1 flex-1 overflow-y-auto px-1">
           {navList}
         </nav>
-        {!accountMenu && (
-          <div className="flex flex-col gap-2 border-t border-white/10 pt-4">
-            {darkLanguageSwitcher}
-            {account}
-          </div>
-        )}
       </aside>
 
       <div className="sticky top-0 z-40 flex h-14 items-center justify-between gap-2 bg-navy-950 px-4 text-white lg:hidden">
         <div className="flex min-w-0 items-center gap-2">
           <PanelMobileNav navLabel={navLabel} areaName={areaName}>
             {navList}
-            <div className="mt-4 flex flex-col gap-2 border-t border-white/10 pt-4">
-              {darkLanguageSwitcher}
-              {!accountMenu && account}
+            <div className="mt-4 border-t border-white/10 pt-4">
+              <Suspense fallback={<div className="h-11" />}>
+                <LanguageSwitcher className="justify-start text-white hover:bg-white/10" />
+              </Suspense>
             </div>
           </PanelMobileNav>
           <span className="truncate text-sm font-semibold">{areaName}</span>
         </div>
-        {accountMenu}
+        {actions}
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col bg-background">
-        {accountMenu && (
-          <header className="sticky top-0 z-30 hidden h-16 items-center justify-between gap-4 border-b border-border bg-surface/95 px-6 backdrop-blur supports-backdrop-filter:bg-surface/80 lg:flex lg:px-8">
-            <Suspense>
-              <PanelBreadcrumb entries={entries} label={breadcrumbLabel ?? navLabel} />
+        <header className="sticky top-0 z-30 hidden h-16 items-center justify-between gap-4 border-b border-border bg-surface/95 px-6 backdrop-blur supports-backdrop-filter:bg-surface/80 lg:flex lg:px-8">
+          <Suspense>
+            <PanelBreadcrumb entries={entries} label={breadcrumbLabel} />
+          </Suspense>
+          <div className="flex items-center gap-2">
+            <Suspense fallback={<div className="h-11 w-24" />}>
+              <LanguageSwitcher />
             </Suspense>
-            <div className="flex items-center gap-2">
-              <Suspense fallback={<div className="h-11 w-24" />}>
-                <LanguageSwitcher />
-              </Suspense>
-              {accountMenu}
-            </div>
-          </header>
-        )}
+            {actions}
+          </div>
+        </header>
         <main id="main" className="flex min-w-0 flex-1 flex-col">
           <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
             {children}
