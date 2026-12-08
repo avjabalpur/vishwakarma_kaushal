@@ -54,14 +54,16 @@
     },
     "panel": {
       "navigation": "पैनल नेविगेशन",
-      "backToSite": "वेबसाइट पर वापस"
+      "backToSite": "वेबसाइट पर वापस",
+      "breadcrumb": "आप यहाँ हैं"
     },
     "adminPanel": "एडमिन पैनल",
     "providerPanel": "कारीगर पैनल",
     "accountMenu": "खाता मेनू",
     "settings": "सेटिंग्स",
     "becomeProfessional": "प्रोफ़ेशनल बनें",
-    "workspaces": "कार्य क्षेत्र"
+    "workspaces": "कार्य क्षेत्र",
+    "accountSettings": "खाता सेटिंग्स"
   },
   "errors": {
     "generic": "कुछ गलत हो गया। कृपया फिर से कोशिश करें।",

@@ -5,10 +5,16 @@ import { Link } from "@/i18n/navigation";
 import { formatIndianPhone } from "@/lib/format-phone";
 import { LOGIN_PATH } from "../config/routes";
 import { getCurrentUser } from "../queries/get-current-user";
-import { UserMenuDropdown } from "./user-menu-dropdown";
+import { UserMenuDropdown, type UserMenuLink } from "./user-menu-dropdown";
 
-/** Header account area: a sign-in button, or the account dropdown. Reads the session: render inside <Suspense>. */
-export async function UserMenu() {
+/**
+ * Header account area: a sign-in button, or the account dropdown. Reads the session: render inside <Suspense>.
+ * A work area can add its own links (panelLinks), shown first.
+ */
+export async function UserMenu({
+  panelLinks,
+  panelLinksLabel,
+}: { panelLinks?: UserMenuLink[]; panelLinksLabel?: string } = {}) {
   const [user, t] = await Promise.all([getCurrentUser(), getTranslations("layout")]);
 
   if (!user) {
@@ -26,6 +32,8 @@ export async function UserMenu() {
       phone={phone}
       showAdminPanel={hasAdminAccess(user.permissions)}
       professional={isProvider(user.roles) ? "panel" : "register"}
+      panelLinks={panelLinks}
+      panelLinksLabel={panelLinksLabel}
     />
   );
 }

@@ -1,5 +1,6 @@
 export { LoginForm } from "./components/login-form";
 export { UserMenu, UserMenuSkeleton } from "./components/user-menu";
+export type { UserMenuLink } from "./components/user-menu-dropdown";
 export { AccountSummary } from "./components/account-summary";
 export { AccountSettings } from "./components/account-settings";
 export { SignOutButton } from "./components/sign-out-button";

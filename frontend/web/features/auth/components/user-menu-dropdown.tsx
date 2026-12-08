@@ -4,16 +4,20 @@ import {
   BriefcaseBusiness,
   ChevronDown,
   CircleUserRound,
+  Globe,
   Hammer,
   LogOut,
   Settings,
   ShieldCheck,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
 import { useSignOut } from "../hooks/use-sign-out";
+
+/** Extra links shown first, e.g. a work area's settings and audit log. */
+export type UserMenuLink = { href: string; label: string; icon: ReactNode };
 
 type UserMenuDropdownProps = {
   name: string;
@@ -22,6 +26,8 @@ type UserMenuDropdownProps = {
   showAdminPanel: boolean;
   /** "panel": has the provider role; "register": may still register as a professional. */
   professional: "panel" | "register";
+  panelLinks?: UserMenuLink[];
+  panelLinksLabel?: string;
 };
 
 /** Initials for the avatar: "Ramesh Kumar" → "RK"; a phone number → its last two digits. */
@@ -45,7 +51,14 @@ const itemClass =
  * Account dropdown in the site header: who is signed in, links to their account, settings and work areas
  * (admin / professional panel), and sign out. Follows the WAI-ARIA menu button pattern.
  */
-export function UserMenuDropdown({ name, phone, showAdminPanel, professional }: UserMenuDropdownProps) {
+export function UserMenuDropdown({
+  name,
+  phone,
+  showAdminPanel,
+  professional,
+  panelLinks = [],
+  panelLinksLabel,
+}: UserMenuDropdownProps) {
   const t = useTranslations("layout");
   const [open, setOpen] = useState(false);
   const { signOut, pending } = useSignOut();
@@ -55,6 +68,7 @@ export function UserMenuDropdown({ name, phone, showAdminPanel, professional }: 
   const menuId = useId();
   const triggerId = useId();
   const initials = initialsOf(name);
+  const inPanel = panelLinks.length > 0;
 
   const items = () => Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
 
@@ -162,9 +176,18 @@ export function UserMenuDropdown({ name, phone, showAdminPanel, professional }: 
             </div>
           </div>
 
-          <div role="group" className="mt-2 flex flex-col">
+          {inPanel && (
+            <div role="group" aria-label={panelLinksLabel} className="mt-2 flex flex-col">
+              {panelLinks.map((item) => (
+                <Fragment key={item.href}>{link(item.href, item.icon, item.label)}</Fragment>
+              ))}
+            </div>
+          )}
+
+          <div role="group" className={cn("mt-2 flex flex-col", inPanel && "border-t border-border pt-2")}>
+            {inPanel && link("/", <Globe />, t("panel.backToSite"))}
             {link("/account", <CircleUserRound />, t("account"))}
-            {link("/account/settings", <Settings />, t("settings"))}
+            {link("/account/settings", <Settings />, inPanel ? t("accountSettings") : t("settings"))}
           </div>
 
           <div
@@ -172,7 +195,7 @@ export function UserMenuDropdown({ name, phone, showAdminPanel, professional }: 
             aria-label={t("workspaces")}
             className="mt-2 flex flex-col border-t border-border pt-2"
           >
-            {showAdminPanel && link("/admin", <ShieldCheck />, t("adminPanel"))}
+            {showAdminPanel && !inPanel && link("/admin", <ShieldCheck />, t("adminPanel"))}
             {professional === "panel"
               ? link("/provider", <BriefcaseBusiness />, t("providerPanel"))
               : link("/provider/onboarding", <Hammer />, t("becomeProfessional"))}

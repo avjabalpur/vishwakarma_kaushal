@@ -54,14 +54,16 @@
     },
     "panel": {
       "navigation": "Panel navigation",
-      "backToSite": "Back to website"
+      "backToSite": "Back to website",
+      "breadcrumb": "You are here"
     },
     "adminPanel": "Admin panel",
     "providerPanel": "Professional panel",
     "accountMenu": "Account menu",
     "settings": "Settings",
     "becomeProfessional": "Become a professional",
-    "workspaces": "Workspaces"
+    "workspaces": "Workspaces",
+    "accountSettings": "Account settings"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",

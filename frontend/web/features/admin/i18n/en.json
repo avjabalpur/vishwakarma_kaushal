@@ -477,5 +477,11 @@
     "noCities": "No cities yet. Add one under Locations.",
     "hiddenNote": "This city is hidden, so nobody uses it yet. You can still prepare its services.",
     "saved": "Services in {city} saved."
+  },
+  "navGroups": {
+    "professionals": "Professionals",
+    "catalog": "Catalog",
+    "marketing": "Marketing",
+    "people": "People & access"
   }
 }

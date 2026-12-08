@@ -31,7 +31,7 @@ export default async function ProviderPanelLayout({ children }: LayoutProps<"/[l
           <PanelAccount />
         </Suspense>
       }
-      items={[
+      entries={[
         { href: "/provider", label: t("nav.dashboard"), icon: <LayoutDashboard />, exact: true },
         { href: "/provider/services", label: t("nav.services"), icon: <BriefcaseBusiness /> },
         { href: "/provider/profile", label: t("nav.profile"), icon: <UserRound /> },

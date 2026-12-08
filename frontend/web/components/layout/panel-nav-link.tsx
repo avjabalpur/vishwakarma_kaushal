@@ -1,28 +1,29 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Link, usePathname } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
 
-/** Sidebar link that highlights itself on its own page (and, unless exact, on its child pages). */
+/** Sidebar link; `active` comes from the navigation, which knows the best match for the current page. */
 export function PanelNavLink({
   href,
-  exact,
+  active,
+  nested,
   children,
 }: {
   href: string;
-  exact?: boolean;
+  active: boolean;
+  /** A page inside a group: smaller and indented. */
+  nested?: boolean;
   children: ReactNode;
 }) {
-  const pathname = usePathname();
-  const active = exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
-
   return (
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white",
+        "flex items-center gap-3 rounded-lg px-3 text-sm font-medium text-white/75 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none",
+        nested ? "h-10" : "h-11",
         active && "bg-accent text-navy-900 hover:bg-accent hover:text-navy-900",
       )}
     >
