@@ -6,7 +6,6 @@
   "unread": "{count, plural, one {# unread notification} other {# unread notifications}}",
   "unreadLabel": "Unread",
   "markAllRead": "Mark all as read",
-  "markRead": "Mark as read",
   "open": "View",
   "reason": "Reason: {reason}",
   "types": {

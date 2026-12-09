@@ -6,7 +6,6 @@
   "unread": "{count, plural, one {# अपठित सूचना} other {# अपठित सूचनाएँ}}",
   "unreadLabel": "अपठित",
   "markAllRead": "सभी को पढ़ा हुआ करें",
-  "markRead": "पढ़ा हुआ करें",
   "open": "देखें",
   "reason": "कारण: {reason}",
   "types": {

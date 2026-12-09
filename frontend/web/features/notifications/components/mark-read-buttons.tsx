@@ -23,20 +23,3 @@ export function MarkAllReadButton() {
     </div>
   );
 }
-
-export function MarkReadButton({ id }: { id: string }) {
-  const t = useTranslations("notifications");
-  const { run, pending } = useMutation();
-  return (
-    <Button
-      variant="ghost"
-      size="sm"
-      loading={pending}
-      onClick={() =>
-        run(() => browserApi.POST("/api/v1/me/notifications/{id}/read", { params: { path: { id } } }))
-      }
-    >
-      {t("markRead")}
-    </Button>
-  );
-}
