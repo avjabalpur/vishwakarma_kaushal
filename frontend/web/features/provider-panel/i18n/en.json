@@ -4,7 +4,8 @@
     "dashboard": "Dashboard",
     "profile": "My profile",
     "services": "Services & prices",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "bookings": "Bookings"
   },
   "gate": {
     "notStartedTitle": "Register as a professional first",

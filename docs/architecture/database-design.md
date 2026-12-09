@@ -600,6 +600,19 @@ CREATE INDEX ix_verification_documents_app ON verification_documents (applicatio
 
 ## 9. `marketplace`: requests, quotations, bookings, reviews, complaints
 
+> **Booking flow in use (migration 0027, decision 2026-12-09).** The customer books one professional's service directly
+> (from search). The price is agreed inside that booking: a fixed price is the agreed amount from the start; for every
+> other pricing the professional sends a quotation on the booking (`quotations.booking_id`, `quote_type = 'final'`), the
+> customer accepts or declines, and a revision withdraws the waiting one (`ux_quotations_booking_live`). Per-visit
+> services charge the visit charge copied onto the booking, waived when the accepted work costs more than the copied
+> waiver amount; a per-visit booking can also end with the visit only. Steps: `requested` → `confirmed` (or `declined`)
+> → `in_progress` (started) → `completed` with the customer's 4-digit `completion_code` (replaced after 5 wrong tries).
+> The customer cancels until work starts; the professional only after accepting. Phone numbers and the exact address are
+> shown to the other side only from `confirmed` on. Photos: `booking_photos` (`request` by the customer, `before` /
+> `after` by the professional, up to 5 each), served only to the booking's two sides. Every status change is a
+> `booking_events` row and a notification (`booking.*`). The broadcast `service_requests` path below is not used for now;
+> its tables stay for a later "compare quotes" feature. Payments are outside the app until a gateway is chosen.
+
 Two ways work is agreed, both supported:
 
 ```mermaid
@@ -1127,6 +1140,7 @@ Plain SQL files in `backend/database/migrations/`, embedded into the API and app
 | `0024_service_visit_fee_waiver.sql` | drops the 0023 columns; `provider_services.visit_fee_waived_above_paise` (visit charge waived above a work amount, per-visit services only) |
 | `0025_customer_onboarding.sql` | `users.home_region_id` and `users.onboarded_at` for customer onboarding |
 | `0026_pm_vishwakarma_and_search.sql` | `providers.pm_vishwakarma_verified_at` / `_by`: admin-confirmed PM Vishwakarma certificate, shown first in search |
+| `0027_booking_flow.sql` | Direct booking flow: booking code, city, copied price and visit charge, settled charges, completion code, step times; quotations on a booking; `booking_photos`; file purpose `booking_photo` |
 
 Rules:
 - **Never edit an applied migration**; add a new one.

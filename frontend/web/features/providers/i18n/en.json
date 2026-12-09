@@ -29,7 +29,9 @@
       "per_unit": "{price} per {unit}",
       "starting_from": "From {price}"
     },
-    "visitWaived": "No visit charge if work over {amount} is booked in the same visit"
+    "visitWaived": "No visit charge if work over {amount} is booked in the same visit",
+    "book": "Book",
+    "bookLabel": "Book {name}"
   },
   "results": {
     "count": "{count, plural, one {# professional for {service} in {city}} other {# professionals for {service} in {city}}}",

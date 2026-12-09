@@ -1,0 +1,174 @@
+{
+  "status": {
+    "requested": "Waiting for the professional",
+    "confirmed": "Confirmed",
+    "in_progress": "Work in progress",
+    "completed": "Completed",
+    "declined": "Declined",
+    "cancelled": "Cancelled"
+  },
+  "slots": {
+    "morning": "Morning (8 am – 12 pm)",
+    "afternoon": "Afternoon (12 – 4 pm)",
+    "evening": "Evening (4 – 8 pm)",
+    "flexible": "Any time"
+  },
+  "price": {
+    "per_visit": "Visit charge {price}",
+    "per_hour": "{price} per hour",
+    "per_day": "{price} per day",
+    "fixed": "{price}",
+    "per_unit": "{price} per {unit}",
+    "starting_from": "From {price}",
+    "on_inspection": "Price after inspection",
+    "visitWaived": "No visit charge if work over {amount} is booked in the same visit",
+    "howFixed": "This is a fixed price. You pay it when the work is finished.",
+    "howQuote": "The professional will tell you the exact price in the app (usually after seeing the work). Nothing is final until you accept it.",
+    "howVisit": "You pay the visit charge even if you don't go ahead with the work, unless the visit charge is waived."
+  },
+  "book": {
+    "metaTitle": "Book a professional",
+    "title": "Book {service}",
+    "unavailableTitle": "This professional can't be booked right now",
+    "unavailableText": "They may be busy or have paused new work. Choose another professional for this service.",
+    "backToServices": "Back to services",
+    "addAddressTitle": "Where is the work?",
+    "addAddressText": "Add the address where the professional should come. You can save more than one.",
+    "address": "Address",
+    "addAnother": "Add another address",
+    "date": "Date",
+    "dateHint": "From today up to 60 days ahead.",
+    "slot": "Time of day",
+    "note": "Describe the work",
+    "noteHint": "For example: \"Iron gate 8 ft wide, needs welding at the hinge\". Up to 1000 characters.",
+    "photosLater": "You can add photos of the work after booking.",
+    "submit": "Send booking request",
+    "privacy": "Your phone number and full address are shared with the professional only after they accept.",
+    "pmVishwakarma": "PM Vishwakarma"
+  },
+  "list": {
+    "customerTitle": "My bookings",
+    "customerDescription": "Your bookings with professionals, their price and progress.",
+    "providerTitle": "Bookings",
+    "providerDescription": "Booking requests from customers and the work you have accepted.",
+    "open": "Open",
+    "past": "Past",
+    "emptyOpen": "No open bookings",
+    "emptyPast": "No past bookings yet",
+    "emptyCustomerText": "Find a professional on the services page and book them.",
+    "emptyProviderText": "New booking requests from customers will appear here.",
+    "findProfessional": "Find a professional",
+    "quotationWaiting": "Price waiting for answer",
+    "total": "Total {amount}",
+    "unavailable": "Could not load bookings. Please try again."
+  },
+  "detail": {
+    "metaTitle": "Booking {code}",
+    "back": "All bookings",
+    "reference": "Booking {code}",
+    "unavailable": "Could not load this booking. Please try again.",
+    "when": "When",
+    "where": "Where",
+    "addressHidden": "The full address is shared after you accept.",
+    "customer": "Customer",
+    "professional": "Professional",
+    "call": "Call {phone}",
+    "phoneHidden": "The phone number is shared once the booking is confirmed.",
+    "customerNote": "Work described by the customer",
+    "price": "Price",
+    "agreed": "Agreed price for the work",
+    "settled": "Charges",
+    "work": "Work",
+    "visitCharge": "Visit charge",
+    "visitWaived": "Visit charge waived",
+    "total": "Total",
+    "payDirect": "Pay the professional directly. Online payment is coming later.",
+    "photos": "Photos",
+    "photoKinds": {
+      "request": "From the customer",
+      "before": "Before the work",
+      "after": "After the work"
+    },
+    "photoAlt": "Booking photo {number}",
+    "timeline": "Progress",
+    "events": {
+      "created": "Booked",
+      "confirmed": "Accepted by the professional",
+      "started": "Work started",
+      "completed": "Completed"
+    },
+    "reason": "Reason: {reason}",
+    "cancelledBy": {
+      "customer": "Cancelled by the customer.",
+      "provider": "Cancelled by the professional.",
+      "admin": "Cancelled by our team."
+    },
+    "declinedText": "The professional could not take this booking.",
+    "next": {
+      "customer": {
+        "requested": "We've sent your request. The professional will accept or decline it; you'll see the answer here and in your notifications.",
+        "confirmed": "The professional has accepted. You can call them now. Keep your completion code ready for when the work is finished.",
+        "in_progress": "The professional is working on it. When everything is done, give them your completion code.",
+        "completed": "The work is finished. Thank you for booking with Vishwakarma Kaushal.",
+        "declined": "Try another professional for this service.",
+        "cancelled": "This booking is cancelled."
+      },
+      "provider": {
+        "requested": "Accept this booking if you can come on this day. The customer's phone and address are shared once you accept.",
+        "confirmed": "Call the customer if you need to. When you reach the place, press Start.",
+        "in_progress": "Send your price for the work. When the work is finished, ask the customer for their 4-digit code.",
+        "completed": "The work is finished. Well done!",
+        "declined": "You declined this booking.",
+        "cancelled": "This booking is cancelled."
+      }
+    }
+  },
+  "code": {
+    "title": "Your completion code",
+    "text": "Give this code to the professional only when the work is finished to your satisfaction."
+  },
+  "quotation": {
+    "title": "Price for the work",
+    "material": "Includes material",
+    "noMaterial": "Material not included",
+    "status": {
+      "submitted": "Waiting for the customer",
+      "accepted": "Accepted",
+      "declined": "Declined"
+    },
+    "customerAsk": "Do you want to go ahead at this price?",
+    "accept": "Accept price",
+    "decline": "Decline",
+    "declineHint": "If you decline, the professional can send a new price, or finish with the visit only.",
+    "accepted": "You accepted this price.",
+    "send": "Send price",
+    "revise": "Send a new price",
+    "amount": "Amount (₹)",
+    "notes": "Note for the customer",
+    "notesHint": "What the price covers, for example size and material. Up to 1000 characters.",
+    "includesMaterial": "The price includes material",
+    "waiverHint": "The visit charge is waived if this price is above {amount}."
+  },
+  "actions": {
+    "accept": "Accept booking",
+    "decline": "Decline",
+    "declineReason": "Reason (optional)",
+    "confirmDecline": "Decline booking",
+    "start": "I've arrived, start",
+    "cancel": "Cancel booking",
+    "cancelReason": "Why are you cancelling?",
+    "confirmCancel": "Cancel this booking",
+    "keep": "Keep booking",
+    "complete": "Finish the work",
+    "completeCode": "Customer's 4-digit code",
+    "completeHint": "Ask the customer to read the code shown in their booking.",
+    "completeVisitOnly": "No price was accepted: finishing now charges the visit only ({amount}).",
+    "priceNeeded": "Send a price and wait for the customer to accept it before finishing.",
+    "addPhoto": "Add photo",
+    "addBefore": "Add 'before' photo",
+    "addAfter": "Add 'after' photo",
+    "uploading": "Uploading…",
+    "photoLimit": "Up to 5 photos.",
+    "done": "Done"
+  }
+}

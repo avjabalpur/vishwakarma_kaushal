@@ -2,6 +2,7 @@
 
 import {
   BriefcaseBusiness,
+  CalendarCheck,
   ChevronDown,
   CircleUserRound,
   Globe,
@@ -193,6 +194,7 @@ export function UserMenuDropdown({
           >
             {inPanel && link("/", <Globe />, t("panel.backToSite"))}
             {link("/account", <CircleUserRound />, t("account"))}
+            {!inPanel && link("/customer/bookings", <CalendarCheck />, t("myBookings"))}
             {link("/account/settings", <Settings />, inPanel ? t("accountSettings") : t("settings"))}
           </div>
 

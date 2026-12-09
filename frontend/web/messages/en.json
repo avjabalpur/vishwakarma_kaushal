@@ -63,7 +63,8 @@
     "settings": "Settings",
     "becomeProfessional": "Become a professional",
     "workspaces": "Workspaces",
-    "accountSettings": "Account settings"
+    "accountSettings": "Account settings",
+    "myBookings": "My bookings"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -129,7 +130,8 @@
       "suspended": "Your professional profile is suspended.",
       "city_unavailable": "Registration is not open in this city yet. Choose a city from the list.",
       "service_unavailable_in_city": "Some of these services are not offered in your city yet. Choose from the list.",
-      "invalid_photo": "Upload a JPG, PNG or WebP photo up to 5 MB."
+      "invalid_photo": "Upload a JPG, PNG or WebP photo up to 5 MB.",
+      "service_not_bookable": "This professional's service is not available for booking."
     },
     "verification": {
       "not_editable": "This application is with the review team and can't be changed now.",
@@ -157,6 +159,25 @@
       "not_found": "Address not found.",
       "invalid": "Enter the house or flat, a 6-digit pincode and a city from the list.",
       "too_many": "You can save up to 10 addresses. Remove one first."
+    },
+    "booking": {
+      "not_found": "Booking not found.",
+      "service_unavailable": "This professional cannot take this booking at the moment (not available, or does not serve this address's city). Choose another professional.",
+      "address_invalid": "Choose one of your saved addresses in a city we serve.",
+      "invalid": "Choose a date from today up to 60 days ahead and a time of day; keep the description under 1000 characters.",
+      "own_service": "You cannot book your own service.",
+      "too_many_open": "You have 10 bookings waiting. Wait for a reply or cancel one before booking again.",
+      "wrong_status": "This booking has moved on, so this action is not possible now. Refresh the page.",
+      "reason_required": "Tell us the reason (up to 500 characters).",
+      "invalid_quotation": "Enter an amount from ₹1 to ₹1,00,00,000; keep the note under 1000 characters.",
+      "quotation_accepted": "The customer has already accepted a price for this booking.",
+      "no_quotation_waiting": "There is no price waiting for your answer.",
+      "price_not_agreed": "Send a price and wait for the customer to accept it before finishing the work.",
+      "wrong_code": "That code is not right. Ask the customer to read the 4-digit code in their booking.",
+      "code_replaced": "Too many wrong codes. The customer now has a new code in their booking; ask them for it.",
+      "invalid_photo": "Upload a JPG, PNG or WebP photo up to 5 MB.",
+      "too_many_photos": "You can add up to 5 photos here.",
+      "photo_not_allowed": "Photos cannot be added to this booking at this step."
     }
   },
   "validation": {

@@ -71,6 +71,7 @@ api.MapPromotionEndpoints();
 api.MapReferralEndpoints();
 api.MapOfferEndpoints();
 api.MapCustomerEndpoints();
+api.MapBookingEndpoints();
 
 await app.RunAsync();
 

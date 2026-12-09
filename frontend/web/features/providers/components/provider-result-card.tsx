@@ -1,7 +1,10 @@
 import { Award, BadgeCheck, Briefcase, MapPin, Star } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { bookServicePath } from "@/features/bookings";
+import { Link } from "@/i18n/navigation";
 import { formatPaise } from "@/lib/format-money";
 import type { ProviderSearchItem } from "../types/provider-search";
 import { ProviderAvatar } from "./provider-avatar";
@@ -105,6 +108,13 @@ export function ProviderResultCard({ provider }: { provider: ProviderSearchItem 
             {t("visitWaived", { amount: money(provider.visitFeeWaivedAbovePaise) })}
           </span>
         )}
+        <Link
+          href={bookServicePath(provider.providerServiceId)}
+          className={buttonVariants({ width: "full", className: "mt-2" })}
+          aria-label={t("bookLabel", { name: provider.displayName })}
+        >
+          {t("book")}
+        </Link>
       </div>
     </Card>
   );

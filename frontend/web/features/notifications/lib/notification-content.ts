@@ -1,3 +1,4 @@
+import { bookingPath } from "@/features/bookings";
 import type { NotificationItem } from "../types/notification";
 
 /** API notification type → translation key under notifications.types. Unknown types get a generic line. */
@@ -9,7 +10,26 @@ const MESSAGE_KEYS = {
   "provider.suspended": "provider_suspended",
   "provider.reactivated": "provider_reactivated",
   "provider.photo_removed": "provider_photo_removed",
+  "booking.requested": "booking_requested",
+  "booking.confirmed": "booking_confirmed",
+  "booking.declined": "booking_declined",
+  "booking.cancelled_by_customer": "booking_cancelled_by_customer",
+  "booking.cancelled_by_provider": "booking_cancelled_by_provider",
+  "booking.started": "booking_started",
+  "booking.quotation_sent": "booking_quotation_sent",
+  "booking.quotation_accepted": "booking_quotation_accepted",
+  "booking.quotation_declined": "booking_quotation_declined",
+  "booking.completed": "booking_completed",
+  "booking.code_replaced": "booking_code_replaced",
 } as const;
+
+/** Booking notifications that go to the professional; every other booking notification goes to the customer. */
+const FOR_PROVIDER = new Set<string>([
+  "booking.requested",
+  "booking.cancelled_by_customer",
+  "booking.quotation_accepted",
+  "booking.quotation_declined",
+]);
 
 type KnownType = keyof typeof MESSAGE_KEYS;
 export type NotificationMessageKey = (typeof MESSAGE_KEYS)[KnownType] | "generic";
@@ -30,11 +50,17 @@ export function notificationContent(item: NotificationItem): NotificationContent
 
   const data = (item.data ?? {}) as Record<string, unknown>;
   const reason = typeof data.reason === "string" && data.reason.trim() ? data.reason : undefined;
-  const href =
-    item.type === "provider.photo_removed"
-      ? "/provider/profile"
-      : item.type.startsWith("provider.") || item.type === "verification.approved"
-        ? "/provider"
-        : "/provider/onboarding";
-  return { key: MESSAGE_KEYS[item.type], reason, href };
+  return { key: MESSAGE_KEYS[item.type], reason, href: hrefFor(item.type, data) };
+}
+
+function hrefFor(type: KnownType, data: Record<string, unknown>): string {
+  if (type.startsWith("booking.")) {
+    const viewer = FOR_PROVIDER.has(type) ? "provider" : "customer";
+    return typeof data.bookingId === "string"
+      ? bookingPath(viewer, data.bookingId)
+      : bookingPath(viewer, "").slice(0, -1);
+  }
+  if (type === "provider.photo_removed") return "/provider/profile";
+  if (type.startsWith("provider.") || type === "verification.approved") return "/provider";
+  return "/provider/onboarding";
 }

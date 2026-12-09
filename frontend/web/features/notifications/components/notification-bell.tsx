@@ -1,5 +1,6 @@
 import { Bell } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { getCurrentUser } from "@/features/auth/server";
 import { Link } from "@/i18n/navigation";
 import { getNotifications } from "../queries/get-notifications";
 
@@ -8,11 +9,14 @@ import { getNotifications } from "../queries/get-notifications";
  * colour, so it works on the dark phone bar and the light desktop bar. Reads the session: render inside <Suspense>.
  */
 export async function NotificationBell({ href }: { href: string }) {
+  // Signed-out visitors get no bell (and no API call for notifications).
+  if (!(await getCurrentUser())) return null;
   const [list, t] = await Promise.all([
     getNotifications().catch(() => null),
     getTranslations("notifications"),
   ]);
-  const unread = Number(list?.unreadCount ?? 0);
+  if (!list) return null; // the API is unavailable
+  const unread = Number(list.unreadCount ?? 0);
   const label = unread > 0 ? `${t("title")}: ${t("unread", { count: unread })}` : t("title");
 
   return (

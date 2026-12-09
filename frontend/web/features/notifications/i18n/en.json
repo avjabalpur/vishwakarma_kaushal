@@ -17,6 +17,17 @@
     "verification_changes_requested": "The review team asked for changes to your professional application.",
     "provider_suspended": "Your professional profile was suspended.",
     "provider_reactivated": "Your professional profile is active again. Welcome back!",
-    "provider_photo_removed": "Our team removed your profile photo because it was not suitable. Please add a clear photo of your face."
+    "provider_photo_removed": "Our team removed your profile photo because it was not suitable. Please add a clear photo of your face.",
+    "booking_requested": "You have a new booking request.",
+    "booking_confirmed": "Your booking was accepted. You can now call the professional.",
+    "booking_declined": "The professional could not take your booking.",
+    "booking_cancelled_by_customer": "A customer cancelled their booking.",
+    "booking_cancelled_by_provider": "The professional cancelled your booking.",
+    "booking_started": "The professional has started the work.",
+    "booking_quotation_sent": "The professional sent the price for the work. Please accept or decline it.",
+    "booking_quotation_accepted": "The customer accepted your price.",
+    "booking_quotation_declined": "The customer declined your price.",
+    "booking_completed": "Your booking is complete. Thank you!",
+    "booking_code_replaced": "Your completion code was changed after wrong tries. Use the new code in your booking."
   }
 }

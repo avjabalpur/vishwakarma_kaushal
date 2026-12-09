@@ -40,14 +40,14 @@ public sealed class ProviderSearchRepository(DbSession session) : IProviderSearc
                    p.pm_vishwakarma_verified_at IS NOT NULL AS PmVishwakarma,
                    m.service_id AS ServiceId, m.name_en AS ServiceNameEn, m.name_hi AS ServiceNameHi,
                    m.pricing_type AS PricingType, m.price_min_paise AS PriceMinPaise, m.price_max_paise AS PriceMaxPaise,
-                   m.unit AS Unit, m.visit_fee_waived_above_paise AS VisitFeeWaivedAbovePaise,
+                   m.unit AS Unit, m.visit_fee_waived_above_paise AS VisitFeeWaivedAbovePaise, m.provider_service_id AS ProviderServiceId,
                    count(*) OVER () AS Total
             FROM r
             JOIN providers p ON ST_DWithin(p.base_location, r.center, 100000)
                             AND ST_DWithin(p.base_location, r.center, p.service_radius_km * 1000)
             JOIN users u ON u.id = p.user_id AND u.status = 'active'
             CROSS JOIN LATERAL (
-              SELECT s.id AS service_id, COALESCE(en.name, s.slug) AS name_en, COALESCE(hi.name, en.name, s.slug) AS name_hi,
+              SELECT ps.id AS provider_service_id, s.id AS service_id, COALESCE(en.name, s.slug) AS name_en, COALESCE(hi.name, en.name, s.slug) AS name_hi,
                      ps.pricing_type, ps.price_min_paise, ps.price_max_paise, ps.unit, ps.visit_fee_waived_above_paise
               FROM provider_services ps
               JOIN categories s ON s.id = ps.category_id
@@ -78,6 +78,25 @@ public sealed class ProviderSearchRepository(DbSession session) : IProviderSearc
         public bool ServiceOffered { get; set; }
     }
 
+    public async Task<ProviderSearchItem?> GetServiceAsync(Guid providerServiceId, CancellationToken ct) =>
+        (await QueryAsync<SearchRow>("""
+            SELECT p.id AS Id, u.display_name AS DisplayName, p.business_name AS BusinessName, p.profile_photo_file_id AS PhotoId,
+                   p.experience_years AS ExperienceYears, p.rating_avg AS RatingAvg, p.rating_count AS RatingCount,
+                   p.completed_jobs_count AS CompletedJobsCount, 0::float8 AS DistanceKm,
+                   p.pm_vishwakarma_verified_at IS NOT NULL AS PmVishwakarma,
+                   s.id AS ServiceId, COALESCE(en.name, s.slug) AS ServiceNameEn, COALESCE(hi.name, en.name, s.slug) AS ServiceNameHi,
+                   ps.pricing_type AS PricingType, ps.price_min_paise AS PriceMinPaise, ps.price_max_paise AS PriceMaxPaise,
+                   ps.unit AS Unit, ps.visit_fee_waived_above_paise AS VisitFeeWaivedAbovePaise, ps.id AS ProviderServiceId, 1::bigint AS Total
+            FROM provider_services ps
+            JOIN providers p ON p.id = ps.provider_id
+            JOIN users u ON u.id = p.user_id AND u.status = 'active'
+            JOIN categories s ON s.id = ps.category_id AND s.is_active
+            LEFT JOIN category_translations en ON en.category_id = s.id AND en.locale = 'en'
+            LEFT JOIN category_translations hi ON hi.category_id = s.id AND hi.locale = 'hi'
+            WHERE ps.id = @Id AND ps.is_active AND p.status = 'approved' AND p.is_available AND p.deleted_at IS NULL
+              AND NOT EXISTS (SELECT 1 FROM categories t WHERE t.id = s.parent_id AND NOT t.is_active)
+            """, new { Id = providerServiceId }, ct).ConfigureAwait(false)).Select(r => r.ToModel()).FirstOrDefault();
+
     private sealed class SearchRow
     {
         public Guid Id { get; set; }
@@ -98,10 +117,11 @@ public sealed class ProviderSearchRepository(DbSession session) : IProviderSearc
         public long? PriceMaxPaise { get; set; }
         public string? Unit { get; set; }
         public long? VisitFeeWaivedAbovePaise { get; set; }
+        public Guid ProviderServiceId { get; set; }
         public long Total { get; set; }
 
         public ProviderSearchItem ToModel() => new(Id, DisplayName ?? "", BusinessName, PhotoId, ExperienceYears, RatingAvg, RatingCount,
             CompletedJobsCount, Math.Round(DistanceKm, 1), PmVishwakarma, ServiceId, ServiceNameEn, ServiceNameHi, PricingType,
-            PriceMinPaise, PriceMaxPaise, Unit, VisitFeeWaivedAbovePaise);
+            PriceMinPaise, PriceMaxPaise, Unit, VisitFeeWaivedAbovePaise, ProviderServiceId);
     }
 }

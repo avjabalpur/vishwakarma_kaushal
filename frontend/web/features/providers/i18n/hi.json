@@ -29,7 +29,9 @@
       "per_unit": "{price} प्रति {unit}",
       "starting_from": "{price} से शुरू"
     },
-    "visitWaived": "उसी विज़िट में {amount} से ज़्यादा का काम बुक करने पर विज़िट शुल्क नहीं"
+    "visitWaived": "उसी विज़िट में {amount} से ज़्यादा का काम बुक करने पर विज़िट शुल्क नहीं",
+    "book": "बुक करें",
+    "bookLabel": "{name} को बुक करें"
   },
   "results": {
     "count": "{city} में {service} के लिए {count} पेशेवर",

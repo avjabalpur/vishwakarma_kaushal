@@ -91,3 +91,6 @@ public sealed class M0025CustomerOnboarding() : SqlScriptMigration("0025_custome
 
 [Migration(2026120903, "Providers: PM Vishwakarma certificate checked by an admin (search priority)")]
 public sealed class M0026PmVishwakarmaAndSearch() : SqlScriptMigration("0026_pm_vishwakarma_and_search.sql");
+
+[Migration(2026120904, "Bookings: direct booking with in-booking quotation, visit charge, photos and completion code")]
+public sealed class M0027BookingFlow() : SqlScriptMigration("0027_booking_flow.sql");

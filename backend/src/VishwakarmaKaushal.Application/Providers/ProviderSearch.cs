@@ -1,3 +1,5 @@
+using VishwakarmaKaushal.Domain.Common;
+
 namespace VishwakarmaKaushal.Application.Providers;
 
 /// <summary>
@@ -22,7 +24,8 @@ public sealed record ProviderSearchItem(
     long? PriceMinPaise,
     long? PriceMaxPaise,
     string? Unit,
-    long? VisitFeeWaivedAbovePaise);
+    long? VisitFeeWaivedAbovePaise,
+    Guid ProviderServiceId);
 
 /// <summary>
 /// CityLive: the city is open to customers. ServiceOffered: the service (or one of the trade's services) is offered in
@@ -37,6 +40,9 @@ public interface IProviderSearchRepository
 
     Task<(int Total, IReadOnlyList<ProviderSearchItem> Items)> SearchAsync(Guid categoryId, Guid cityId, int offset, int limit,
         CancellationToken ct);
+
+    /// <summary>One professional's service as search shows it (distance 0), while it can be booked; null otherwise.</summary>
+    Task<ProviderSearchItem?> GetServiceAsync(Guid providerServiceId, CancellationToken ct);
 }
 
 /// <summary>
@@ -56,4 +62,11 @@ public sealed class ProviderSearch(IProviderSearchRepository repository)
         var (total, items) = await repository.SearchAsync(categoryId, cityId, (pageNumber - 1) * PageSize, PageSize, ct).ConfigureAwait(false);
         return new ProviderSearchResult(true, true, total, items);
     }
+
+    /// <summary>The professional and price shown on the booking page.</summary>
+    public async Task<Result<ProviderSearchItem>> GetServiceAsync(Guid providerServiceId, CancellationToken ct) =>
+        await repository.GetServiceAsync(providerServiceId, ct).ConfigureAwait(false) is { } item ? item : NotBookable;
+
+    public static readonly Error NotBookable =
+        Error.NotFound("provider.service_not_bookable", "This professional's service is not available for booking.");
 }

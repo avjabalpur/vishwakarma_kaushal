@@ -371,6 +371,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/provider-services/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One professional's service with its price, while it can be booked (for the booking page). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProviderSearchItem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/providers/{id}/photo": {
         parameters: {
             query?: never;
@@ -544,6 +582,84 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["MyReferral"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your bookings as a customer: open ones (soonest first) or, with past=true, finished and cancelled ones. */
+        get: {
+            parameters: {
+                query?: {
+                    past?: boolean;
+                    page?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfBookingListItem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/provider/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your bookings as a professional: open ones (soonest first) or, with past=true, finished ones. */
+        get: {
+            parameters: {
+                query?: {
+                    past?: boolean;
+                    page?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfBookingListItem"];
                     };
                 };
             };
@@ -3443,6 +3559,477 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Books a professional's service (from search) at one of your saved addresses. The professional accepts or declines. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateBookingRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CreatedBookingResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Customer: cancels before the work starts (reason required). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BookingReasonRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/quotation/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Customer: accepts or declines the professional's quotation. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["QuotationAnswerRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Professional: accepts a booking request. Phone numbers and the address are then shared. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Professional: declines a booking request (reason optional). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BookingReasonRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/provider-cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Professional: cancels an accepted booking before starting (reason required). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BookingReasonRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Professional: has arrived and starts the visit or work. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/quotation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Professional: sends (or revises) the price of the work for the customer to accept. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["QuotationRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Professional: finishes the work with the customer's 4-digit code. The price must be agreed (per-visit: visit only is allowed). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CompleteBookingRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One booking, for its customer or professional. Contacts and the exact address appear once accepted. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BookingDetail"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Adds a photo (multipart: file; JPG, PNG or WebP up to 5 MB). Customer: photos of the job until work starts. Professional: kind=before (once accepted) or kind=after (while working). Up to 5 of each. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        kind?: string;
+                    } & {
+                        file?: components["schemas"]["IFormFile"];
+                    };
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/photos/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A photo of the booking, for its customer and professional only. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    fileId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3923,6 +4510,102 @@ export interface components {
         AvailabilityRequest: {
             isAvailable: boolean;
         };
+        BookingDetail: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            status: string;
+            viewer: string;
+            /** Format: uuid */
+            providerId: string;
+            providerName: null | string;
+            providerBusinessName: null | string;
+            /** Format: uuid */
+            providerPhotoId: null | string;
+            providerPmVishwakarma: boolean;
+            providerPhone: null | string;
+            customerName: null | string;
+            customerPhone: null | string;
+            /** Format: uuid */
+            serviceId: string;
+            serviceNameEn: string;
+            serviceNameHi: string;
+            pricingType: string;
+            /** Format: int64 */
+            priceMinPaise: null | number | string;
+            /** Format: int64 */
+            priceMaxPaise: null | number | string;
+            unit: null | string;
+            /** Format: int64 */
+            visitFeePaise: null | number | string;
+            /** Format: int64 */
+            visitFeeWaivedAbovePaise: null | number | string;
+            addressLine: null | string;
+            locality: null | string;
+            city: string;
+            pincode: null | string;
+            /** Format: date */
+            scheduledDate: string;
+            timeSlot: string;
+            customerNote: null | string;
+            /** Format: int64 */
+            agreedAmountPaise: null | number | string;
+            /** Format: int64 */
+            visitChargePaise: null | number | string;
+            /** Format: int64 */
+            totalPaise: null | number | string;
+            completionCode: null | string;
+            cancelledBy: null | string;
+            reason: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            confirmedAt: null | string;
+            /** Format: date-time */
+            startedAt: null | string;
+            /** Format: date-time */
+            completedAt: null | string;
+            quotation: null | components["schemas"]["BookingQuotation"];
+            photos: components["schemas"]["BookingPhoto"][];
+        };
+        BookingListItem: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            status: string;
+            serviceNameEn: string;
+            serviceNameHi: string;
+            counterpartName: null | string;
+            /** Format: date */
+            scheduledDate: string;
+            timeSlot: string;
+            city: string;
+            locality: null | string;
+            quotationWaiting: boolean;
+            /** Format: int64 */
+            totalPaise: null | number | string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        BookingPhoto: {
+            /** Format: uuid */
+            fileId: string;
+            kind: string;
+        };
+        BookingQuotation: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            amountPaise: number | string;
+            includesMaterial: boolean;
+            notes: null | string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        BookingReasonRequest: {
+            reason: null | string;
+        };
         CancelReferralRequest: {
             reason: null | string;
         };
@@ -3990,7 +4673,24 @@ export interface components {
             referenceName?: null | string;
             referencePhone?: null | string;
         };
+        CompleteBookingRequest: {
+            code: null | string;
+        };
+        CreateBookingRequest: {
+            /** Format: uuid */
+            providerServiceId: string;
+            /** Format: uuid */
+            addressId: string;
+            /** Format: date */
+            scheduledDate: string;
+            timeSlot: null | string;
+            note: null | string;
+        };
         CreatedAddressResponse: {
+            /** Format: uuid */
+            id: string;
+        };
+        CreatedBookingResponse: {
             /** Format: uuid */
             id: string;
         };
@@ -4225,6 +4925,15 @@ export interface components {
             /** Format: int64 */
             totalCount: number | string;
         };
+        PagedResultOfBookingListItem: {
+            items: components["schemas"]["BookingListItem"][];
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            pageSize: number | string;
+            /** Format: int64 */
+            totalCount: number | string;
+        };
         PermissionDto: {
             code: string;
             description: string;
@@ -4335,6 +5044,8 @@ export interface components {
             unit: null | string;
             /** Format: int64 */
             visitFeeWaivedAbovePaise: null | number | string;
+            /** Format: uuid */
+            providerServiceId: string;
         };
         ProviderSearchResult: {
             cityLive: boolean;
@@ -4401,6 +5112,15 @@ export interface components {
             /** Format: int32 */
             priority: number | string;
             isDismissible: boolean;
+        };
+        QuotationAnswerRequest: {
+            accept: boolean;
+        };
+        QuotationRequest: {
+            /** Format: int64 */
+            amountPaise: number | string;
+            includesMaterial: boolean;
+            notes: null | string;
         };
         ReferralOffer: {
             referredType: string;

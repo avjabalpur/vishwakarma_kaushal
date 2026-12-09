@@ -121,6 +121,16 @@ internal static class ProviderEndpoints
             .WithSummary("Approved professionals for a service or trade (categoryId) in a live city (regionId), 20 per page. "
                 + "PM Vishwakarma confirmed first, then rating and distance. Empty when the city or service is not available.");
 
+        api.MapGet("/provider-services/{id:guid}", async Task<Results<Ok<ProviderSearchItem>, ProblemHttpResult>> (Guid id,
+                ProviderSearch search, HttpContext http, CancellationToken ct) =>
+            {
+                var result = await search.GetServiceAsync(id, ct);
+                return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Error!.ToProblem(http);
+            })
+            .WithTags("Providers")
+            .AllowAnonymous()
+            .WithSummary("One professional's service with its price, while it can be booked (for the booking page).");
+
         api.MapGet("/providers/{id:guid}/photo", OpenPhotoAsync)
             .WithTags("Providers")
             .AllowAnonymous()
