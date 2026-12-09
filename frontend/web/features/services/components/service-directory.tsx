@@ -26,9 +26,12 @@ export async function ServiceDirectory({ city, query }: { city: RegionItem | nul
     !needle || item.nameEn.toLowerCase().includes(needle) || item.nameHi.toLowerCase().includes(needle);
   const trades = groupTrades(all)
     .map((trade) => (matches(trade) ? trade : { ...trade, services: trade.services.filter(matches) }))
-    .filter((trade) => matches(trade) || trade.services.length > 0);
+    .filter((trade) => matches(trade) || trade.services.length > 0)
+    // Available first (green), then the rest (grey); the catalog order is kept within each group.
+    .map((trade) => ({ ...trade, services: availableFirst(trade.services, isOffered) }));
+  const sortedTrades = availableFirst(trades, isOffered);
 
-  if (trades.length === 0) return <EmptyState title={t("noMatch", { query: query ?? "" })} />;
+  if (sortedTrades.length === 0) return <EmptyState title={t("noMatch", { query: query ?? "" })} />;
 
   const href = (slug: string) => ({ pathname: `/services/${slug}`, query: city ? { city: city.id } : {} });
 
@@ -47,7 +50,7 @@ export async function ServiceDirectory({ city, query }: { city: RegionItem | nul
         </p>
       )}
       <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {trades.map((trade) => {
+        {sortedTrades.map((trade) => {
           const Icon = tradeIcon(trade.slug);
           const tradeOffered = isOffered(trade.id);
           return (
@@ -97,4 +100,9 @@ export async function ServiceDirectory({ city, query }: { city: RegionItem | nul
       </ul>
     </div>
   );
+}
+
+/** Items offered in the city first; a stable sort, so each group keeps the catalog order. */
+function availableFirst<T extends { id: string }>(items: T[], isOffered: (id: string) => boolean): T[] {
+  return items.toSorted((a, b) => Number(isOffered(b.id)) - Number(isOffered(a.id)));
 }
