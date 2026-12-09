@@ -44,6 +44,8 @@ public static class DependencyInjection
         services.AddScoped<Referrals.ReferralQueries>();
         services.AddScoped<Referrals.ReferralCommands>();
         services.AddScoped<Offers.OfferCommands>();
+        services.AddScoped<Customers.CustomerOnboarding>();
+        services.AddScoped<Addresses.AddressBook>();
         return services;
     }
 }

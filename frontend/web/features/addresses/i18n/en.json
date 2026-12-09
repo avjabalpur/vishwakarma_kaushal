@@ -1,0 +1,23 @@
+{
+  "form": {
+    "label": "Save as",
+    "labels": {
+      "home": "Home",
+      "work": "Work",
+      "other": "Other"
+    },
+    "line1": "House / flat / building",
+    "line1Hint": "For example: 12B, Shanti Apartments",
+    "line2": "Street and area (optional)",
+    "landmark": "Landmark (optional)",
+    "city": "City",
+    "cityPlaceholder": "Choose your city",
+    "pincode": "Pincode",
+    "useLocation": "Use my current location",
+    "locating": "Finding your location…",
+    "locationHelp": "Optional. Helps professionals find you.",
+    "locationSaved": "Location added.",
+    "locationDenied": "We couldn't get your location. You can still save the address.",
+    "save": "Save address"
+  }
+}

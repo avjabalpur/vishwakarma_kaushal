@@ -7,4 +7,8 @@ export type CurrentUser = {
   preferredLocale: string;
   roles: string[];
   permissions: string[];
+  /** The customer's city (a live city), or null. */
+  homeRegionId: string | null;
+  /** True until the customer finishes onboarding (name, language, city, terms). */
+  needsOnboarding: boolean;
 };

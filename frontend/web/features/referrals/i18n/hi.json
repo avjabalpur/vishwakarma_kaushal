@@ -184,5 +184,16 @@
         "days": "साइन अप के {days} दिनों में"
       }
     }
+  },
+  "welcomeOffers": {
+    "title": "आपके स्वागत ऑफ़र",
+    "help": "बुकिंग करने पर अपने आप लागू होंगे। छूट का खर्च प्लेटफ़ॉर्म देता है।",
+    "percent": "{percent}% छूट",
+    "percentMax": "{percent}% छूट, अधिकतम {max}",
+    "flat": "{amount} छूट",
+    "first": "{count, plural, one {आपकी पहली बुकिंग पर} other {आपकी पहली # बुकिंग पर}}",
+    "min": "{amount} से शुरू होने वाली बुकिंग",
+    "until": "{date} तक",
+    "allServices": "कोई भी सेवा"
   }
 }

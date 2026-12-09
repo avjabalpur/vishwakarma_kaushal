@@ -70,6 +70,7 @@ api.MapAnnouncementEndpoints();
 api.MapPromotionEndpoints();
 api.MapReferralEndpoints();
 api.MapOfferEndpoints();
+api.MapCustomerEndpoints();
 
 await app.RunAsync();
 

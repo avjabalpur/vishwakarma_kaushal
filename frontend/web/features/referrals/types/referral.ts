@@ -25,3 +25,6 @@ export function allowedRewards(party: Party, isReferred: boolean): RewardKind[] 
 }
 
 export const hasAmount = (kind: string) => kind === "booking_credit" || kind === "cash";
+
+/** A welcome offer the signed-in customer can use now (GET /me/offers). */
+export type WelcomeOffer = Schemas["WelcomeOffer"];

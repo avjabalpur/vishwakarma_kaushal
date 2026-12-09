@@ -30,6 +30,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
       preferredLocale: data.preferredLocale,
       roles: data.roles,
       permissions: data.permissions,
+      homeRegionId: data.homeRegionId ?? null,
+      needsOnboarding: data.needsOnboarding,
     };
   } catch {
     // API unreachable: show the signed-out state rather than breaking the page.

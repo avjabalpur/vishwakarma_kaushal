@@ -9,6 +9,7 @@ import {
   type MyReferral,
   type ReferralRule,
   type ReferralSummary,
+  type WelcomeOffer,
 } from "../types/referral";
 
 /** The signed-in user's code and rewards; null when signed out or the API is unavailable. */
@@ -18,6 +19,16 @@ export async function getMyReferral(): Promise<MyReferral | null> {
     return data ?? null;
   } catch {
     return null;
+  }
+}
+
+/** Welcome offers the signed-in customer can use now; empty when signed out or the API is unavailable. */
+export async function getWelcomeOffers(): Promise<WelcomeOffer[]> {
+  try {
+    const { data } = await (await getServerApi()).GET("/api/v1/me/offers");
+    return data ?? [];
+  } catch {
+    return [];
   }
 }
 

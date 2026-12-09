@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { redirect } from "@/i18n/navigation";
 import { formatIndianPhone } from "@/lib/format-phone";
-import { LOGIN_PATH } from "../config/routes";
+import { CUSTOMER_ONBOARDING_PATH, LOGIN_PATH } from "../config/routes";
 import { getCurrentUser } from "../queries/get-current-user";
 import { SignOutButton } from "./sign-out-button";
 
@@ -19,6 +19,10 @@ export async function AccountSummary() {
   ]);
   if (!user) {
     redirect({ href: { pathname: LOGIN_PATH, query: { next: "/account" } }, locale });
+    return null;
+  }
+  if (user.needsOnboarding) {
+    redirect({ href: CUSTOMER_ONBOARDING_PATH, locale });
     return null;
   }
 

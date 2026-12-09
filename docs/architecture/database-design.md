@@ -160,12 +160,17 @@ CREATE TABLE users (
   status            text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'blocked', 'deleted')),
   security_stamp    uuid NOT NULL DEFAULT gen_random_uuid(),   -- see 4.2
   last_login_at     timestamptz,
+  home_region_id    uuid REFERENCES regions (id),   -- customer's city (live when chosen); NULL: not served yet (0025)
+  onboarded_at      timestamptz,                    -- customer onboarding finished (0025)
   created_at        timestamptz NOT NULL DEFAULT now(),
   updated_at        timestamptz NOT NULL DEFAULT now()
 );
 -- one live account per phone number; deleted accounts are anonymised (section 14)
 CREATE UNIQUE INDEX ux_users_phone ON users (phone_e164) WHERE status <> 'deleted';
+CREATE INDEX ix_users_home_region ON users (home_region_id) WHERE home_region_id IS NOT NULL;
 ```
+
+**Customer onboarding** (migration 0025, decision 2026-12-09): the first sign-in creates the account; the web then asks once for name, language, city (a live city, or "not listed") and acceptance of the terms and privacy policy. Saving sets `onboarded_at` and adds `consents` rows (`terms`, `privacy`) with the policy version (`CustomerPolicies.TermsVersion`, a draft until the legal pages exist). A home address is optional at this point (`addresses`, up to 10 per user, one default, city must be live). Accounts that had a name before 0025 count as onboarded.
 
 ### 4.1 Roles and permissions
 
@@ -1116,6 +1121,7 @@ Plain SQL files in `backend/database/migrations/`, embedded into the API and app
 | `0022_referrals_and_offers.sql` | referral codes, rules and rewards, welcome offers, and the `referrals.manage` permission |
 | `0023_provider_visit_fee.sql` | a provider-wide visit charge; replaced by 0024 |
 | `0024_service_visit_fee_waiver.sql` | drops the 0023 columns; `provider_services.visit_fee_waived_above_paise` (visit charge waived above a work amount, per-visit services only) |
+| `0025_customer_onboarding.sql` | `users.home_region_id` and `users.onboarded_at` for customer onboarding |
 
 Rules:
 - **Never edit an applied migration**; add a new one.

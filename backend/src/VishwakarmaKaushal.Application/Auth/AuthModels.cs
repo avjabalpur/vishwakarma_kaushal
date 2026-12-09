@@ -29,4 +29,6 @@ public sealed record UserAccount(
     string? DisplayName,
     string PreferredLocale,
     string Status,
-    Guid SecurityStamp);
+    Guid SecurityStamp,
+    Guid? HomeRegionId = null,
+    bool IsOnboarded = true);

@@ -1,0 +1,42 @@
+{
+  "metaTitle": "Welcome",
+  "title": "Welcome to Vishwakarma Kaushal",
+  "subtitle": "A few details so we can show you professionals near you.",
+  "steps": {
+    "label": "Sign-up steps",
+    "about": "About you",
+    "address": "Address",
+    "done": "Ready"
+  },
+  "about": {
+    "heading": "About you",
+    "help": "Professionals see your name when you send them a request.",
+    "name": "Your name",
+    "nameHint": "As you'd like professionals to call you.",
+    "language": "Language",
+    "languages": {
+      "en": "English",
+      "hi": "हिन्दी (Hindi)"
+    },
+    "city": "Your city",
+    "cityHint": "We show professionals who work in your city.",
+    "cityPlaceholder": "Choose your city",
+    "cityNotListed": "My city isn't listed",
+    "terms": "I agree to the terms of use and privacy policy of Vishwakarma Kaushal.",
+    "continue": "Continue"
+  },
+  "address": {
+    "heading": "Where do you need work done?",
+    "help": "Save your home address now so booking is quicker. You can skip this and add it when you book.",
+    "save": "Save and continue",
+    "skip": "Skip for now",
+    "continue": "Continue"
+  },
+  "done": {
+    "heading": "You're all set, {name}!",
+    "inCity": "Find trusted Vishwakarma professionals in {city}.",
+    "notServed": "We're not in your city yet. You can still look around, and we'll be glad to serve you as we grow.",
+    "findService": "Find a service",
+    "account": "Go to my account"
+  }
+}

@@ -9,7 +9,9 @@ public sealed record MeResult(
     string? DisplayName,
     string PreferredLocale,
     IReadOnlyList<string> Roles,
-    IReadOnlyList<string> Permissions);
+    IReadOnlyList<string> Permissions,
+    Guid? HomeRegionId,
+    bool NeedsOnboarding);
 
 /// <summary>The signed-in user's profile, roles and permissions (used by the apps to show the right screens).</summary>
 public sealed class GetMeHandler(IUserRepository users, IUserAccessCache accessCache)
@@ -25,6 +27,7 @@ public sealed class GetMeHandler(IUserRepository users, IUserAccessCache accessC
             return NotFound;
         }
 
-        return new MeResult(user.Id, user.PhoneE164, user.DisplayName, user.PreferredLocale, access.Roles, access.Permissions);
+        return new MeResult(user.Id, user.PhoneE164, user.DisplayName, user.PreferredLocale, access.Roles, access.Permissions,
+            user.HomeRegionId, !user.IsOnboarded);
     }
 }

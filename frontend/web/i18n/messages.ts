@@ -28,6 +28,10 @@ import promotionsEn from "@/features/promotions/i18n/en.json";
 import promotionsHi from "@/features/promotions/i18n/hi.json";
 import referralsEn from "@/features/referrals/i18n/en.json";
 import referralsHi from "@/features/referrals/i18n/hi.json";
+import customerOnboardingEn from "@/features/customer-onboarding/i18n/en.json";
+import customerOnboardingHi from "@/features/customer-onboarding/i18n/hi.json";
+import addressesEn from "@/features/addresses/i18n/en.json";
+import addressesHi from "@/features/addresses/i18n/hi.json";
 
 /**
  * Message registry: app-level shared text (common, layout, errors, validation) plus one namespace per feature.
@@ -48,6 +52,8 @@ const en = {
   announcements: announcementsEn,
   promotions: promotionsEn,
   referrals: referralsEn,
+  customerOnboarding: customerOnboardingEn,
+  addresses: addressesEn,
 };
 
 const hi: typeof en = {
@@ -65,6 +71,8 @@ const hi: typeof en = {
   announcements: announcementsHi,
   promotions: promotionsHi,
   referrals: referralsHi,
+  customerOnboarding: customerOnboardingHi,
+  addresses: addressesHi,
 };
 
 export type Messages = typeof en;

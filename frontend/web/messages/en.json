@@ -146,6 +146,16 @@
       "not_found": "Setting not found.",
       "invalid_value": "The value does not match the setting's type or limits.",
       "changed": "Someone else changed this setting. Reload the page and try again."
+    },
+    "customer": {
+      "invalid_onboarding": "Enter your name (2-100 characters) and choose English or Hindi.",
+      "terms_required": "Please accept the terms of use and privacy policy to continue.",
+      "city_unavailable": "We are not in this city yet. Choose a city from the list."
+    },
+    "address": {
+      "not_found": "Address not found.",
+      "invalid": "Enter the house or flat, a 6-digit pincode and a city from the list.",
+      "too_many": "You can save up to 10 addresses. Remove one first."
     }
   },
   "validation": {

@@ -184,5 +184,16 @@
         "days": "within {days} days of sign-up"
       }
     }
+  },
+  "welcomeOffers": {
+    "title": "Your welcome offers",
+    "help": "Applied automatically when you book. The platform pays the discount.",
+    "percent": "{percent}% off",
+    "percentMax": "{percent}% off, up to {max}",
+    "flat": "{amount} off",
+    "first": "{count, plural, one {on your first booking} other {on your first # bookings}}",
+    "min": "bookings from {amount}",
+    "until": "until {date}",
+    "allServices": "any service"
   }
 }

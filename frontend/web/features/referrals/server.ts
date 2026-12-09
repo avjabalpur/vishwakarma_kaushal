@@ -1,6 +1,7 @@
 import "server-only";
 
 export { MyReferral } from "./components/my-referral";
+export { WelcomeOffers } from "./components/welcome-offers";
 export { ReferralsList } from "./components/referrals-list";
 export {
   getAdminOffers,

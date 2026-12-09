@@ -10,7 +10,8 @@ public sealed class UserRepository(DbSession session) : IUserRepository
 {
     private const string SelectAccount = """
         SELECT id AS Id, phone_e164 AS PhoneE164, display_name AS DisplayName,
-               preferred_locale AS PreferredLocale, status AS Status, security_stamp AS SecurityStamp
+               preferred_locale AS PreferredLocale, status AS Status, security_stamp AS SecurityStamp,
+               home_region_id AS HomeRegionId, onboarded_at IS NOT NULL AS IsOnboarded
         FROM users
         """;
 

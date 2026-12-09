@@ -1,5 +1,7 @@
 export const LOGIN_PATH = "/login";
 export const AFTER_LOGIN_PATH = "/account";
+/** Where a customer who has not finished onboarding is sent from the customer area. */
+export const CUSTOMER_ONBOARDING_PATH = "/customer/onboarding";
 
 /** Pages that need a signed-in user; proxy.ts sends visitors without a session to the login page. */
 export const PROTECTED_PATH_PREFIXES = ["/account", "/customer", "/provider", "/admin"] as const;
