@@ -1,0 +1,78 @@
+{
+  "meaning": {
+    "1": "Not happy",
+    "2": "Somewhat unhappy",
+    "3": "Okay",
+    "4": "Happy",
+    "5": "Very happy"
+  },
+  "stars": "Rated {rating} out of 5",
+  "summary": {
+    "average": "{rating}",
+    "ratings": "({count, plural, one {# rating} other {# ratings}})",
+    "none": "No ratings yet"
+  },
+  "input": {
+    "legend": "Your rating",
+    "hint": "1 means not happy, 5 means very happy.",
+    "star": "{rating} out of 5: {meaning}"
+  },
+  "form": {
+    "comment": "Comment (optional)",
+    "submit": "Submit rating",
+    "chooseRating": "Choose a rating from 1 to 5 to continue."
+  },
+  "booking": {
+    "title": "Ratings",
+    "rateProvider": "How happy are you with {name}'s work?",
+    "rateProviderNoName": "How happy are you with the professional's work?",
+    "rateCustomer": "How was working with {name}?",
+    "rateCustomerNoName": "How was working with this customer?",
+    "openUntil": "You can rate this booking until {date}. A rating cannot be changed later.",
+    "customerHint": "What went well, or what could be better. Your rating and comment appear on the professional's profile with your first name.",
+    "providerHint": "Was the customer clear, on time and fair? The customer sees your rating; other professionals see only their average rating.",
+    "mine": "Your rating",
+    "theirsFromProvider": "The professional's rating of you",
+    "theirsFromCustomer": "The customer's rating of you",
+    "waitingProvider": "The professional has not rated you yet.",
+    "waitingCustomer": "The customer has not rated you yet.",
+    "hidden": "Our team hid this review because it broke our rules. It does not count in the rating.",
+    "closed": "The time to rate this booking has passed."
+  },
+  "provider": {
+    "title": "What customers say",
+    "empty": "No reviews yet.",
+    "anonymous": "A customer",
+    "byline": "{name} · {service} · {date}",
+    "more": "Showing the latest {shown} of {total} reviews."
+  },
+  "counterpart": {
+    "provider": "Rating from customers",
+    "customer": "Rating from professionals"
+  },
+  "admin": {
+    "title": "Reviews",
+    "description": "Ratings customers and professionals gave each other after a booking. Hide abusive reviews: hidden reviews do not count in ratings.",
+    "statusLabel": "Status",
+    "authorLabel": "Written by",
+    "status": {
+      "published": "Published",
+      "hidden": "Hidden"
+    },
+    "author": {
+      "customer": "Customer about professional",
+      "provider": "Professional about customer"
+    },
+    "booking": "Booking {code}",
+    "between": "Customer: {customer} · Professional: {provider}",
+    "unnamed": "No name",
+    "hiddenBy": "Hidden by {name} on {date}: {reason}",
+    "noComment": "No comment.",
+    "hide": "Hide review",
+    "hideReason": "Why are you hiding it? (only admins see this)",
+    "confirmHide": "Hide review",
+    "keep": "Keep it",
+    "restore": "Publish again",
+    "empty": "No reviews here yet."
+  }
+}

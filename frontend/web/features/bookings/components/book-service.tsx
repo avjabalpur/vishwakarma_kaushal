@@ -11,6 +11,8 @@ import { getCurrentUser } from "@/features/auth/server";
 import { citiesOf } from "@/features/catalog";
 import { getRegions } from "@/features/catalog/server";
 import { ProviderAvatar } from "@/features/providers";
+import { RatingSummary } from "@/features/reviews";
+import { ProviderReviews } from "@/features/reviews/server";
 import { Link, redirect } from "@/i18n/navigation";
 import { bookServicePath } from "../lib/paths";
 import { getBookableService } from "../queries/get-bookable-service";
@@ -82,6 +84,7 @@ export async function BookService({
                 {t("book.pmVishwakarma")}
               </Badge>
             )}
+            <RatingSummary avg={service.ratingAvg} count={service.ratingCount} />
           </div>
         </div>
         <ListedPrice
@@ -124,6 +127,12 @@ export async function BookService({
           />
         )}
       </Card>
+
+      <ProviderReviews
+        providerId={service.id}
+        ratingAvg={service.ratingAvg}
+        ratingCount={service.ratingCount}
+      />
     </div>
   );
 }

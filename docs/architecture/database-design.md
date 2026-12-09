@@ -750,17 +750,23 @@ CREATE INDEX ix_booking_events_booking ON booking_events (booking_id, created_at
 
 CREATE TABLE reviews (
   id           uuid PRIMARY KEY DEFAULT uuidv7(),
-  booking_id   uuid NOT NULL UNIQUE REFERENCES bookings (id),   -- one review per booking
-  customer_id  uuid NOT NULL REFERENCES users (id),
+  booking_id   uuid NOT NULL REFERENCES bookings (id),
+  customer_id  uuid NOT NULL REFERENCES users (id),       -- the booking's two sides, whoever wrote it
   provider_id  uuid NOT NULL REFERENCES providers (id),
-  rating       smallint NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  author       text NOT NULL CHECK (author IN ('customer', 'provider')),   -- customer: about the professional
+  rating       smallint NOT NULL CHECK (rating BETWEEN 1 AND 5),          -- 1 not happy … 5 very happy
   comment      text CHECK (char_length(comment) <= 1000),
   status       text NOT NULL DEFAULT 'published' CHECK (status IN ('published', 'hidden')),
   hidden_reason text,
+  hidden_by    uuid REFERENCES users (id),
+  hidden_at    timestamptz,
   created_at   timestamptz NOT NULL DEFAULT now(),
-  updated_at   timestamptz NOT NULL DEFAULT now()
+  updated_at   timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT ux_reviews_booking_author UNIQUE (booking_id, author)          -- one review from each side
 );
-CREATE INDEX ix_reviews_provider ON reviews (provider_id, created_at DESC) WHERE status = 'published';
+CREATE INDEX ix_reviews_provider ON reviews (provider_id, created_at DESC) WHERE status = 'published' AND author = 'customer';
+CREATE INDEX ix_reviews_customer_published ON reviews (customer_id, created_at DESC) WHERE status = 'published' AND author = 'provider';
+CREATE INDEX ix_reviews_created ON reviews (created_at DESC);   -- admin list
 
 CREATE TABLE complaints (
   id               uuid PRIMARY KEY DEFAULT uuidv7(),
@@ -781,8 +787,9 @@ CREATE INDEX ix_complaints_queue ON complaints (created_at) WHERE status IN ('op
 CREATE INDEX ix_complaints_booking ON complaints (booking_id);
 ```
 
-- A review is allowed only for a `completed` booking by its customer (API rule, plus the unique index).
-- Adding or hiding a review updates `providers.rating_avg / rating_count` in the same transaction.
+- Reviews are **two-way** (decision 2026-12-09): after a `completed` booking its customer rates the professional and its professional rates the customer, once each (API rule, plus `ux_reviews_booking_author`), within `booking.review_window_days` (admin setting, default 30) of completion. A review cannot be edited.
+- Adding, hiding or restoring a review recalculates, in the same transaction, `providers.rating_avg / rating_count` (customers' published reviews) and `users.customer_rating_avg / customer_rating_count` (professionals' published reviews).
+- Customers' reviews of a professional are public with the customer's first name only. A professional's review of a customer is seen by that customer and admins; other professionals see only the customer's average on a booking.
 
 ---
 
@@ -1151,6 +1158,7 @@ Plain SQL files in `backend/database/migrations/`, embedded into the API and app
 | `0026_pm_vishwakarma_and_search.sql` | `providers.pm_vishwakarma_verified_at` / `_by`: admin-confirmed PM Vishwakarma certificate, shown first in search |
 | `0027_booking_flow.sql` | Direct booking flow: booking code, city, copied price and visit charge, settled charges, completion code, step times; quotations on a booking; `booking_photos`; file purpose `booking_photo` |
 | `0028_booking_progress.sql` | Multi-day jobs: expected finish date, `booking_updates` (progress notes, finish-date changes) with progress photos, extra-work quotations, `booking_payments` (recorded part payments, confirmed by the customer) |
+| `0029_booking_reviews.sql` | Two-way reviews: `reviews.author` (one per side per booking), moderation columns, `users.customer_rating_avg / customer_rating_count`, setting `booking.review_window_days` |
 
 Rules:
 - **Never edit an applied migration**; add a new one.

@@ -1,4 +1,5 @@
 using VishwakarmaKaushal.Application.Common;
+using VishwakarmaKaushal.Application.Reviews;
 using VishwakarmaKaushal.Domain.Common;
 
 namespace VishwakarmaKaushal.Application.Bookings;
@@ -68,6 +69,7 @@ public sealed record BookingListItem(
 /// <summary>
 /// One booking as its customer or professional sees it (Viewer: customer or provider). Phone numbers and the exact
 /// address are null until the professional accepts. CompletionCode is only for the customer, while the work is open.
+/// Reviews: the two-way ratings for the viewer (their own, the other side's, and the other side's average rating).
 /// </summary>
 public sealed record BookingDetail(
     Guid Id,
@@ -113,7 +115,8 @@ public sealed record BookingDetail(
     IReadOnlyList<BookingPhoto> Photos,
     IReadOnlyList<BookingUpdate> Updates,
     IReadOnlyList<BookingPayment> Payments,
-    long PaidPaise);
+    long PaidPaise,
+    BookingReviewState? Reviews = null);
 
 /// <summary>A professional's service the customer may book right now, with its price copied onto the booking.</summary>
 public sealed record BookableService(

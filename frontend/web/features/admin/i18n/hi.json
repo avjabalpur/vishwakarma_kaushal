@@ -15,7 +15,8 @@
     "promotions": "QR कोड",
     "cityServices": "शहर के अनुसार सेवाएँ",
     "referrals": "रेफ़रल",
-    "offers": "स्वागत ऑफ़र"
+    "offers": "स्वागत ऑफ़र",
+    "reviews": "समीक्षाएँ"
   },
   "gate": {
     "title": "एडमिन अनुमति आवश्यक है",
@@ -494,6 +495,7 @@
     "professionals": "पेशेवर",
     "catalog": "सेवा सूची",
     "marketing": "मार्केटिंग",
-    "people": "लोग और पहुँच"
+    "people": "लोग और पहुँच",
+    "marketplace": "बुकिंग और समीक्षाएँ"
   }
 }

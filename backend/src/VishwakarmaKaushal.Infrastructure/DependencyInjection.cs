@@ -50,6 +50,7 @@ public static class DependencyInjection
         services.AddScoped<Application.Addresses.IAddressRepository, Customers.AddressRepository>();
         services.AddScoped<Application.Providers.IProviderSearchRepository, Providers.ProviderSearchRepository>();
         services.AddScoped<Application.Bookings.IBookingRepository, Bookings.BookingRepository>();
+        services.AddScoped<Application.Reviews.IReviewRepository, Reviews.ReviewRepository>();
         services.AddOptions<Storage.StorageOptions>().BindConfiguration(Storage.StorageOptions.SectionName);
         services.AddSingleton<IFileStorage, Storage.LocalFileStorage>();
 

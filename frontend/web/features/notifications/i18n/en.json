@@ -33,6 +33,8 @@
     "booking_finish_date_changed": "The expected finish date of your booking changed.",
     "booking_payment_recorded": "The professional recorded a payment. Please confirm it.",
     "booking_payment_confirmed": "The customer confirmed a payment.",
-    "booking_payment_disputed": "The customer says a payment you recorded was not made."
+    "booking_payment_disputed": "The customer says a payment you recorded was not made.",
+    "booking_reviewed_by_customer": "The customer rated your work. See their review.",
+    "booking_reviewed_by_provider": "The professional rated you after your booking."
   }
 }

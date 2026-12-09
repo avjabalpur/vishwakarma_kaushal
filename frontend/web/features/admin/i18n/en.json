@@ -15,7 +15,8 @@
     "promotions": "QR codes",
     "cityServices": "Services by city",
     "referrals": "Referrals",
-    "offers": "Welcome offers"
+    "offers": "Welcome offers",
+    "reviews": "Reviews"
   },
   "gate": {
     "title": "Admin access required",
@@ -494,6 +495,7 @@
     "professionals": "Professionals",
     "catalog": "Catalog",
     "marketing": "Marketing",
-    "people": "People & access"
+    "people": "People & access",
+    "marketplace": "Bookings & reviews"
   }
 }

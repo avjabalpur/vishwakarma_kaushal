@@ -1,5 +1,6 @@
 using VishwakarmaKaushal.Application.Common;
 using VishwakarmaKaushal.Application.Common.Abstractions;
+using VishwakarmaKaushal.Application.Reviews;
 using VishwakarmaKaushal.Domain.Bookings;
 using VishwakarmaKaushal.Domain.Common;
 
@@ -12,7 +13,13 @@ public sealed record BookingPhotoFile(Stream Content, string ContentType);
 /// What both sides of a booking share: the booking page and its photos. Only the booking's customer and professional
 /// can open them; contacts and the exact address are hidden from the professional until they accept.
 /// </summary>
-public sealed class BookingViews(IBookingRepository bookings, IFileStorage files, IUnitOfWork unitOfWork, ICurrentUser currentUser, IClock clock)
+public sealed class BookingViews(
+    IBookingRepository bookings,
+    BookingReviewing reviewing,
+    IFileStorage files,
+    IUnitOfWork unitOfWork,
+    ICurrentUser currentUser,
+    IClock clock)
 {
     public async Task<Result<BookingDetail>> GetAsync(Guid bookingId, CancellationToken ct)
     {
@@ -24,17 +31,20 @@ public sealed class BookingViews(IBookingRepository bookings, IFileStorage files
         if (f.CustomerId == userId)
         {
             var codeVisible = f.Detail.Status is BookingStatus.Confirmed or BookingStatus.InProgress;
+            var reviews = await ReviewsAsync(f.Detail, ReviewAuthors.Customer, f.CustomerId, ct).ConfigureAwait(false);
             return f.Detail with
             {
                 Viewer = "customer",
                 CustomerPhone = null,
                 ProviderPhone = shares ? f.Detail.ProviderPhone : null,
                 CompletionCode = codeVisible ? f.Detail.CompletionCode : null,
+                Reviews = reviews,
             };
         }
 
         if (f.ProviderUserId == userId)
         {
+            var reviews = await ReviewsAsync(f.Detail, ReviewAuthors.Provider, f.CustomerId, ct).ConfigureAwait(false);
             return f.Detail with
             {
                 Viewer = "provider",
@@ -43,11 +53,15 @@ public sealed class BookingViews(IBookingRepository bookings, IFileStorage files
                 AddressLine = shares ? f.Detail.AddressLine : null,
                 Pincode = shares ? f.Detail.Pincode : null,
                 CompletionCode = null,
+                Reviews = reviews,
             };
         }
 
         return BookingErrors.NotFound;
     }
+
+    private Task<BookingReviewState> ReviewsAsync(BookingDetail detail, string viewer, Guid customerId, CancellationToken ct) =>
+        reviewing.GetStateAsync(detail.Id, viewer, detail.Status, detail.CompletedAt, detail.ProviderId, customerId, ct);
 
     /// <summary>
     /// Adds a photo. The customer adds photos of the job until the work starts; the professional adds "before" photos

@@ -50,6 +50,9 @@ public static class DependencyInjection
         services.AddScoped<Bookings.CustomerBookings>();
         services.AddScoped<Bookings.ProviderBookings>();
         services.AddScoped<Bookings.BookingViews>();
+        services.AddScoped<Reviews.BookingReviewing>();
+        services.AddScoped<Reviews.ReviewQueries>();
+        services.AddScoped<Reviews.ReviewModeration>();
         return services;
     }
 }

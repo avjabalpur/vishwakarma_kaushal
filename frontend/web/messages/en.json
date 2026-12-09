@@ -183,6 +183,16 @@
       "invalid_payment": "Enter an amount from ₹1 to ₹1,00,00,000 and how it was paid; keep the note under 300 characters.",
       "too_many_payments": "This booking has reached the limit of payments.",
       "payment_not_found": "There is no payment waiting for your answer."
+    },
+    "review": {
+      "not_found": "Review not found.",
+      "invalid": "Choose a rating from 1 to 5; keep the comment under 1000 characters.",
+      "not_completed": "You can rate this booking once the work is completed.",
+      "window_closed": "The time to rate this booking has passed.",
+      "already_reviewed": "You have already rated this booking.",
+      "hide_reason_required": "Give the reason for hiding this review (up to 500 characters).",
+      "already_hidden": "This review is already hidden.",
+      "not_hidden": "This review is not hidden."
     }
   },
   "validation": {

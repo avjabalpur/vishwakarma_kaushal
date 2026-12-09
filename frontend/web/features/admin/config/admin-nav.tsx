@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   Megaphone,
   SlidersHorizontal,
+  Star,
   Store,
   UsersRound,
 } from "lucide-react";
@@ -70,6 +71,14 @@ export async function getAdminNav(): Promise<{
           { href: "/admin/promotions", label: t("nav.promotions"), permissions: ["promotions.manage"] },
           { href: "/admin/referrals", label: t("nav.referrals"), permissions: ["referrals.manage"] },
           { href: "/admin/offers", label: t("nav.offers"), permissions: ["referrals.manage"] },
+        ],
+      },
+      {
+        id: "marketplace",
+        label: t("navGroups.marketplace"),
+        icon: <Star />,
+        items: [
+          { href: "/admin/reviews", label: t("nav.reviews"), permissions: ["marketplace.review.moderate"] },
         ],
       },
       {

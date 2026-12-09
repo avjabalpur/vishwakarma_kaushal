@@ -34,6 +34,8 @@ import addressesEn from "@/features/addresses/i18n/en.json";
 import addressesHi from "@/features/addresses/i18n/hi.json";
 import bookingsEn from "@/features/bookings/i18n/en.json";
 import bookingsHi from "@/features/bookings/i18n/hi.json";
+import reviewsEn from "@/features/reviews/i18n/en.json";
+import reviewsHi from "@/features/reviews/i18n/hi.json";
 
 /**
  * Message registry: app-level shared text (common, layout, errors, validation) plus one namespace per feature.
@@ -57,6 +59,7 @@ const en = {
   customerOnboarding: customerOnboardingEn,
   addresses: addressesEn,
   bookings: bookingsEn,
+  reviews: reviewsEn,
 };
 
 const hi: typeof en = {
@@ -77,6 +80,7 @@ const hi: typeof en = {
   customerOnboarding: customerOnboardingHi,
   addresses: addressesHi,
   bookings: bookingsHi,
+  reviews: reviewsHi,
 };
 
 export type Messages = typeof en;

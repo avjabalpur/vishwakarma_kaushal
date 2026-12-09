@@ -97,3 +97,6 @@ public sealed class M0027BookingFlow() : SqlScriptMigration("0027_booking_flow.s
 
 [Migration(2026120905, "Bookings: multi-day jobs (finish date, work updates, extra-work quotations, part payments)")]
 public sealed class M0028BookingProgress() : SqlScriptMigration("0028_booking_progress.sql");
+
+[Migration(2026120906, "Reviews: customer and professional rate each other after a completed booking; customer rating on users")]
+public sealed class M0029BookingReviews() : SqlScriptMigration("0029_booking_reviews.sql");

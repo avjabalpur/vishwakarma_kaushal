@@ -16,6 +16,8 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { ProviderAvatar } from "@/features/providers";
+import { RatingSummary } from "@/features/reviews";
+import { BookingReviews } from "@/features/reviews/server";
 import { Link } from "@/i18n/navigation";
 import { formatDateTime } from "@/lib/format-date";
 import { formatPaise } from "@/lib/format-money";
@@ -168,6 +170,15 @@ export async function BookingDetailView({
           <p className="font-mono text-4xl font-bold tracking-[0.3em]">{booking.completionCode}</p>
           <p className="text-sm text-muted-foreground">{t("code.text")}</p>
         </Card>
+      )}
+
+      {status === "completed" && booking.reviews && (
+        <BookingReviews
+          bookingId={booking.id}
+          viewer={viewer}
+          state={booking.reviews}
+          counterpartName={isCustomer ? booking.providerName : booking.customerName}
+        />
       )}
 
       <Section icon={<ReceiptIndianRupee />} title={t("detail.price")}>
@@ -403,10 +414,24 @@ export async function BookingDetailView({
                   {t("book.pmVishwakarma")}
                 </Badge>
               )}
+              {booking.reviews && (
+                <RatingSummary
+                  avg={booking.reviews.counterpartRatingAvg}
+                  count={booking.reviews.counterpartRatingCount}
+                />
+              )}
             </div>
           </div>
         ) : (
-          <p className="font-semibold">{booking.customerName}</p>
+          <div className="flex flex-col gap-1">
+            <p className="font-semibold">{booking.customerName}</p>
+            {booking.reviews && (
+              <RatingSummary
+                avg={booking.reviews.counterpartRatingAvg}
+                count={booking.reviews.counterpartRatingCount}
+              />
+            )}
+          </div>
         )}
         <ContactLine
           phone={isCustomer ? booking.providerPhone : booking.customerPhone}
