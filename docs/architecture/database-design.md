@@ -49,7 +49,7 @@ This document defines the Vishwakarma Kaushal database: the decisions behind it,
 | D9 | Verification evidence | **Full Aadhaar card required** (identity only, not community proof); every other evidence type optional | Product decision (2026-12-05). Stored as data in `evidence_types`, so it can change without code. **Legal review required before launch** (section 14.1) |
 | D10 | Phone number visibility | Customer and provider see each other's phone number and exact address **only after a booking is confirmed** | Privacy; keeps the agreement inside the app |
 | D11 | Reviews | **Published immediately**; admins can hide abusive ones | Product decision (2026-12-05) |
-| D12 | Retention | Verification documents deleted **90 days after the final decision**; audit log kept **3 years** | Data minimisation (DPDP Act) |
+| D12 | Retention | Verification documents are **never deleted** (decision 2026-12-09, replaces the 90-day rule); audit log kept **3 years** | Reviewers and the audit trail always have the original evidence. Legal review must confirm this against the DPDP Act and UIDAI guidance |
 | D13 | Categories | 16 trades and 86 services, listed in [`docs/product/service-categories.md`](../product/service-categories.md) | Product decision (2026-12-05) |
 
 ---
@@ -585,7 +585,7 @@ CREATE TABLE verification_documents (
 CREATE INDEX ix_verification_documents_app ON verification_documents (application_id);
 ```
 
-- Each submission attempt is its own application. A rejected provider who reapplies gets a **new** application; the old one and its documents stay for reviewers (until retention deletes the documents, section 14).
+- Each submission attempt is its own application. A rejected provider who reapplies gets a **new** application; the old one and its documents stay for reviewers (documents are never deleted, section 14).
 - Community details are stored **per application**, so reviewers see exactly what was submitted each time.
 
 ---
@@ -1026,7 +1026,7 @@ Every foreign key not covered above also gets a plain B-tree index in its migrat
 | **Consent recorded** | `consents`; every verification document references a consent row |
 | **Documents private** | `files` holds keys only; access via short-lived presigned URLs; every view audited |
 | **Phone numbers and exact addresses between users** | Hidden until a booking is **confirmed** (decision D10). Before that, providers see only the locality, city and distance of a request; customers see only the provider's public profile. The API enforces this per response |
-| **Account deletion** | User status → `deleted`; phone replaced by a non-reversible placeholder, name cleared, refresh tokens revoked and security stamp changed, verification files deleted from S3. Bookings and reviews stay for the other party's records, with the person shown as "Deleted user" |
+| **Account deletion** | User status → `deleted`; phone replaced by a non-reversible placeholder, name cleared, refresh tokens revoked and security stamp changed. Verification files are **kept** (D12). Bookings and reviews stay for the other party's records, with the person shown as "Deleted user" |
 | **Logs** | OTP codes, access and refresh tokens and document data are never logged; phone numbers are masked |
 
 Clean-up jobs (background service):
@@ -1036,7 +1036,7 @@ Clean-up jobs (background service):
 | `otp_challenges` | 24 hours |
 | Expired/revoked `refresh_tokens` | 30 days after expiry |
 | `files` stuck in `pending_upload` | 24 hours |
-| Verification documents (files in S3 and their rows) | **90 days after the application's final decision** (approved, rejected or withdrawn). The decision record and `application_events` are kept |
+| Verification documents (files in S3 and their rows) | **Never deleted** (D12) |
 | `audit_log` | 3 years |
 | Read notifications | 180 days |
 
@@ -1050,7 +1050,7 @@ Decision D9 stores full (unmasked) Aadhaar cards. This is the most sensitive dat
 | Least access | Only admins with the verification permission can request a view URL; URLs expire in 2 minutes; viewing is inline only, not offered as a download |
 | Every view audited | `audit_log` row per view (who, when, which application) |
 | No copies | Never sent to email, chat, analytics, error tracking or logs; never cached by the web app or CDN |
-| Short retention | Deleted 90 days after the final decision (D12) |
+| Retention | Never deleted (D12). Because the files are kept for good, the other controls here matter more |
 | Consent | A specific `document_verification` consent, with the policy version, before upload |
 
 > **Legal review required before launch.** Indian law restricts how private organisations may collect and store Aadhaar, UIDAI recommends using masked Aadhaar, and making Aadhaar mandatory for a private service may not be permitted. The DPDP Act also carries heavy penalties for leaks. Have a lawyer confirm D9. If they advise masked Aadhaar or optional Aadhaar, update the `evidence_types` rows; no code or schema change is needed.

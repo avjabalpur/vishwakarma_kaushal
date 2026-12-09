@@ -663,7 +663,7 @@ Decision 2026-12-05: **both the website and the mobile app use JWT.** One token 
 | Money | `bigint` **paise** (₹1 = 100). Never floating point |
 | Enums | stored as `text` with a `CHECK` constraint. Readable and easy to extend |
 | Location | PostGIS `geography(Point, 4326)` with a GiST index |
-| Deletion | soft delete (`deleted_at`) for user-facing records; documents are hard-deleted when retention ends |
+| Deletion | soft delete (`deleted_at`) for user-facing records; verification documents are never deleted |
 | Concurrency | `version` column for optimistic concurrency on records edited by several people (e.g. admin review) |
 | SQL safety | parameters only (`@ProviderId`). String-built SQL is never allowed |
 
@@ -774,7 +774,7 @@ Rules:
 - Storage keys are random (`documents/{uuid}`). Names and phone numbers never appear in keys.
 - Server-side encryption is enabled. Allowed types are images and PDF, with a size limit.
 - **Every admin view of a document is written to `audit_log`.**
-- Aadhaar: the **full Aadhaar card is required** as identity evidence (decision 2026-12-05); all other evidence is optional. Full Aadhaar files get a dedicated KMS key, 2-minute inline-only view URLs, an audit row per view, explicit consent, and deletion 90 days after the final decision. See [`database-design.md` §14.1](./database-design.md#141-full-aadhaar-card-extra-protection-and-legal-review). **Legal review is required before launch.**
+- Aadhaar: the **full Aadhaar card is required** as identity evidence (decision 2026-12-05); all other evidence is optional. Full Aadhaar files get a dedicated KMS key, 2-minute inline-only view URLs, an audit row per view, and explicit consent. They are never deleted (decision 2026-12-09). See [`database-design.md` §14.1](./database-design.md#141-full-aadhaar-card-extra-protection-and-legal-review). **Legal review is required before launch.**
 - *Future:* malware scanning of uploads before they're marked as uploaded.
 
 ---
@@ -938,7 +938,6 @@ These are intentionally **not** decided. The architecture leaves room for each o
 | Cancellation and refund policy | Bookings module configuration |
 | Launch geography | Configuration / data, not code |
 | Hosting platform (AWS service, containers, region) | Infrastructure + deployment docs |
-| Document retention and deletion periods (DPDP Act) | Background clean-up job + storage policy |
 | Notification channels (SMS, WhatsApp, push) | `INotificationSender` strategies |
 
 When a decision is made, record it as an ADR in `docs/architecture/decisions/` and update this document.

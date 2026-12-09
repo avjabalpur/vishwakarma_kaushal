@@ -313,7 +313,7 @@ Scope (decision 2026-12-05): the full marketplace is one build, with no later ph
 ### Other product decisions (2026-12-05)
 - Customer and provider see each other's phone number and exact address **only after a booking is confirmed**.
 - Reviews are **published immediately**; admins can hide abusive ones.
-- Verification documents are deleted 90 days after the final decision; the audit log is kept for 3 years.
+- Verification documents are **never deleted** (decision 2026-12-09, replaces the earlier 90-day rule): not after the final decision, not on reapplication, not on account deletion. Do not build clean-up jobs that remove them. The audit log is kept for 3 years.
 - Service categories: 16 trades and 86 services in `docs/product/service-categories.md`. Hindi names are drafts until reviewed.
 
 ### OTP (current decision)
