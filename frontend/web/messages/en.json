@@ -110,7 +110,8 @@
       "evidence_type_not_found": "Document type not found.",
       "evidence_type_locked": "This document type is always required and cannot be made optional or turned off.",
       "evidence_type_exists": "A document type with this name already exists.",
-      "invalid_evidence_type": "Enter both names (max 120 characters) and choose the kind; help texts can have up to 500 characters."
+      "invalid_evidence_type": "Enter both names (max 120 characters) and choose the kind; help texts can have up to 500 characters.",
+      "pm_vishwakarma_missing": "This professional has not uploaded a PM Vishwakarma certificate or ID card."
     },
     "forbidden": "You don't have permission to do this.",
     "provider": {

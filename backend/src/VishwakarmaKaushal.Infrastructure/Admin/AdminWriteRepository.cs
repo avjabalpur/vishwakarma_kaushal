@@ -76,6 +76,21 @@ public sealed class AdminWriteRepository(DbSession session) : IAdminWriteReposit
             WHERE id = @Id AND status = 'approved'
             """, new { Id = providerId, Reason = reason, Now = now }, cancellationToken);
 
+    public async Task<bool> HasPmVishwakarmaCertificateAsync(Guid providerId, CancellationToken cancellationToken) =>
+        (await QueryAsync<bool>("""
+            SELECT EXISTS (
+              SELECT 1 FROM verification_documents d
+              JOIN verification_applications a ON a.id = d.application_id
+              JOIN evidence_types e ON e.id = d.evidence_type_id
+              WHERE a.provider_id = @Id AND e.code = 'pm_vishwakarma_certificate')
+            """, new { Id = providerId }, cancellationToken).ConfigureAwait(false))[0];
+
+    public Task SetPmVishwakarmaAsync(Guid providerId, Guid? adminId, DateTimeOffset? verifiedAt, CancellationToken cancellationToken) =>
+        ExecuteAsync("""
+            UPDATE providers SET pm_vishwakarma_verified_at = @At, pm_vishwakarma_verified_by = @AdminId, version = version + 1
+            WHERE id = @Id
+            """, new { Id = providerId, AdminId = adminId, At = verifiedAt }, cancellationToken);
+
     public Task ReactivateProviderAsync(Guid providerId, CancellationToken cancellationToken) =>
         ExecuteAsync("""
             UPDATE providers SET status = 'approved', suspended_at = NULL, suspension_reason = NULL, version = version + 1

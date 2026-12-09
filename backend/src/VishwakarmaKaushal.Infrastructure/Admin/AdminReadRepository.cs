@@ -161,6 +161,31 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
         return new PagedResult<AdminProviderListItem>(items, page.Page, page.PageSize, rows.Count == 0 ? 0 : rows[0].Total);
     }
 
+    public async Task<PmVishwakarmaStatus> GetPmVishwakarmaAsync(Guid providerId, CancellationToken cancellationToken)
+    {
+        var rows = await QueryAsync<PmVishwakarmaRow>("""
+            SELECT EXISTS (
+                     SELECT 1 FROM verification_documents d
+                     JOIN verification_applications a ON a.id = d.application_id
+                     JOIN evidence_types e ON e.id = d.evidence_type_id
+                     WHERE a.provider_id = p.id AND e.code = 'pm_vishwakarma_certificate') AS HasCertificate,
+                   p.pm_vishwakarma_verified_at AS VerifiedAt,
+                   COALESCE(v.display_name, v.phone_e164) AS VerifiedByName
+            FROM providers p
+            LEFT JOIN users v ON v.id = p.pm_vishwakarma_verified_by
+            WHERE p.id = @Id
+            """, new { Id = providerId }, cancellationToken).ConfigureAwait(false);
+        var row = rows.FirstOrDefault();
+        return row is null ? new PmVishwakarmaStatus(false, null, null) : new PmVishwakarmaStatus(row.HasCertificate, DbTime.ToOffset(row.VerifiedAt), row.VerifiedByName);
+    }
+
+    private sealed class PmVishwakarmaRow
+    {
+        public bool HasCertificate { get; set; }
+        public DateTime? VerifiedAt { get; set; }
+        public string? VerifiedByName { get; set; }
+    }
+
     public async Task<AdminProviderAccount?> GetProviderAccountAsync(Guid providerId, CancellationToken cancellationToken)
     {
         var rows = await QueryAsync<ProviderAccountRow>("""

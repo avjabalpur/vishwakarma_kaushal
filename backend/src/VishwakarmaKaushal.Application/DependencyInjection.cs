@@ -46,6 +46,7 @@ public static class DependencyInjection
         services.AddScoped<Offers.OfferCommands>();
         services.AddScoped<Customers.CustomerOnboarding>();
         services.AddScoped<Addresses.AddressBook>();
+        services.AddScoped<VishwakarmaKaushal.Application.Providers.ProviderSearch>();
         return services;
     }
 }

@@ -152,7 +152,14 @@ public sealed record AdminProviderDetail(
     JoiningFeeDto? JoiningFee,
     WelcomeKitDto? WelcomeKit,
     bool JoiningFeeEnabled,
-    bool WelcomeKitEnabled);
+    bool WelcomeKitEnabled,
+    PmVishwakarmaStatus? PmVishwakarma = null);
+
+/// <summary>
+/// Whether the professional uploaded a PM Vishwakarma certificate or ID card, and when an admin confirmed it. Confirmed
+/// professionals are shown first in search with a badge.
+/// </summary>
+public sealed record PmVishwakarmaStatus(bool HasCertificate, DateTimeOffset? VerifiedAt, string? VerifiedByName);
 
 /// <summary>A verification document type with both languages, for the admin screen. Locked types cannot be made optional or turned off.</summary>
 public sealed record AdminEvidenceType(

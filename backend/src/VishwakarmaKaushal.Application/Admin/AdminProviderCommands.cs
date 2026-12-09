@@ -45,6 +45,27 @@ public sealed class AdminProviderCommands(
         return Result.Success();
     }
 
+    /// <summary>
+    /// Confirms (or removes) the PM Vishwakarma certificate after an admin has checked the uploaded document. Confirmed
+    /// professionals are shown first in search with a badge.
+    /// </summary>
+    public async Task<Result> SetPmVishwakarmaAsync(Guid providerId, bool verified, CancellationToken ct)
+    {
+        var adminId = currentUser.RequireUserId();
+        if (await repository.GetProviderStatusAsync(providerId, ct).ConfigureAwait(false) is null) return AdminErrors.ProviderNotFound;
+        if (verified && !await repository.HasPmVishwakarmaCertificateAsync(providerId, ct).ConfigureAwait(false))
+        {
+            return AdminErrors.PmVishwakarmaCertificateMissing;
+        }
+
+        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        await repository.SetPmVishwakarmaAsync(providerId, verified ? adminId : null, verified ? clock.UtcNow : null, ct).ConfigureAwait(false);
+        await audit.WriteAsync(new AuditEntry(adminId, "admin",
+            verified ? "provider.pm_vishwakarma_verified" : "provider.pm_vishwakarma_removed", "provider", providerId), ct).ConfigureAwait(false);
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
+        return Result.Success();
+    }
+
     public async Task<Result> ReactivateAsync(Guid providerId, CancellationToken ct)
     {
         var adminId = currentUser.RequireUserId();

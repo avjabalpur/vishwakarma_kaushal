@@ -43,7 +43,8 @@ public sealed class AdminQueries(IAdminReadRepository repository, IProviderRepos
             await repository.GetJoiningFeeAsync(providerId, ct).ConfigureAwait(false),
             await repository.GetWelcomeKitAsync(providerId, ct).ConfigureAwait(false),
             await settings.GetBooleanAsync(AppSettingKeys.ProviderJoiningFeeEnabled, ct).ConfigureAwait(false),
-            await settings.GetBooleanAsync(AppSettingKeys.ProviderWelcomeKitEnabled, ct).ConfigureAwait(false));
+            await settings.GetBooleanAsync(AppSettingKeys.ProviderWelcomeKitEnabled, ct).ConfigureAwait(false),
+            await repository.GetPmVishwakarmaAsync(providerId, ct).ConfigureAwait(false));
     }
 
     public Task<IReadOnlyList<AdminEvidenceType>> GetEvidenceTypesAsync(CancellationToken ct) => repository.GetEvidenceTypesAsync(ct);

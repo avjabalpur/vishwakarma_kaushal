@@ -433,6 +433,8 @@ CREATE TABLE providers (
   approved_at            timestamptz,
   suspended_at           timestamptz,
   suspension_reason      text,
+  pm_vishwakarma_verified_at timestamptz,                    -- admin checked the PM Vishwakarma certificate (0026)
+  pm_vishwakarma_verified_by uuid REFERENCES users (id),
   -- read-optimised aggregates, updated in the same transaction as the change that affects them
   rating_avg             numeric(3, 2) NOT NULL DEFAULT 0 CHECK (rating_avg BETWEEN 0 AND 5),
   rating_count           integer NOT NULL DEFAULT 0 CHECK (rating_count >= 0),
@@ -447,6 +449,7 @@ CREATE TABLE providers (
 
 - `status` is the **listing** state. The review process (submitted, changes requested, rejected …) lives in `verification_applications` (section 8). Approving an application sets `status = 'approved'` in the same transaction.
 - A provider appears in search only when `status = 'approved' AND is_available AND deleted_at IS NULL`.
+- **PM Vishwakarma priority** (migration 0026, decision 2026-12-09): a professional who uploaded a `pm_vishwakarma_certificate` document is shown first in search, with a badge, only after an admin confirms the document (`pm_vishwakarma_verified_at`/`_by`, audited as `provider.pm_vishwakarma_verified` / `_removed`).
 
 ```sql
 CREATE TABLE provider_services (
@@ -976,7 +979,8 @@ WHERE p.status = 'approved' AND p.is_available AND p.deleted_at IS NULL
         JOIN categories c ON c.id = ps.category_id
         WHERE ps.provider_id = p.id AND ps.is_active
           AND (c.id = @CategoryId OR c.parent_id = @CategoryId))             -- category or its children
-ORDER BY distance_m
+ORDER BY (p.pm_vishwakarma_verified_at IS NOT NULL) DESC,                     -- PM Vishwakarma first (0026)
+         p.rating_avg DESC, p.rating_count DESC, distance_m
 LIMIT @PageSize OFFSET @Offset;
 ```
 
@@ -1122,6 +1126,7 @@ Plain SQL files in `backend/database/migrations/`, embedded into the API and app
 | `0023_provider_visit_fee.sql` | a provider-wide visit charge; replaced by 0024 |
 | `0024_service_visit_fee_waiver.sql` | drops the 0023 columns; `provider_services.visit_fee_waived_above_paise` (visit charge waived above a work amount, per-visit services only) |
 | `0025_customer_onboarding.sql` | `users.home_region_id` and `users.onboarded_at` for customer onboarding |
+| `0026_pm_vishwakarma_and_search.sql` | `providers.pm_vishwakarma_verified_at` / `_by`: admin-confirmed PM Vishwakarma certificate, shown first in search |
 
 Rules:
 - **Never edit an applied migration**; add a new one.

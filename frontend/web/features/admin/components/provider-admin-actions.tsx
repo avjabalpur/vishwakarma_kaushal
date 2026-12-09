@@ -396,3 +396,33 @@ export function WelcomeKitForm({
     </div>
   );
 }
+
+/**
+ * Confirms the professional's PM Vishwakarma certificate after checking the uploaded document (they are then shown
+ * first in search with a badge), or removes the confirmation.
+ */
+export function PmVishwakarmaAction({ providerId, verified }: { providerId: string; verified: boolean }) {
+  const t = useTranslations("admin.provider.pm");
+  const { run, pending, error } = useMutation();
+  return (
+    <div className="flex flex-col gap-2">
+      {error && <FormMessage tone="error">{error}</FormMessage>}
+      <Button
+        variant={verified ? "ghost" : "outline"}
+        size="sm"
+        className="self-start"
+        loading={pending}
+        onClick={() =>
+          run(() =>
+            browserApi.PUT("/api/v1/admin/providers/{id}/pm-vishwakarma", {
+              params: { path: { id: providerId } },
+              body: { verified: !verified },
+            }),
+          )
+        }
+      >
+        {verified ? t("remove") : t("confirm")}
+      </Button>
+    </div>
+  );
+}

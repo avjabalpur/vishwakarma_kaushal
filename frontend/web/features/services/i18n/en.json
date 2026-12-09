@@ -8,9 +8,10 @@
   "page": {
     "metaTitle": "All services",
     "title": "All services",
-    "description": "Choose a trade to find Vishwakarma professionals near you.",
-    "searchedFor": "Showing all services. Provider search for “{query}” is coming soon.",
-    "comingSoon": "Professionals for this trade will appear here after launch."
+    "description": "Choose a service to find Vishwakarma professionals in your city.",
+    "searchedFor": "Services matching “{query}”.",
+    "comingSoon": "Professionals for this trade will appear here after launch.",
+    "chooseCity": "Choose your city to see which services are available near you."
   },
   "trades": {
     "welding-fabrication": "Welding & Fabrication",
@@ -29,5 +30,29 @@
     "metal-utensils": "Metal & Utensil Work",
     "jewellery": "Jewellery (Sunar) Work",
     "appliance-repair": "Appliance Repair & Installation"
+  },
+  "city": {
+    "label": "Your city",
+    "placeholder": "Choose a city",
+    "change": "Change city",
+    "show": "Show services"
+  },
+  "directory": {
+    "legendAvailable": "Available in {city}",
+    "legendSoon": "Coming soon",
+    "soonSr": "(not in your city yet)",
+    "noMatch": "No services match “{query}”."
+  },
+  "unavailable": {
+    "heading": "{service} hasn't started in {city} yet",
+    "body": "We are working to bring {service} to {city} and are adding trusted Vishwakarma professionals there. It will appear here as soon as it is available.",
+    "meanwhile": "In the meantime, you can book any of the services already available in your city.",
+    "browse": "See services in {city}"
+  },
+  "detail": {
+    "metaTitle": "{service} near you",
+    "metaDescription": "Find trusted Vishwakarma professionals for {service}.",
+    "back": "All services",
+    "chooseCity": "Choose your city to see professionals for this service."
   }
 }

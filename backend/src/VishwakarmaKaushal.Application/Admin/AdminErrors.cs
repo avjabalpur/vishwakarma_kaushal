@@ -37,6 +37,9 @@ public static class AdminErrors
 
     public static readonly Error ProviderNotFound = Error.NotFound("admin.provider_not_found", "Professional not found.");
 
+    public static readonly Error PmVishwakarmaCertificateMissing = Error.Conflict(
+        "admin.pm_vishwakarma_missing", "This professional has not uploaded a PM Vishwakarma certificate or ID card.");
+
     public static readonly Error ProviderNotApproved =
         Error.Conflict("admin.provider_not_approved", "Only approved professionals can be suspended.");
 

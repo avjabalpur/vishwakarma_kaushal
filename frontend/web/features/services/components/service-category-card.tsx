@@ -10,7 +10,7 @@ export function ServiceCategoryCard({ trade }: { trade: Trade }) {
 
   return (
     <Link
-      href={{ pathname: "/services", query: { trade: trade.slug } }}
+      href={`/services/${trade.slug}`}
       className="group flex h-full min-h-28 flex-col justify-between gap-3 rounded-(--radius-card) border border-border bg-surface p-4 shadow-(--shadow-card) transition hover:-translate-y-0.5 hover:border-accent sm:p-5"
     >
       <span className="grid size-11 place-items-center rounded-xl bg-accent-soft text-navy-900">

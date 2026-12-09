@@ -10,5 +10,31 @@
     "experience": "{years} साल का अनुभव",
     "startingFrom": "शुरुआती कीमत",
     "priceOnInspection": "जांच के बाद कीमत"
+  },
+  "result": {
+    "pmVishwakarma": "पीएम विश्वकर्मा",
+    "verified": "हमारे द्वारा सत्यापित",
+    "reviews": "{count, plural, one {(# समीक्षा)} other {(# समीक्षाएं)}}",
+    "newProfessional": "विश्वकर्मा कौशल पर नए",
+    "experience": "{years} साल का अनुभव",
+    "jobs": "{count, plural, one {# काम पूरा} other {# काम पूरे}}",
+    "nearby": "शहर के बीच के पास",
+    "distance": "शहर के बीच से {km} किमी",
+    "onInspection": "जांच के बाद कीमत",
+    "price": {
+      "per_visit": "विज़िट शुल्क {price}",
+      "per_hour": "{price} प्रति घंटा",
+      "per_day": "{price} प्रति दिन",
+      "fixed": "{price}",
+      "per_unit": "{price} प्रति {unit}",
+      "starting_from": "{price} से शुरू"
+    },
+    "visitWaived": "उसी विज़िट में {amount} से ज़्यादा का काम बुक करने पर विज़िट शुल्क नहीं"
+  },
+  "results": {
+    "count": "{city} में {service} के लिए {count} पेशेवर",
+    "pmNote": "पीएम विश्वकर्मा प्रमाणपत्र या पहचान पत्र वाले पेशेवर, जिनकी जांच हमारी टीम ने की है, पहले दिखाए जाते हैं।",
+    "emptyTitle": "{city} में अभी {service} के लिए कोई पेशेवर नहीं",
+    "emptyText": "यह सेवा आपके शहर में शुरू है और पेशेवर जुड़ रहे हैं। कृपया जल्द फिर देखें।"
   }
 }

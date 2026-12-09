@@ -29,6 +29,9 @@ public sealed record CityRequest(
 /// <summary>The professional sees this reason (5-500 characters).</summary>
 public sealed record SuspendProviderRequest(string? Reason);
 
+/// <summary>Verified true: the uploaded PM Vishwakarma certificate was checked and is genuine. False removes it.</summary>
+public sealed record PmVishwakarmaRequest(bool Verified);
+
 /// <summary>Status: received or waived. Received needs AmountPaise, Method (cash, upi, bank_transfer, cheque, other) and ReceivedOn.</summary>
 public sealed record JoiningFeeRequest(string? Status, long? AmountPaise = null, string? Method = null, string? Reference = null, DateOnly? ReceivedOn = null, string? Note = null);
 
@@ -126,6 +129,12 @@ internal static class AdminEndpoints
                 NoContentOr(await c.SuspendAsync(id, body.Reason, ct), http))
             .RequirePermission(Permissions.ProviderSuspend)
             .WithSummary("Hides an approved professional from customers and stops new work; they are notified with the reason.");
+
+        admin.MapPut("/providers/{id:guid}/pm-vishwakarma", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, PmVishwakarmaRequest b, AdminProviderCommands c, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await c.SetPmVishwakarmaAsync(id, b.Verified, ct), http))
+            .RequirePermission(Permissions.VerificationReview)
+            .WithSummary("Confirms (or removes) the professional's PM Vishwakarma certificate after checking the uploaded document; "
+                + "confirmed professionals are shown first in search.");
 
         admin.MapPost("/providers/{id:guid}/reactivate", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, AdminProviderCommands c, HttpContext http, CancellationToken ct) =>
                 NoContentOr(await c.ReactivateAsync(id, ct), http))

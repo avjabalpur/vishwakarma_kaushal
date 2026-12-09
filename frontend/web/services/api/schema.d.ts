@@ -331,6 +331,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/providers/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Approved professionals for a service or trade (categoryId) in a live city (regionId), 20 per page. PM Vishwakarma confirmed first, then rating and distance. Empty when the city or service is not available. */
+        get: {
+            parameters: {
+                query: {
+                    categoryId: string;
+                    regionId: string;
+                    page?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProviderSearchResult"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/providers/{id}/photo": {
         parameters: {
             query?: never;
@@ -475,202 +515,6 @@ export interface paths {
             };
         };
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/me/onboarding": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Finishes customer onboarding: name, language, city and acceptance of the terms and privacy policy. */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["CustomerOnboardingRequest"];
-                };
-            };
-            responses: {
-                /** @description No Content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/me/offers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Welcome offers the signed-in customer can use now (applied by the booking flow). */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["WelcomeOffer"][];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/me/addresses": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Saved addresses, the default first. */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AddressDto"][];
-                    };
-                };
-            };
-        };
-        put?: never;
-        /** Adds an address (up to 10). The first one becomes the default. */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["AddressRequest"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["CreatedAddressResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/me/addresses/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-            id: string;
-        };
-            cookie?: never;
-        };
-        get?: never;
-        /** Changes one of your addresses. */
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["AddressRequest"];
-                };
-            };
-            responses: {
-                /** @description No Content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        post?: never;
-        /** Removes one of your addresses. If it was the default, the newest other address becomes the default. */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description No Content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
         options?: never;
         head?: never;
         patch?: never;
@@ -1311,6 +1155,46 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/providers/{id}/pm-vishwakarma": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Confirms (or removes) the professional's PM Vishwakarma certificate after checking the uploaded document; confirmed professionals are shown first in search. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PmVishwakarmaRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3327,10 +3211,240 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/onboarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finishes customer onboarding: name, language, city and acceptance of the terms and privacy policy. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CustomerOnboardingRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Welcome offers the signed-in customer can use now (applied by the booking flow). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WelcomeOffer"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/addresses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Saved addresses, the default first. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AddressDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Adds an address (up to 10). The first one becomes the default. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AddressRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CreatedAddressResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/addresses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Changes one of your addresses. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AddressRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        /** Removes one of your addresses. If it was the default, the newest other address becomes the default. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AddressDto: {
+            /** Format: uuid */
+            id: string;
+            label: null | string;
+            line1: string;
+            line2: null | string;
+            landmark: null | string;
+            locality: null | string;
+            pincode: string;
+            /** Format: uuid */
+            regionId: null | string;
+            city: string;
+            cityNameHi: null | string;
+            state: string;
+            /** Format: double */
+            latitude: null | number | string;
+            /** Format: double */
+            longitude: null | number | string;
+            isDefault: boolean;
+        };
+        AddressRequest: {
+            label: null | string;
+            line1: null | string;
+            line2?: null | string;
+            landmark?: null | string;
+            locality?: null | string;
+            pincode?: null | string;
+            /** Format: uuid */
+            regionId?: null | string;
+            /** Format: double */
+            latitude?: null | number | string;
+            /** Format: double */
+            longitude?: null | number | string;
+            /** @default false */
+            isDefault: boolean;
+        };
         AdminAnnouncement: {
             /** Format: uuid */
             id: string;
@@ -3482,6 +3596,7 @@ export interface components {
             welcomeKit: null | components["schemas"]["WelcomeKitDto"];
             joiningFeeEnabled: boolean;
             welcomeKitEnabled: boolean;
+            pmVishwakarma?: null | components["schemas"]["PmVishwakarmaStatus"];
         };
         AdminProviderListItem: {
             /** Format: uuid */
@@ -3837,6 +3952,10 @@ export interface components {
             referenceName?: null | string;
             referencePhone?: null | string;
         };
+        CreatedAddressResponse: {
+            /** Format: uuid */
+            id: string;
+        };
         CreatedIdResponse: {
             /** Format: uuid */
             id: string;
@@ -3846,6 +3965,13 @@ export interface components {
             name: null | string;
             description?: null | string;
             permissions?: null | string[];
+        };
+        CustomerOnboardingRequest: {
+            displayName: null | string;
+            preferredLocale: null | string;
+            /** Format: uuid */
+            homeRegionId: null | string;
+            acceptTerms: boolean;
         };
         DocumentDto: {
             /** Format: uuid */
@@ -3915,73 +4041,6 @@ export interface components {
             refreshToken?: null | string;
             /** Format: date-time */
             refreshTokenExpiresAt?: null | string;
-        };
-        AddressDto: {
-            /** Format: uuid */
-            id: string;
-            label: null | string;
-            line1: string;
-            line2: null | string;
-            landmark: null | string;
-            locality: null | string;
-            pincode: string;
-            /** Format: uuid */
-            regionId: null | string;
-            city: string;
-            cityNameHi: null | string;
-            state: string;
-            /** Format: double */
-            latitude: null | number | string;
-            /** Format: double */
-            longitude: null | number | string;
-            isDefault: boolean;
-        };
-        AddressRequest: {
-            label: null | string;
-            line1: null | string;
-            line2?: null | string;
-            landmark?: null | string;
-            locality?: null | string;
-            pincode?: null | string;
-            /** Format: uuid */
-            regionId?: null | string;
-            /** Format: double */
-            latitude?: null | number | string;
-            /** Format: double */
-            longitude?: null | number | string;
-            isDefault?: boolean;
-        };
-        CreatedAddressResponse: {
-            /** Format: uuid */
-            id: string;
-        };
-        CustomerOnboardingRequest: {
-            displayName: null | string;
-            preferredLocale: null | string;
-            /** Format: uuid */
-            homeRegionId: null | string;
-            acceptTerms: boolean;
-        };
-        WelcomeOffer: {
-            /** Format: uuid */
-            id: string;
-            nameEn: string;
-            nameHi: null | string;
-            discountKind: string;
-            /** Format: int32 */
-            percentOff: null | number | string;
-            /** Format: int64 */
-            flatOffPaise: null | number | string;
-            /** Format: int64 */
-            maxDiscountPaise: null | number | string;
-            /** Format: int64 */
-            minBookingPaise: number | string;
-            /** Format: int32 */
-            firstBookings: number | string;
-            categoryNameEn: null | string;
-            categoryNameHi: null | string;
-            /** Format: date-time */
-            validUntil: null | string;
         };
         MeResult: {
             /** Format: uuid */
@@ -4128,6 +4187,15 @@ export interface components {
             code: string;
             description: string;
         };
+        PmVishwakarmaRequest: {
+            verified: boolean;
+        };
+        PmVishwakarmaStatus: {
+            hasCertificate: boolean;
+            /** Format: date-time */
+            verifiedAt: null | string;
+            verifiedByName: null | string;
+        };
         PromoLinkDay: {
             /** Format: date */
             day: string;
@@ -4194,6 +4262,44 @@ export interface components {
             /** Format: int32 */
             serviceRadiusKm?: null | number | string;
             languages?: null | string[];
+        };
+        ProviderSearchItem: {
+            /** Format: uuid */
+            id: string;
+            displayName: string;
+            businessName: null | string;
+            /** Format: uuid */
+            photoId: null | string;
+            /** Format: int32 */
+            experienceYears: null | number | string;
+            /** Format: double */
+            ratingAvg: number | string;
+            /** Format: int32 */
+            ratingCount: number | string;
+            /** Format: int32 */
+            completedJobsCount: number | string;
+            /** Format: double */
+            distanceKm: number | string;
+            pmVishwakarma: boolean;
+            /** Format: uuid */
+            serviceId: string;
+            serviceNameEn: string;
+            serviceNameHi: string;
+            pricingType: string;
+            /** Format: int64 */
+            priceMinPaise: null | number | string;
+            /** Format: int64 */
+            priceMaxPaise: null | number | string;
+            unit: null | string;
+            /** Format: int64 */
+            visitFeeWaivedAbovePaise: null | number | string;
+        };
+        ProviderSearchResult: {
+            cityLive: boolean;
+            serviceOffered: boolean;
+            /** Format: int32 */
+            total: number | string;
+            items: components["schemas"]["ProviderSearchItem"][];
         };
         ProviderServiceDto: {
             /** Format: uuid */
@@ -4390,6 +4496,27 @@ export interface components {
             /** Format: date */
             deliveredOn?: null | string;
             note?: null | string;
+        };
+        WelcomeOffer: {
+            /** Format: uuid */
+            id: string;
+            nameEn: string;
+            nameHi: null | string;
+            discountKind: string;
+            /** Format: int32 */
+            percentOff: null | number | string;
+            /** Format: int64 */
+            flatOffPaise: null | number | string;
+            /** Format: int64 */
+            maxDiscountPaise: null | number | string;
+            /** Format: int64 */
+            minBookingPaise: number | string;
+            /** Format: int32 */
+            firstBookings: number | string;
+            categoryNameEn: null | string;
+            categoryNameHi: null | string;
+            /** Format: date-time */
+            validUntil: null | string;
         };
     };
     responses: never;

@@ -88,3 +88,6 @@ public sealed class M0024ServiceVisitFeeWaiver() : SqlScriptMigration("0024_serv
 
 [Migration(2026120902, "Users: home city and customer onboarding")]
 public sealed class M0025CustomerOnboarding() : SqlScriptMigration("0025_customer_onboarding.sql");
+
+[Migration(2026120903, "Providers: PM Vishwakarma certificate checked by an admin (search priority)")]
+public sealed class M0026PmVishwakarmaAndSearch() : SqlScriptMigration("0026_pm_vishwakarma_and_search.sql");

@@ -436,7 +436,16 @@
     "kitSentSummary": "Sent on {sent}.",
     "kitDeliveredSummary": "Sent on {sent}, delivered on {delivered}.",
     "removePhoto": "Remove photo",
-    "removePhotoConfirm": "Remove this photo? The professional will be told and can add another."
+    "removePhotoConfirm": "Remove this photo? The professional will be told and can add another.",
+    "pm": {
+      "title": "PM Vishwakarma",
+      "verified": "Confirmed",
+      "verifiedBy": "by {name} on {date}. Shown first in search with a badge.",
+      "uploaded": "A PM Vishwakarma certificate or ID card is uploaded. Open the application, check the document, then confirm it.",
+      "none": "No PM Vishwakarma certificate or ID card uploaded.",
+      "confirm": "Confirm certificate",
+      "remove": "Remove confirmation"
+    }
   },
   "documentTypes": {
     "title": "Document types",

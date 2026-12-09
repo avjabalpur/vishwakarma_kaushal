@@ -21,6 +21,8 @@ public interface IAdminReadRepository
 
     Task<AdminProviderAccount?> GetProviderAccountAsync(Guid providerId, CancellationToken cancellationToken);
 
+    Task<PmVishwakarmaStatus> GetPmVishwakarmaAsync(Guid providerId, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<AdminProviderApplication>> GetProviderApplicationsAsync(Guid providerId, CancellationToken cancellationToken);
 
     Task<JoiningFeeDto?> GetJoiningFeeAsync(Guid providerId, CancellationToken cancellationToken);
@@ -114,4 +116,10 @@ public interface IAdminWriteRepository
     Task CreateEvidenceTypeAsync(AdminEvidenceType type, CancellationToken cancellationToken);
 
     Task UpdateEvidenceTypeAsync(AdminEvidenceType type, CancellationToken cancellationToken);
+
+    /// <summary>True when any of the professional's applications has a PM Vishwakarma certificate document.</summary>
+    Task<bool> HasPmVishwakarmaCertificateAsync(Guid providerId, CancellationToken cancellationToken);
+
+    /// <summary>Sets (adminId and now) or clears (null) the PM Vishwakarma confirmation.</summary>
+    Task SetPmVishwakarmaAsync(Guid providerId, Guid? adminId, DateTimeOffset? verifiedAt, CancellationToken cancellationToken);
 }

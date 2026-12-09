@@ -1,4 +1,4 @@
-import { ArrowLeft, BadgeIndianRupee, Gift, ShieldAlert } from "lucide-react";
+import { ArrowLeft, Award, BadgeIndianRupee, Gift, ShieldAlert } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -16,6 +16,7 @@ import { getAdminProvider } from "../queries/admin-queries";
 import { ProviderAvatar } from "@/features/providers";
 import {
   JoiningFeeForm,
+  PmVishwakarmaAction,
   ProviderStatusActions,
   RemovePhotoButton,
   WelcomeKitForm,
@@ -188,6 +189,31 @@ export async function ProviderDetail({ id }: { id: string }) {
             ) : (
               <p className="text-sm text-muted-foreground">{t("noPermission")}</p>
             )}
+          </Section>
+
+          <Section title={t("pm.title")} icon={<Award />}>
+            {detail.pmVishwakarma?.verifiedAt ? (
+              <p className="text-sm">
+                <Badge variant="accent">{t("pm.verified")}</Badge>{" "}
+                {t("pm.verifiedBy", {
+                  name: detail.pmVishwakarma.verifiedByName ?? "—",
+                  date: formatDate(detail.pmVishwakarma.verifiedAt, locale),
+                })}
+              </p>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                {detail.pmVishwakarma?.hasCertificate ? t("pm.uploaded") : t("pm.none")}
+              </p>
+            )}
+            {can("verification.review") &&
+              (detail.pmVishwakarma?.verifiedAt || detail.pmVishwakarma?.hasCertificate) && (
+                <div className="mt-3">
+                  <PmVishwakarmaAction
+                    providerId={account.providerId}
+                    verified={Boolean(detail.pmVishwakarma?.verifiedAt)}
+                  />
+                </div>
+              )}
           </Section>
 
           {showFee && (
