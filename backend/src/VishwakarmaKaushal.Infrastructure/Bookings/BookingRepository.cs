@@ -141,35 +141,126 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
             WHERE id = @Id
             """, new { Id = bookingId, NewCode = newCode }, ct);
 
-    public async Task<BookingQuotation?> GetLiveQuotationAsync(Guid bookingId, CancellationToken ct) =>
+    public async Task<BookingQuotation?> GetWaitingQuotationAsync(Guid bookingId, CancellationToken ct) =>
         (await QueryAsync<QuotationRow>("""
-            SELECT id AS Id, amount_paise AS AmountPaise, includes_material AS IncludesMaterial, notes AS Notes, status AS Status,
-                   created_at AS CreatedAt
-            FROM quotations WHERE booking_id = @Id AND status IN ('submitted', 'accepted')
+            SELECT id AS Id, kind AS Kind, amount_paise AS AmountPaise, includes_material AS IncludesMaterial, notes AS Notes,
+                   expected_finish_date AS ExpectedFinishDate, status AS Status, created_at AS CreatedAt
+            FROM quotations WHERE booking_id = @Id AND status = 'submitted'
             """, new { Id = bookingId }, ct).ConfigureAwait(false)).Select(r => r.ToModel()).FirstOrDefault();
 
-    public Task SubmitQuotationAsync(Guid bookingId, Guid providerId, QuotationInput input, DateTimeOffset now, CancellationToken ct) =>
+    public Task SubmitQuotationAsync(Guid bookingId, Guid providerId, string kind, QuotationInput input, DateTimeOffset now, CancellationToken ct) =>
         ExecuteAsync("""
             UPDATE quotations SET status = 'withdrawn', updated_at = @Now WHERE booking_id = @BookingId AND status = 'submitted';
-            INSERT INTO quotations (id, booking_id, provider_id, quote_type, amount_paise, includes_material, notes, status, created_at, updated_at)
-            VALUES (@Id, @BookingId, @ProviderId, 'final', @Amount, @Material, @Notes, 'submitted', @Now, @Now);
+            INSERT INTO quotations (id, booking_id, provider_id, quote_type, kind, amount_paise, includes_material, notes,
+                                    expected_finish_date, status, created_at, updated_at)
+            VALUES (@Id, @BookingId, @ProviderId, 'final', @Kind, @Amount, @Material, @Notes, @FinishDate::date, 'submitted', @Now, @Now);
             """, new
         {
             Id = Guid.CreateVersion7(now),
             BookingId = bookingId,
             ProviderId = providerId,
+            Kind = kind,
             Amount = input.AmountPaise,
             Material = input.IncludesMaterial,
             input.Notes,
+            FinishDate = ToDb(input.ExpectedFinishDate),
             Now = now,
         }, ct);
 
-    public Task RespondToQuotationAsync(Guid bookingId, Guid quotationId, bool accept, long amountPaise, DateTimeOffset now, CancellationToken ct) =>
+    public Task RespondToQuotationAsync(Guid bookingId, BookingQuotation quotation, bool accept, DateTimeOffset now, CancellationToken ct) =>
+        // Main: sets the agreed amount and (when given) the expected finish date. Extra: adds to the agreed amount.
         ExecuteAsync("""
             UPDATE quotations SET status = @Status, responded_at = @Now, updated_at = @Now WHERE id = @QuotationId;
-            UPDATE bookings SET agreed_amount_paise = @Amount, version = version + 1, updated_at = @Now WHERE id = @BookingId AND @Accept;
-            """, new { BookingId = bookingId, QuotationId = quotationId, Status = accept ? "accepted" : "declined", Accept = accept, Amount = amountPaise, Now = now },
-            ct);
+            UPDATE bookings
+            SET agreed_amount_paise = CASE WHEN @Kind = 'extra' THEN agreed_amount_paise + @Amount ELSE @Amount END,
+                expected_finish_date = COALESCE(@FinishDate::date, expected_finish_date),
+                version = version + 1, updated_at = @Now
+            WHERE id = @BookingId AND @Accept;
+            """, new
+        {
+            BookingId = bookingId,
+            QuotationId = quotation.Id,
+            Status = accept ? "accepted" : "declined",
+            Accept = accept,
+            quotation.Kind,
+            Amount = quotation.AmountPaise,
+            FinishDate = ToDb(quotation.ExpectedFinishDate),
+            Now = now,
+        }, ct);
+
+    public async Task<int> CountUpdatesAsync(Guid bookingId, CancellationToken ct) =>
+        (await QueryAsync<int>("SELECT count(*)::int FROM booking_updates WHERE booking_id = @Id", new { Id = bookingId }, ct).ConfigureAwait(false))[0];
+
+    public async Task AddUpdateAsync(Guid bookingId, Guid authorId, string kind, string note, DateOnly? nextVisitDate, DateOnly? newFinishDate,
+        IReadOnlyList<UpdatePhoto> photos, DateTimeOffset now, CancellationToken ct)
+    {
+        var updateId = Guid.CreateVersion7(now);
+        await ExecuteAsync("""
+            INSERT INTO booking_updates (id, booking_id, author_user_id, kind, note, next_visit_date, new_finish_date, created_at)
+            VALUES (@Id, @BookingId, @AuthorId, @Kind, @Note, @NextVisit::date, @NewFinish::date, @Now);
+            UPDATE bookings SET expected_finish_date = @NewFinish::date, version = version + 1, updated_at = @Now
+            WHERE id = @BookingId AND @NewFinish::date IS NOT NULL;
+            """, new
+        {
+            Id = updateId,
+            BookingId = bookingId,
+            AuthorId = authorId,
+            Kind = kind,
+            Note = note,
+            NextVisit = ToDb(nextVisitDate),
+            NewFinish = ToDb(newFinishDate),
+            Now = now,
+        }, ct).ConfigureAwait(false);
+
+        foreach (var photo in photos)
+        {
+            var fileId = Guid.CreateVersion7(now);
+            await ExecuteAsync("""
+                INSERT INTO files (id, owner_user_id, purpose, storage_key, content_type, size_bytes, status, uploaded_at)
+                VALUES (@FileId, @UserId, 'booking_photo', @Key, @ContentType, @Size, 'uploaded', @Now);
+                INSERT INTO booking_photos (booking_id, file_id, kind, update_id, created_at) VALUES (@BookingId, @FileId, 'progress', @UpdateId, @Now);
+                """, new
+            {
+                FileId = fileId,
+                UserId = authorId,
+                Key = photo.StorageKey,
+                photo.ContentType,
+                Size = photo.SizeBytes,
+                BookingId = bookingId,
+                UpdateId = updateId,
+                Now = now,
+            }, ct).ConfigureAwait(false);
+        }
+    }
+
+    public async Task<int> CountPaymentsAsync(Guid bookingId, CancellationToken ct) =>
+        (await QueryAsync<int>("SELECT count(*)::int FROM booking_payments WHERE booking_id = @Id", new { Id = bookingId }, ct).ConfigureAwait(false))[0];
+
+    public Task AddPaymentAsync(Guid bookingId, Guid recordedBy, PaymentInput input, DateTimeOffset now, CancellationToken ct) =>
+        ExecuteAsync("""
+            INSERT INTO booking_payments (id, booking_id, amount_paise, method, note, recorded_by, status, created_at)
+            VALUES (@Id, @BookingId, @Amount, @Method, @Note, @RecordedBy, 'pending', @Now)
+            """, new
+        {
+            Id = Guid.CreateVersion7(now),
+            BookingId = bookingId,
+            Amount = input.AmountPaise,
+            input.Method,
+            input.Note,
+            RecordedBy = recordedBy,
+            Now = now,
+        }, ct);
+
+    public async Task<bool> RespondToPaymentAsync(Guid bookingId, Guid paymentId, bool confirm, DateTimeOffset now, CancellationToken ct)
+    {
+        var connection = await session.GetConnectionAsync(ct).ConfigureAwait(false);
+        var changed = await connection.ExecuteAsync(new CommandDefinition("""
+            UPDATE booking_payments SET status = @Status, responded_at = @Now
+            WHERE id = @Id AND booking_id = @BookingId AND status = 'pending'
+            """, new { Id = paymentId, BookingId = bookingId, Status = confirm ? "confirmed" : "disputed", Now = now }, session.Transaction,
+            cancellationToken: ct)).ConfigureAwait(false);
+        return changed == 1;
+    }
 
     public async Task<int> CountPhotosAsync(Guid bookingId, string kind, CancellationToken ct) =>
         (await QueryAsync<int>("SELECT count(*)::int FROM booking_photos WHERE booking_id = @Id AND kind = @Kind",
@@ -218,7 +309,8 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
                    b.pricing_type AS PricingType, b.price_min_paise AS PriceMinPaise, b.price_max_paise AS PriceMaxPaise, b.unit AS Unit,
                    b.visit_fee_paise AS VisitFeePaise, b.visit_fee_waived_above_paise AS VisitFeeWaivedAbovePaise,
                    b.address_line AS AddressLine, b.locality AS Locality, b.city AS City, b.pincode AS Pincode,
-                   b.scheduled_date AS ScheduledDate, b.time_slot AS TimeSlot, b.customer_note AS CustomerNote,
+                   b.scheduled_date AS ScheduledDate, b.time_slot AS TimeSlot, b.expected_finish_date AS ExpectedFinishDate,
+                   b.customer_note AS CustomerNote,
                    b.agreed_amount_paise AS AgreedAmountPaise, b.visit_charge_paise AS VisitChargePaise, b.total_paise AS TotalPaise,
                    b.completion_code AS CompletionCode, b.cancelled_by AS CancelledBy, b.cancellation_reason AS Reason,
                    b.created_at AS CreatedAt, b.confirmed_at AS ConfirmedAt, b.started_at AS StartedAt, b.completed_at AS CompletedAt
@@ -233,27 +325,40 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
             """, new { Id = bookingId }, ct).ConfigureAwait(false);
         if (rows.Count == 0) return null;
 
-        // The latest quotation the customer has seen an answer to, or is answering (withdrawn revisions are history).
-        var quotation = (await QueryAsync<QuotationRow>("""
-            SELECT id AS Id, amount_paise AS AmountPaise, includes_material AS IncludesMaterial, notes AS Notes, status AS Status,
-                   created_at AS CreatedAt
+        // Every quotation the customer has answered or is answering (withdrawn revisions are history), oldest first.
+        var quotations = (await QueryAsync<QuotationRow>("""
+            SELECT id AS Id, kind AS Kind, amount_paise AS AmountPaise, includes_material AS IncludesMaterial, notes AS Notes,
+                   expected_finish_date AS ExpectedFinishDate, status AS Status, created_at AS CreatedAt
             FROM quotations WHERE booking_id = @Id AND status IN ('submitted', 'accepted', 'declined')
-            ORDER BY created_at DESC LIMIT 1
-            """, new { Id = bookingId }, ct).ConfigureAwait(false)).Select(q => q.ToModel()).FirstOrDefault();
+            ORDER BY created_at
+            """, new { Id = bookingId }, ct).ConfigureAwait(false)).Select(q => q.ToModel()).ToList();
 
-        var photos = (await QueryAsync<PhotoListRow>("""
-            SELECT bp.file_id AS FileId, bp.kind AS Kind FROM booking_photos bp
+        var photoRows = await QueryAsync<PhotoListRow>("""
+            SELECT bp.file_id AS FileId, bp.kind AS Kind, bp.update_id AS UpdateId FROM booking_photos bp
             JOIN files f ON f.id = bp.file_id AND f.status = 'uploaded'
             WHERE bp.booking_id = @Id ORDER BY bp.created_at
-            """, new { Id = bookingId }, ct).ConfigureAwait(false)).Select(p => new BookingPhoto(p.FileId, p.Kind)).ToList();
+            """, new { Id = bookingId }, ct).ConfigureAwait(false);
+        var photos = photoRows.Where(p => p.UpdateId is null).Select(p => new BookingPhoto(p.FileId, p.Kind)).ToList();
+
+        var updates = (await QueryAsync<UpdateRow>("""
+            SELECT id AS Id, kind AS Kind, note AS Note, next_visit_date AS NextVisitDate, new_finish_date AS NewFinishDate, created_at AS CreatedAt
+            FROM booking_updates WHERE booking_id = @Id ORDER BY created_at
+            """, new { Id = bookingId }, ct).ConfigureAwait(false))
+            .Select(u => u.ToModel(photoRows.Where(p => p.UpdateId == u.Id).Select(p => p.FileId).ToList())).ToList();
+
+        var payments = (await QueryAsync<PaymentRow>("""
+            SELECT id AS Id, amount_paise AS AmountPaise, method AS Method, note AS Note, status AS Status, created_at AS CreatedAt
+            FROM booking_payments WHERE booking_id = @Id ORDER BY created_at
+            """, new { Id = bookingId }, ct).ConfigureAwait(false)).Select(p => p.ToModel()).ToList();
+        var paid = payments.Where(p => p.Status == "confirmed").Sum(p => p.AmountPaise);
 
         var r = rows[0];
         var detail = new BookingDetail(r.Id, r.Code, r.Status, "", r.ProviderId, r.ProviderName, r.ProviderBusinessName, r.ProviderPhotoId,
             r.ProviderPmVishwakarma, r.ProviderPhone, r.CustomerName, r.CustomerPhone, r.ServiceId, r.ServiceNameEn, r.ServiceNameHi, r.PricingType,
             r.PriceMinPaise, r.PriceMaxPaise, r.Unit, r.VisitFeePaise, r.VisitFeeWaivedAbovePaise, r.AddressLine, r.Locality, r.City, r.Pincode,
-            DateOnly.FromDateTime(r.ScheduledDate), r.TimeSlot, r.CustomerNote, r.AgreedAmountPaise, r.VisitChargePaise, r.TotalPaise,
+            DateOnly.FromDateTime(r.ScheduledDate), r.TimeSlot, ToDate(r.ExpectedFinishDate), r.CustomerNote, r.AgreedAmountPaise, r.VisitChargePaise, r.TotalPaise,
             r.CompletionCode, r.CancelledBy, r.Reason, DbTime.ToOffset(r.CreatedAt), DbTime.ToOffset(r.ConfirmedAt), DbTime.ToOffset(r.StartedAt),
-            DbTime.ToOffset(r.CompletedAt), quotation, photos);
+            DbTime.ToOffset(r.CompletedAt), quotations, photos, updates, payments, paid);
         return (detail, r.CustomerId, r.ProviderUserId);
     }
 
@@ -274,7 +379,8 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
                    COALESCE(hi.name, en.name, c.slug) AS ServiceNameHi, {counterpart} AS CounterpartName,
                    b.scheduled_date AS ScheduledDate, b.time_slot AS TimeSlot, b.city AS City, b.locality AS Locality,
                    EXISTS (SELECT 1 FROM quotations q WHERE q.booking_id = b.id AND q.status = 'submitted') AS QuotationWaiting,
-                   b.total_paise AS TotalPaise, b.created_at AS CreatedAt, count(*) OVER () AS Total
+                   b.total_paise AS TotalPaise, b.expected_finish_date AS ExpectedFinishDate, b.created_at AS CreatedAt,
+                   count(*) OVER () AS Total
             FROM bookings b
             JOIN providers p ON p.id = b.provider_id
             JOIN users pu ON pu.id = p.user_id
@@ -288,7 +394,7 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
             """, new { OwnerId = ownerId, page.Skip, Take = page.PageSize }, ct).ConfigureAwait(false);
 
         var items = rows.Select(r => new BookingListItem(r.Id, r.Code, r.Status, r.ServiceNameEn, r.ServiceNameHi, r.CounterpartName,
-            DateOnly.FromDateTime(r.ScheduledDate), r.TimeSlot, r.City, r.Locality, r.QuotationWaiting, r.TotalPaise, DbTime.ToOffset(r.CreatedAt))).ToList();
+            DateOnly.FromDateTime(r.ScheduledDate), r.TimeSlot, r.City, r.Locality, r.QuotationWaiting, r.TotalPaise, ToDate(r.ExpectedFinishDate), DbTime.ToOffset(r.CreatedAt))).ToList();
         return new PagedResult<BookingListItem>(items, page.Page, page.PageSize, rows.Count == 0 ? 0 : rows[0].Total);
     }
 
@@ -313,18 +419,50 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
 
     private sealed record PhotoRow(string StorageKey, string ContentType, Guid CustomerId, Guid ProviderUserId);
 
-    private sealed record PhotoListRow(Guid FileId, string Kind);
+    private sealed record PhotoListRow(Guid FileId, string Kind, Guid? UpdateId);
+
+    private static DateTime? ToDb(DateOnly? date) => date?.ToDateTime(TimeOnly.MinValue);
+
+    private static DateOnly? ToDate(DateTime? value) => value is { } v ? DateOnly.FromDateTime(v) : null;
+
+    private sealed class UpdateRow
+    {
+        public Guid Id { get; set; }
+        public string Kind { get; set; } = "";
+        public string Note { get; set; } = "";
+        public DateTime? NextVisitDate { get; set; }
+        public DateTime? NewFinishDate { get; set; }
+        public DateTime CreatedAt { get; set; }
+
+        public BookingUpdate ToModel(IReadOnlyList<Guid> photoIds) =>
+            new(Id, Kind, Note, ToDate(NextVisitDate), ToDate(NewFinishDate), DbTime.ToOffset(CreatedAt), photoIds);
+    }
+
+    private sealed class PaymentRow
+    {
+        public Guid Id { get; set; }
+        public long AmountPaise { get; set; }
+        public string Method { get; set; } = "";
+        public string? Note { get; set; }
+        public string Status { get; set; } = "";
+        public DateTime CreatedAt { get; set; }
+
+        public BookingPayment ToModel() => new(Id, AmountPaise, Method, Note, Status, DbTime.ToOffset(CreatedAt));
+    }
 
     private sealed class QuotationRow
     {
         public Guid Id { get; set; }
+        public string Kind { get; set; } = "";
         public long AmountPaise { get; set; }
         public bool IncludesMaterial { get; set; }
         public string? Notes { get; set; }
+        public DateTime? ExpectedFinishDate { get; set; }
         public string Status { get; set; } = "";
         public DateTime CreatedAt { get; set; }
 
-        public BookingQuotation ToModel() => new(Id, AmountPaise, IncludesMaterial, Notes, Status, DbTime.ToOffset(CreatedAt));
+        public BookingQuotation ToModel() =>
+            new(Id, Kind, AmountPaise, IncludesMaterial, Notes, ToDate(ExpectedFinishDate), Status, DbTime.ToOffset(CreatedAt));
     }
 
     private sealed class ListRow
@@ -341,6 +479,7 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
         public string? Locality { get; set; }
         public bool QuotationWaiting { get; set; }
         public long? TotalPaise { get; set; }
+        public DateTime? ExpectedFinishDate { get; set; }
         public DateTime CreatedAt { get; set; }
         public long Total { get; set; }
     }
@@ -375,6 +514,7 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
         public string? Pincode { get; set; }
         public DateTime ScheduledDate { get; set; }
         public string TimeSlot { get; set; } = "";
+        public DateTime? ExpectedFinishDate { get; set; }
         public string? CustomerNote { get; set; }
         public long? AgreedAmountPaise { get; set; }
         public long? VisitChargePaise { get; set; }

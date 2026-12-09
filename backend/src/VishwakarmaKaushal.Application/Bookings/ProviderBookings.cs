@@ -14,6 +14,7 @@ namespace VishwakarmaKaushal.Application.Bookings;
 public sealed class ProviderBookings(
     IBookingRepository bookings,
     IProviderRepository providers,
+    IFileStorage files,
     INotificationWriter notifications,
     IUnitOfWork unitOfWork,
     ICurrentUser currentUser,
@@ -58,11 +59,18 @@ public sealed class ProviderBookings(
             (b, now) => bookings.CancelAsync(b.Id, "provider", clean, now, ct), ct);
     }
 
-    /// <summary>Sends the price of the work. A waiting quotation is replaced; none can follow an accepted one.</summary>
+    /// <summary>
+    /// Sends a price. Before a price is agreed it is the main price of the work (with an optional expected finish date);
+    /// afterwards it is extra work, added to the price once the customer accepts. A waiting quotation is replaced.
+    /// </summary>
     public async Task<Result> SendQuotationAsync(Guid bookingId, QuotationInput input, CancellationToken ct)
     {
         var notes = string.IsNullOrWhiteSpace(input.Notes) ? null : input.Notes.Trim();
-        if (input.AmountPaise is < 100 or > MaxQuotationPaise || notes is { Length: > 1000 }) return BookingErrors.InvalidQuotation;
+        var today = BookingTime.TodayInIndia(clock.UtcNow);
+        if (input.AmountPaise is < 100 or > MaxQuotationPaise || notes is { Length: > 1000 } || !IsWithinYear(input.ExpectedFinishDate, today))
+        {
+            return BookingErrors.InvalidQuotation;
+        }
 
         var (providerId, error) = await OwnProviderAsync(ct).ConfigureAwait(false);
         if (error is not null) return error;
@@ -73,10 +81,11 @@ public sealed class ProviderBookings(
         if (booking is null || booking.ProviderId != providerId) return BookingErrors.NotFound;
         if (!BookingStatus.AllowsQuotation(booking.Status)) return BookingErrors.WrongStatus;
 
-        var live = await bookings.GetLiveQuotationAsync(bookingId, ct).ConfigureAwait(false);
-        if (live is { Status: "accepted" }) return BookingErrors.QuotationAlreadyAccepted;
+        var kind = QuotationKinds.For(booking.AgreedAmountPaise);
+        if (kind == QuotationKinds.Extra && booking.Status != BookingStatus.InProgress) return BookingErrors.ExtraNeedsWork;
+        var clean = input with { Notes = notes, ExpectedFinishDate = kind == QuotationKinds.Main ? input.ExpectedFinishDate : null };
 
-        await bookings.SubmitQuotationAsync(bookingId, providerId, input with { Notes = notes }, now, ct).ConfigureAwait(false);
+        await bookings.SubmitQuotationAsync(bookingId, providerId, kind, clean, now, ct).ConfigureAwait(false);
         await notifications.AddAsync(booking.CustomerId, "booking.quotation_sent", new { bookingId, code = booking.Code }, ct).ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
         return Result.Success();
@@ -121,6 +130,133 @@ public sealed class ProviderBookings(
         await transaction.CommitAsync(ct).ConfigureAwait(false);
         return Result.Success();
     }
+
+    /// <summary>
+    /// A work update for the customer: what was done, optionally the next visit date and up to 3 photos. Allowed once
+    /// accepted and until the work is finished.
+    /// </summary>
+    public async Task<Result> PostUpdateAsync(Guid bookingId, string? note, DateOnly? nextVisitDate,
+        IReadOnlyList<(Stream Content, long Length)> photos, CancellationToken ct)
+    {
+        var clean = note?.Trim();
+        var today = BookingTime.TodayInIndia(clock.UtcNow);
+        if (string.IsNullOrEmpty(clean) || clean.Length > 1000 || !IsWithinYear(nextVisitDate, today)
+            || photos.Count > BookingProgress.MaxPhotosPerUpdate)
+        {
+            return BookingErrors.InvalidUpdate;
+        }
+
+        var (providerId, error) = await OwnProviderAsync(ct).ConfigureAwait(false);
+        if (error is not null) return error;
+
+        // Read and check the photos before anything is written.
+        var checkedPhotos = new List<(MemoryStream Buffer, string ContentType)>();
+        try
+        {
+            foreach (var (content, length) in photos)
+            {
+                var photo = await ReadPhotoAsync(content, length, ct).ConfigureAwait(false);
+                if (photo is null) return BookingErrors.InvalidUpdate;
+                checkedPhotos.Add(photo.Value);
+            }
+
+            return await AddUpdateAsync(bookingId, providerId, "progress", clean, nextVisitDate, null, checkedPhotos, "booking.update_posted", ct)
+                .ConfigureAwait(false);
+        }
+        finally
+        {
+            foreach (var (buffer, _) in checkedPhotos) await buffer.DisposeAsync().ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Changes the expected finish date, with a reason the customer sees.</summary>
+    public async Task<Result> ChangeFinishDateAsync(Guid bookingId, DateOnly date, string? reason, CancellationToken ct)
+    {
+        var clean = reason?.Trim();
+        if (string.IsNullOrEmpty(clean) || clean.Length > 1000) return BookingErrors.ReasonRequired;
+        if (!IsWithinYear(date, BookingTime.TodayInIndia(clock.UtcNow))) return BookingErrors.InvalidUpdate;
+
+        var (providerId, error) = await OwnProviderAsync(ct).ConfigureAwait(false);
+        if (error is not null) return error;
+        return await AddUpdateAsync(bookingId, providerId, "finish_date", clean, null, date, [], "booking.finish_date_changed", ct)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>Records money the customer paid (advance, instalment or final). The customer confirms or disputes it.</summary>
+    public async Task<Result> RecordPaymentAsync(Guid bookingId, PaymentInput input, CancellationToken ct)
+    {
+        var note = string.IsNullOrWhiteSpace(input.Note) ? null : input.Note.Trim();
+        if (input.AmountPaise is < 100 or > MaxQuotationPaise || input.Method is null || !PaymentMethods.All.Contains(input.Method)
+            || note is { Length: > 300 })
+        {
+            return BookingErrors.InvalidPayment;
+        }
+
+        var (providerId, error) = await OwnProviderAsync(ct).ConfigureAwait(false);
+        if (error is not null) return error;
+
+        var now = clock.UtcNow;
+        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        var booking = await bookings.LockAsync(bookingId, ct).ConfigureAwait(false);
+        if (booking is null || booking.ProviderId != providerId) return BookingErrors.NotFound;
+        if (!BookingProgress.AllowsPayments(booking.Status)) return BookingErrors.WrongStatus;
+        if (await bookings.CountPaymentsAsync(bookingId, ct).ConfigureAwait(false) >= BookingProgress.MaxPayments) return BookingErrors.TooManyPayments;
+
+        await bookings.AddPaymentAsync(bookingId, currentUser.RequireUserId(), input with { Note = note }, now, ct).ConfigureAwait(false);
+        await notifications.AddAsync(booking.CustomerId, "booking.payment_recorded", new { bookingId, code = booking.Code }, ct).ConfigureAwait(false);
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
+        return Result.Success();
+    }
+
+    private async Task<Result> AddUpdateAsync(Guid bookingId, Guid providerId, string kind, string note, DateOnly? nextVisitDate,
+        DateOnly? newFinishDate, IReadOnlyList<(MemoryStream Buffer, string ContentType)> photos, string notification, CancellationToken ct)
+    {
+        var saved = new List<UpdatePhoto>();
+        try
+        {
+            var now = clock.UtcNow;
+            await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+            var booking = await bookings.LockAsync(bookingId, ct).ConfigureAwait(false);
+            if (booking is null || booking.ProviderId != providerId) return BookingErrors.NotFound;
+            if (!BookingProgress.AllowsUpdates(booking.Status)) return BookingErrors.WrongStatus;
+            if (await bookings.CountUpdatesAsync(bookingId, ct).ConfigureAwait(false) >= BookingProgress.MaxUpdates) return BookingErrors.TooManyUpdates;
+
+            foreach (var (buffer, contentType) in photos)
+            {
+                buffer.Position = 0;
+                saved.Add(new UpdatePhoto(await files.SaveAsync(buffer, "bookings", ct).ConfigureAwait(false), contentType, buffer.Length));
+            }
+
+            await bookings.AddUpdateAsync(bookingId, currentUser.RequireUserId(), kind, note, nextVisitDate, newFinishDate, saved, now, ct)
+                .ConfigureAwait(false);
+            await notifications.AddAsync(booking.CustomerId, notification, new { bookingId, code = booking.Code }, ct).ConfigureAwait(false);
+            await transaction.CommitAsync(ct).ConfigureAwait(false);
+            saved.Clear();
+            return Result.Success();
+        }
+        finally
+        {
+            // Not committed: don't leave orphaned files.
+            foreach (var photo in saved) await files.DeleteAsync(photo.StorageKey, CancellationToken.None).ConfigureAwait(false);
+        }
+    }
+
+    private static async Task<(MemoryStream Buffer, string ContentType)?> ReadPhotoAsync(Stream content, long length, CancellationToken ct)
+    {
+        if (length is <= 0 or > FileRules.MaxPhotoBytes) return null;
+        var buffer = new MemoryStream();
+        await content.CopyToAsync(buffer, ct).ConfigureAwait(false);
+        var contentType = buffer.Length is 0 or > FileRules.MaxPhotoBytes
+            ? null
+            : FileRules.DetectContentType(buffer.GetBuffer().AsSpan(0, (int)Math.Min(buffer.Length, 16)));
+        if (contentType is not null && FileRules.PhotoTypes.Contains(contentType)) return (buffer, contentType);
+
+        await buffer.DisposeAsync().ConfigureAwait(false);
+        return null;
+    }
+
+    private static bool IsWithinYear(DateOnly? date, DateOnly today) =>
+        date is null || (date >= today && date <= today.AddDays(BookingProgress.MaxDaysAhead));
 
     private async Task<(Guid ProviderId, Error? Error)> OwnProviderAsync(CancellationToken ct)
     {

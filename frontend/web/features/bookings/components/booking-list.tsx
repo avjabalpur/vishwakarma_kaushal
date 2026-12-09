@@ -2,12 +2,13 @@ import { CalendarCheck, ChevronRight, MessageSquareQuote } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Pagination } from "@/components/shared/pagination";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
 import { formatPaise } from "@/lib/format-money";
-import { formatBookingDate } from "../lib/dates";
+import { formatBookingDate, indiaDate } from "../lib/dates";
 import { bookingPath, CUSTOMER_BOOKINGS_PATH, PROVIDER_BOOKINGS_PATH } from "../lib/paths";
 import { getMyBookings, getProviderBookings } from "../queries/get-booking";
 import type { BookingViewer } from "../types/booking";
@@ -103,6 +104,11 @@ export async function BookingList({
                             {t("list.quotationWaiting")}
                           </span>
                         )}
+                        {item.expectedFinishDate &&
+                          (item.status === "confirmed" || item.status === "in_progress") &&
+                          item.expectedFinishDate < indiaDate(0) && (
+                            <Badge variant="danger">{t("progress.overdue")}</Badge>
+                          )}
                         {item.totalPaise != null && (
                           <span className="font-medium">
                             {t("list.total", { amount: formatPaise(Number(item.totalPaise), locale) })}

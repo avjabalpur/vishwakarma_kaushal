@@ -91,7 +91,10 @@ public sealed class CustomerBookings(
         return Result.Success();
     }
 
-    /// <summary>Accepts or declines the professional's waiting quotation. Accepting fixes the price of the work.</summary>
+    /// <summary>
+    /// Accepts or declines the professional's waiting quotation. Accepting the main one fixes the price of the work;
+    /// accepting extra work adds to it.
+    /// </summary>
     public async Task<Result> RespondToQuotationAsync(Guid bookingId, bool accept, CancellationToken ct)
     {
         var customerId = currentUser.RequireUserId();
@@ -101,11 +104,27 @@ public sealed class CustomerBookings(
         if (booking is null || booking.CustomerId != customerId) return BookingErrors.NotFound;
         if (!BookingStatus.AllowsQuotation(booking.Status)) return BookingErrors.WrongStatus;
 
-        var quotation = await bookings.GetLiveQuotationAsync(bookingId, ct).ConfigureAwait(false);
-        if (quotation is not { Status: "submitted" }) return BookingErrors.NoQuotationWaiting;
+        var quotation = await bookings.GetWaitingQuotationAsync(bookingId, ct).ConfigureAwait(false);
+        if (quotation is null) return BookingErrors.NoQuotationWaiting;
 
-        await bookings.RespondToQuotationAsync(bookingId, quotation.Id, accept, quotation.AmountPaise, now, ct).ConfigureAwait(false);
+        await bookings.RespondToQuotationAsync(bookingId, quotation, accept, now, ct).ConfigureAwait(false);
         await notifications.AddAsync(booking.ProviderUserId, accept ? "booking.quotation_accepted" : "booking.quotation_declined",
+            new { bookingId, code = booking.Code }, ct).ConfigureAwait(false);
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
+        return Result.Success();
+    }
+
+    /// <summary>Confirms that a payment the professional recorded was made, or disputes it.</summary>
+    public async Task<Result> RespondToPaymentAsync(Guid bookingId, Guid paymentId, bool confirm, CancellationToken ct)
+    {
+        var customerId = currentUser.RequireUserId();
+        var now = clock.UtcNow;
+        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        var booking = await bookings.LockAsync(bookingId, ct).ConfigureAwait(false);
+        if (booking is null || booking.CustomerId != customerId) return BookingErrors.NotFound;
+
+        if (!await bookings.RespondToPaymentAsync(bookingId, paymentId, confirm, now, ct).ConfigureAwait(false)) return BookingErrors.PaymentNotFound;
+        await notifications.AddAsync(booking.ProviderUserId, confirm ? "booking.payment_confirmed" : "booking.payment_disputed",
             new { bookingId, code = booking.Code }, ct).ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
         return Result.Success();

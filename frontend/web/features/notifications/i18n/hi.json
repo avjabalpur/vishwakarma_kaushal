@@ -28,6 +28,11 @@
     "booking_quotation_accepted": "ग्राहक ने आपकी कीमत स्वीकार की।",
     "booking_quotation_declined": "ग्राहक ने आपकी कीमत मना की।",
     "booking_completed": "आपकी बुकिंग पूरी हुई। धन्यवाद!",
-    "booking_code_replaced": "गलत कोशिशों के बाद आपका पूर्णता कोड बदल दिया गया। अपनी बुकिंग में नया कोड देखें।"
+    "booking_code_replaced": "गलत कोशिशों के बाद आपका पूर्णता कोड बदल दिया गया। अपनी बुकिंग में नया कोड देखें।",
+    "booking_update_posted": "पेशेवर ने आपकी बुकिंग पर जानकारी दी है।",
+    "booking_finish_date_changed": "आपकी बुकिंग के पूरा होने की तारीख बदल गई है।",
+    "booking_payment_recorded": "पेशेवर ने एक भुगतान दर्ज किया है। कृपया पुष्टि करें।",
+    "booking_payment_confirmed": "ग्राहक ने भुगतान की पुष्टि की।",
+    "booking_payment_disputed": "ग्राहक के अनुसार आपका दर्ज किया भुगतान नहीं हुआ।"
   }
 }

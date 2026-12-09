@@ -612,6 +612,15 @@ CREATE INDEX ix_verification_documents_app ON verification_documents (applicatio
 > `after` by the professional, up to 5 each), served only to the booking's two sides. Every status change is a
 > `booking_events` row and a notification (`booking.*`). The broadcast `service_requests` path below is not used for now;
 > its tables stay for a later "compare quotes" feature. Payments are outside the app until a gateway is chosen.
+>
+> **Jobs over several days (migration 0028, decision 2026-12-09).** The booking stays `in_progress` across visits.
+> The main quotation may carry an `expected_finish_date` (copied to the booking on acceptance); the professional changes
+> it later only with a reason (`booking_updates.kind = 'finish_date'`). Work updates (`booking_updates.kind =
+> 'progress'`: note, optional next visit date, up to 3 `progress` photos linked by `booking_photos.update_id`) keep the
+> customer informed. After a price is agreed, further quotations are `kind = 'extra'` and each accepted one is added to
+> `agreed_amount_paise`; there is no other way to change the price. `booking_payments` records money paid outside the
+> app (advance, instalments, final; cash, UPI, bank transfer or other), recorded by the professional and confirmed or
+> disputed by the customer; "paid" counts confirmed payments only.
 
 Two ways work is agreed, both supported:
 
@@ -1141,6 +1150,7 @@ Plain SQL files in `backend/database/migrations/`, embedded into the API and app
 | `0025_customer_onboarding.sql` | `users.home_region_id` and `users.onboarded_at` for customer onboarding |
 | `0026_pm_vishwakarma_and_search.sql` | `providers.pm_vishwakarma_verified_at` / `_by`: admin-confirmed PM Vishwakarma certificate, shown first in search |
 | `0027_booking_flow.sql` | Direct booking flow: booking code, city, copied price and visit charge, settled charges, completion code, step times; quotations on a booking; `booking_photos`; file purpose `booking_photo` |
+| `0028_booking_progress.sql` | Multi-day jobs: expected finish date, `booking_updates` (progress notes, finish-date changes) with progress photos, extra-work quotations, `booking_payments` (recorded part payments, confirmed by the customer) |
 
 Rules:
 - **Never edit an applied migration**; add a new one.

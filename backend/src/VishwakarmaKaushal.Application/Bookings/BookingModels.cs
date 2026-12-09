@@ -6,14 +6,47 @@ namespace VishwakarmaKaushal.Application.Bookings;
 /// <summary>What the customer fills in to book a professional's service. TimeSlot: morning, afternoon, evening or flexible.</summary>
 public sealed record BookingInput(Guid ProviderServiceId, Guid AddressId, DateOnly ScheduledDate, string? TimeSlot, string? Note);
 
-/// <summary>Amount in paise (₹1 = 100).</summary>
-public sealed record QuotationInput(long AmountPaise, bool IncludesMaterial, string? Notes);
+/// <summary>Amount in paise (₹1 = 100). ExpectedFinishDate: only on the main quotation (the first price).</summary>
+public sealed record QuotationInput(long AmountPaise, bool IncludesMaterial, string? Notes, DateOnly? ExpectedFinishDate = null);
 
-/// <summary>The latest quotation on a booking. Status: submitted (waiting for the customer), accepted or declined.</summary>
-public sealed record BookingQuotation(Guid Id, long AmountPaise, bool IncludesMaterial, string? Notes, string Status, DateTimeOffset CreatedAt);
+/// <summary>
+/// A quotation on a booking. Kind: main (the price of the work) or extra (more work, added to it). Status: submitted
+/// (waiting for the customer), accepted or declined.
+/// </summary>
+public sealed record BookingQuotation(
+    Guid Id,
+    string Kind,
+    long AmountPaise,
+    bool IncludesMaterial,
+    string? Notes,
+    DateOnly? ExpectedFinishDate,
+    string Status,
+    DateTimeOffset CreatedAt);
 
 /// <summary>Kind: request (the customer's), before or after (the professional's).</summary>
 public sealed record BookingPhoto(Guid FileId, string Kind);
+
+/// <summary>A photo for a work update, already read and checked.</summary>
+public sealed record UpdatePhoto(string StorageKey, string ContentType, long SizeBytes);
+
+/// <summary>
+/// A note from the professional while the work goes on. Kind: progress, or finish_date (the expected finish date
+/// changed; the note is the reason).
+/// </summary>
+public sealed record BookingUpdate(
+    Guid Id,
+    string Kind,
+    string Note,
+    DateOnly? NextVisitDate,
+    DateOnly? NewFinishDate,
+    DateTimeOffset CreatedAt,
+    IReadOnlyList<Guid> PhotoIds);
+
+/// <summary>A payment the professional recorded. Status: pending (customer to confirm), confirmed or disputed.</summary>
+public sealed record BookingPayment(Guid Id, long AmountPaise, string Method, string? Note, string Status, DateTimeOffset CreatedAt);
+
+/// <summary>Method: cash, upi, bank_transfer or other.</summary>
+public sealed record PaymentInput(long AmountPaise, string? Method, string? Note);
 
 /// <summary>A row in "my bookings". CounterpartName: the professional for a customer, the customer for a professional.</summary>
 public sealed record BookingListItem(
@@ -29,6 +62,7 @@ public sealed record BookingListItem(
     string? Locality,
     bool QuotationWaiting,
     long? TotalPaise,
+    DateOnly? ExpectedFinishDate,
     DateTimeOffset CreatedAt);
 
 /// <summary>
@@ -63,6 +97,7 @@ public sealed record BookingDetail(
     string? Pincode,
     DateOnly ScheduledDate,
     string TimeSlot,
+    DateOnly? ExpectedFinishDate,
     string? CustomerNote,
     long? AgreedAmountPaise,
     long? VisitChargePaise,
@@ -74,8 +109,11 @@ public sealed record BookingDetail(
     DateTimeOffset? ConfirmedAt,
     DateTimeOffset? StartedAt,
     DateTimeOffset? CompletedAt,
-    BookingQuotation? Quotation,
-    IReadOnlyList<BookingPhoto> Photos);
+    IReadOnlyList<BookingQuotation> Quotations,
+    IReadOnlyList<BookingPhoto> Photos,
+    IReadOnlyList<BookingUpdate> Updates,
+    IReadOnlyList<BookingPayment> Payments,
+    long PaidPaise);
 
 /// <summary>A professional's service the customer may book right now, with its price copied onto the booking.</summary>
 public sealed record BookableService(
@@ -145,8 +183,21 @@ public static class BookingErrors
     public static readonly Error InvalidQuotation = Error.Validation(
         "booking.invalid_quotation", "Enter an amount from ₹1 to ₹1,00,00,000; keep the note under 1000 characters.");
 
-    public static readonly Error QuotationAlreadyAccepted = Error.Conflict(
-        "booking.quotation_accepted", "The customer has already accepted a quotation for this booking.");
+    public static readonly Error ExtraNeedsWork = Error.Conflict(
+        "booking.extra_needs_work", "Extra work can be priced once the work has started.");
+
+    public static readonly Error InvalidUpdate = Error.Validation(
+        "booking.invalid_update",
+        "Write a short note (up to 1000 characters); dates must be from today up to a year ahead; add up to 3 JPG, PNG or WebP photos of up to 5 MB.");
+
+    public static readonly Error TooManyUpdates = Error.Validation("booking.too_many_updates", "This booking has reached the limit of updates.");
+
+    public static readonly Error InvalidPayment = Error.Validation(
+        "booking.invalid_payment", "Enter an amount from ₹1 to ₹1,00,00,000 and how it was paid; keep the note under 300 characters.");
+
+    public static readonly Error TooManyPayments = Error.Validation("booking.too_many_payments", "This booking has reached the limit of payments.");
+
+    public static readonly Error PaymentNotFound = Error.NotFound("booking.payment_not_found", "There is no payment waiting for your answer.");
 
     public static readonly Error NoQuotationWaiting = Error.Conflict(
         "booking.no_quotation_waiting", "There is no quotation waiting for your answer.");
@@ -202,14 +253,30 @@ public interface IBookingRepository
     /// <summary>Counts a wrong completion code; when <paramref name="newCode"/> is set the code is replaced and the count reset.</summary>
     Task RecordWrongCodeAsync(Guid bookingId, string? newCode, CancellationToken ct);
 
-    /// <summary>The quotation waiting for an answer, or the accepted one; null when there is none.</summary>
-    Task<BookingQuotation?> GetLiveQuotationAsync(Guid bookingId, CancellationToken ct);
+    /// <summary>The quotation waiting for the customer's answer; null when there is none.</summary>
+    Task<BookingQuotation?> GetWaitingQuotationAsync(Guid bookingId, CancellationToken ct);
 
-    /// <summary>Withdraws a waiting quotation (it is being revised) and adds the new one.</summary>
-    Task SubmitQuotationAsync(Guid bookingId, Guid providerId, QuotationInput input, DateTimeOffset now, CancellationToken ct);
+    /// <summary>Withdraws a waiting quotation (it is being revised) and adds the new one of this kind.</summary>
+    Task SubmitQuotationAsync(Guid bookingId, Guid providerId, string kind, QuotationInput input, DateTimeOffset now, CancellationToken ct);
 
-    /// <summary>Accepts or declines the waiting quotation; accepting sets the booking's agreed amount.</summary>
-    Task RespondToQuotationAsync(Guid bookingId, Guid quotationId, bool accept, long amountPaise, DateTimeOffset now, CancellationToken ct);
+    /// <summary>
+    /// Accepts or declines the waiting quotation. Accepting a main quotation sets the agreed amount (and the expected
+    /// finish date); accepting an extra adds its amount.
+    /// </summary>
+    Task RespondToQuotationAsync(Guid bookingId, BookingQuotation quotation, bool accept, DateTimeOffset now, CancellationToken ct);
+
+    Task<int> CountUpdatesAsync(Guid bookingId, CancellationToken ct);
+
+    /// <summary>Adds an update with its photos; a finish_date update also changes the booking's expected finish date.</summary>
+    Task AddUpdateAsync(Guid bookingId, Guid authorId, string kind, string note, DateOnly? nextVisitDate, DateOnly? newFinishDate,
+        IReadOnlyList<UpdatePhoto> photos, DateTimeOffset now, CancellationToken ct);
+
+    Task<int> CountPaymentsAsync(Guid bookingId, CancellationToken ct);
+
+    Task AddPaymentAsync(Guid bookingId, Guid recordedBy, PaymentInput input, DateTimeOffset now, CancellationToken ct);
+
+    /// <summary>Confirms or disputes a pending payment; false when there is no such pending payment on the booking.</summary>
+    Task<bool> RespondToPaymentAsync(Guid bookingId, Guid paymentId, bool confirm, DateTimeOffset now, CancellationToken ct);
 
     Task<int> CountPhotosAsync(Guid bookingId, string kind, CancellationToken ct);
 

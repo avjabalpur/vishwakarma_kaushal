@@ -3,11 +3,13 @@ import {
   Award,
   CalendarDays,
   Camera,
+  ClipboardList,
   KeyRound,
   MapPin,
   Phone,
   ReceiptIndianRupee,
   UserRound,
+  Wallet,
 } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
@@ -19,19 +21,23 @@ import { formatDateTime } from "@/lib/format-date";
 import { formatPaise } from "@/lib/format-money";
 import { formatIndianPhone } from "@/lib/format-phone";
 import { bookingPhotoUrl } from "../lib/booking-photos";
-import { formatBookingDate } from "../lib/dates";
+import { formatBookingDate, indiaDate } from "../lib/dates";
 import { CUSTOMER_BOOKINGS_PATH, PROVIDER_BOOKINGS_PATH } from "../lib/paths";
-import type { BookingDetail, BookingViewer } from "../types/booking";
+import type { BookingDetail, BookingQuotation, BookingViewer } from "../types/booking";
 import { MAX_PHOTOS_PER_KIND } from "../types/booking";
 import {
   AddBookingPhoto,
   CompleteWork,
   CustomerCancel,
+  FinishDateForm,
+  PaymentAnswer,
   ProviderCancel,
   QuotationAnswer,
   QuotationForm,
+  RecordPaymentForm,
   RequestDecision,
   StartWork,
+  WorkUpdateForm,
 } from "./booking-actions";
 import { slotKey } from "./booking-list";
 import { BookingStatusBadge, toBookingStatus } from "./booking-status-badge";
@@ -64,10 +70,32 @@ export async function BookingDetailView({
   const money = (paise: number | string | null | undefined) => formatPaise(Number(paise ?? 0), locale);
   const status = toBookingStatus(booking.status);
   const isCustomer = viewer === "customer";
-  const quotation = booking.quotation;
-  const quotationWaiting = quotation?.status === "submitted";
-  const quotationAccepted = quotation?.status === "accepted";
   const priceAgreed = booking.agreedAmountPaise != null;
+  const waitingQuotation = booking.quotations.find((q) => q.status === "submitted");
+  // Before a price is agreed the professional sends the main price (not for fixed prices); afterwards, extra work
+  // once the work has started.
+  const worksOn = status === "confirmed" || status === "in_progress";
+  const quotationKind: "main" | "extra" | null = !priceAgreed
+    ? worksOn && booking.pricingType !== "fixed"
+      ? "main"
+      : null
+    : status === "in_progress"
+      ? "extra"
+      : null;
+  const overdue = worksOn && booking.expectedFinishDate != null && booking.expectedFinishDate < indiaDate(0);
+  const expectedTotal =
+    status === "completed" && booking.totalPaise != null
+      ? Number(booking.totalPaise)
+      : priceAgreed
+        ? Number(booking.agreedAmountPaise) + expectedVisitCharge(booking)
+        : null;
+  const quotationText = {
+    title: (kind: "main" | "extra") => t(`quotation.kinds.${kind}`),
+    status: (value: "submitted" | "accepted" | "declined") => t(`quotation.status.${value}`),
+    material: t("quotation.material"),
+    noMaterial: t("quotation.noMaterial"),
+    finishBy: (date: string) => t("progress.finishBy", { date }),
+  };
   const isPerVisit = booking.pricingType === "per_visit";
   const open = status === "requested" || status === "confirmed" || status === "in_progress";
   const photoCount = (kind: string) => booking.photos.filter((p) => p.kind === kind).length;
@@ -152,45 +180,42 @@ export async function BookingDetailView({
           explain={isCustomer && open && !priceAgreed}
         />
 
-        {quotation && (
-          <div className="flex flex-col gap-2 rounded-(--radius-control) border border-border bg-background p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-sm font-medium">{t("quotation.title")}</span>
-              <Badge
-                variant={
-                  quotationAccepted ? "success" : quotation.status === "declined" ? "danger" : "accent"
-                }
-              >
-                {t(
-                  `quotation.status.${quotation.status === "accepted" ? "accepted" : quotation.status === "declined" ? "declined" : "submitted"}`,
-                )}
-              </Badge>
-            </div>
-            <p className="text-2xl font-bold">{money(quotation.amountPaise)}</p>
-            <p className="text-sm text-muted-foreground">
-              {quotation.includesMaterial ? t("quotation.material") : t("quotation.noMaterial")}
-            </p>
-            {quotation.notes && <p className="text-sm whitespace-pre-line">{quotation.notes}</p>}
-            {isCustomer && quotationWaiting && status !== "completed" && (
+        {booking.quotations.map((quotation) => (
+          <QuotationCard
+            key={quotation.id}
+            quotation={quotation}
+            money={money}
+            locale={locale}
+            t={quotationText}
+          >
+            {isCustomer && quotation.status === "submitted" && status !== "completed" && (
               <QuotationAnswer bookingId={booking.id} />
             )}
-          </div>
-        )}
+          </QuotationCard>
+        ))}
 
-        {!isCustomer &&
-          (status === "confirmed" || status === "in_progress") &&
-          !quotationAccepted &&
-          booking.pricingType !== "fixed" && (
-            <QuotationForm
-              bookingId={booking.id}
-              revising={quotation != null}
-              hint={
-                isPerVisit && booking.visitFeeWaivedAbovePaise != null
-                  ? t("quotation.waiverHint", { amount: money(booking.visitFeeWaivedAbovePaise) })
-                  : undefined
-              }
-            />
+        {priceAgreed &&
+          status !== "completed" &&
+          booking.quotations.some((q) => q.kind === "extra" && q.status === "accepted") && (
+            <p className="flex justify-between gap-3 border-t border-border pt-3 font-semibold">
+              <span>{t("quotation.agreedTotal")}</span>
+              <span>{money(booking.agreedAmountPaise)}</span>
+            </p>
           )}
+
+        {!isCustomer && quotationKind && (
+          <QuotationForm
+            key={`${quotationKind}-${booking.quotations.length}`}
+            bookingId={booking.id}
+            kind={quotationKind}
+            revising={waitingQuotation != null}
+            hint={
+              quotationKind === "main" && isPerVisit && booking.visitFeeWaivedAbovePaise != null
+                ? t("quotation.waiverHint", { amount: money(booking.visitFeeWaivedAbovePaise) })
+                : undefined
+            }
+          />
+        )}
 
         {status === "completed" && booking.totalPaise != null && (
           <dl className="flex flex-col gap-1 border-t border-border pt-3 text-sm">
@@ -212,9 +237,6 @@ export async function BookingDetailView({
             </div>
           </dl>
         )}
-        {(status === "completed" || (open && status !== "requested")) && (
-          <p className="text-sm text-muted-foreground">{t("detail.payDirect")}</p>
-        )}
       </Section>
 
       <div className="grid gap-5 md:grid-cols-2">
@@ -222,6 +244,15 @@ export async function BookingDetailView({
           <p>
             {formatBookingDate(booking.scheduledDate, locale)} · {t(`slots.${slotKey(booking.timeSlot)}`)}
           </p>
+          {booking.expectedFinishDate && (
+            <p className="flex flex-wrap items-center gap-2 text-sm">
+              {t("progress.finishBy", { date: formatBookingDate(booking.expectedFinishDate, locale) })}
+              {overdue && <Badge variant="danger">{t("progress.overdue")}</Badge>}
+            </p>
+          )}
+          {!isCustomer && worksOn && (
+            <FinishDateForm bookingId={booking.id} current={booking.expectedFinishDate ?? null} />
+          )}
         </Section>
 
         <Section icon={<MapPin />} title={t("detail.where")}>
@@ -239,6 +270,119 @@ export async function BookingDetailView({
           )}
         </Section>
       </div>
+
+      {(worksOn || booking.updates.length > 0) && (
+        <Section icon={<ClipboardList />} title={t("progress.title")}>
+          {booking.updates.length === 0 && (
+            <p className="text-sm text-muted-foreground">
+              {isCustomer ? t("progress.emptyCustomer") : t("progress.emptyProvider")}
+            </p>
+          )}
+          <ol className="flex flex-col gap-4">
+            {booking.updates.map((update) => (
+              <li key={update.id} className="flex flex-col gap-2 border-l-2 border-primary/30 pl-4">
+                <span className="text-sm text-muted-foreground">
+                  {formatDateTime(update.createdAt, locale)}
+                </span>
+                {update.kind === "finish_date" && update.newFinishDate && (
+                  <span className="font-medium">
+                    {t("progress.finishChanged", { date: formatBookingDate(update.newFinishDate, locale) })}
+                  </span>
+                )}
+                <p className="whitespace-pre-line">{update.note}</p>
+                {update.nextVisitDate && (
+                  <p className="text-sm font-medium">
+                    {t("progress.nextVisit", { date: formatBookingDate(update.nextVisitDate, locale) })}
+                  </p>
+                )}
+                {update.photoIds.length > 0 && (
+                  <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+                    {update.photoIds.map((fileId, index) => (
+                      <li key={fileId}>
+                        <a
+                          href={bookingPhotoUrl(booking.id, fileId)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element -- private photo served by the API with the sign-in cookie */}
+                          <img
+                            src={bookingPhotoUrl(booking.id, fileId)}
+                            alt={t("progress.photoAlt", { number: index + 1 })}
+                            loading="lazy"
+                            className="aspect-square w-full rounded-lg border border-border object-cover"
+                          />
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ol>
+          {!isCustomer && worksOn && <WorkUpdateForm bookingId={booking.id} />}
+        </Section>
+      )}
+
+      {(worksOn || status === "completed") && (
+        <Section icon={<Wallet />} title={t("payments.title")}>
+          <p className="text-sm text-muted-foreground">{t("payments.intro")}</p>
+          <dl className="flex flex-col gap-1 text-sm">
+            {expectedTotal != null && (
+              <div className="flex justify-between gap-3">
+                <dt className="text-muted-foreground">{t("payments.expectedTotal")}</dt>
+                <dd>{money(expectedTotal)}</dd>
+              </div>
+            )}
+            <div className="flex justify-between gap-3">
+              <dt className="text-muted-foreground">{t("payments.paid")}</dt>
+              <dd>{money(booking.paidPaise)}</dd>
+            </div>
+            {expectedTotal != null && (
+              <div className="flex justify-between gap-3 text-base font-semibold">
+                <dt>{t("payments.balance")}</dt>
+                <dd>{money(Math.max(0, expectedTotal - Number(booking.paidPaise)))}</dd>
+              </div>
+            )}
+          </dl>
+          {booking.payments.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t("payments.empty")}</p>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {booking.payments.map((payment) => (
+                <li
+                  key={payment.id}
+                  className="flex flex-col gap-2 rounded-(--radius-control) border border-border bg-background p-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold">
+                      {money(payment.amountPaise)} ·{" "}
+                      {t(`payments.methods.${paymentMethodKey(payment.method)}`)}
+                    </span>
+                    <Badge
+                      variant={
+                        payment.status === "confirmed"
+                          ? "success"
+                          : payment.status === "disputed"
+                            ? "danger"
+                            : "accent"
+                      }
+                    >
+                      {t(`payments.status.${paymentStatusKey(payment.status)}`)}
+                    </Badge>
+                  </div>
+                  <span className="text-sm text-muted-foreground">
+                    {[formatDateTime(payment.createdAt, locale), payment.note].filter(Boolean).join(" · ")}
+                  </span>
+                  {isCustomer && payment.status === "pending" && (
+                    <PaymentAnswer bookingId={booking.id} paymentId={payment.id} />
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {!isCustomer && <RecordPaymentForm bookingId={booking.id} />}
+        </Section>
+      )}
 
       <Section icon={<UserRound />} title={isCustomer ? t("detail.professional") : t("detail.customer")}>
         {isCustomer ? (
@@ -374,4 +518,66 @@ function ContactLine({
       {callLabel(formatIndianPhone(phone))}
     </a>
   );
+}
+
+type QuotationText = {
+  title: (kind: "main" | "extra") => string;
+  status: (value: "submitted" | "accepted" | "declined") => string;
+  material: string;
+  noMaterial: string;
+  finishBy: (date: string) => string;
+};
+
+/** One price from the professional: the main price of the work, or extra work. */
+function QuotationCard({
+  quotation,
+  money,
+  locale,
+  t,
+  children,
+}: {
+  quotation: BookingQuotation;
+  money: (paise: number | string) => string;
+  locale: string;
+  t: QuotationText;
+  children?: ReactNode;
+}) {
+  const status =
+    quotation.status === "accepted" ? "accepted" : quotation.status === "declined" ? "declined" : "submitted";
+  return (
+    <div className="flex flex-col gap-2 rounded-(--radius-control) border border-border bg-background p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-sm font-medium">{t.title(quotation.kind === "extra" ? "extra" : "main")}</span>
+        <Badge variant={status === "accepted" ? "success" : status === "declined" ? "danger" : "accent"}>
+          {t.status(status)}
+        </Badge>
+      </div>
+      <p className="text-2xl font-bold">{money(quotation.amountPaise)}</p>
+      <p className="text-sm text-muted-foreground">
+        {quotation.includesMaterial ? t.material : t.noMaterial}
+      </p>
+      {quotation.expectedFinishDate && (
+        <p className="text-sm">{t.finishBy(formatBookingDate(quotation.expectedFinishDate, locale))}</p>
+      )}
+      {quotation.notes && <p className="text-sm whitespace-pre-line">{quotation.notes}</p>}
+      {children}
+    </div>
+  );
+}
+
+/** The visit charge the booking will settle with (same rule as the API): per-visit, unless the agreed work is above the waiver. */
+function expectedVisitCharge(booking: BookingDetail): number {
+  if (booking.pricingType !== "per_visit") return 0;
+  const waiver = booking.visitFeeWaivedAbovePaise;
+  const agreed = booking.agreedAmountPaise;
+  if (waiver != null && agreed != null && Number(agreed) > Number(waiver)) return 0;
+  return Number(booking.visitFeePaise ?? 0);
+}
+
+function paymentMethodKey(method: string): "cash" | "upi" | "bank_transfer" | "other" {
+  return method === "cash" || method === "upi" || method === "bank_transfer" ? method : "other";
+}
+
+function paymentStatusKey(status: string): "pending" | "confirmed" | "disputed" {
+  return status === "confirmed" || status === "disputed" ? status : "pending";
 }

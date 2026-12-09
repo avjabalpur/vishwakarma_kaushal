@@ -16,8 +16,19 @@ public sealed record CreatedBookingResponse(Guid Id);
 
 public sealed record BookingReasonRequest(string? Reason);
 
-/// <summary>AmountPaise: the price of the work in paise (₹1 = 100).</summary>
-public sealed record QuotationRequest(long AmountPaise, bool IncludesMaterial, string? Notes);
+/// <summary>
+/// AmountPaise: the price in paise (₹1 = 100). Before a price is agreed this is the main price (ExpectedFinishDate:
+/// optional, yyyy-MM-dd); afterwards it is extra work, added once the customer accepts.
+/// </summary>
+public sealed record QuotationRequest(long AmountPaise, bool IncludesMaterial, string? Notes, DateOnly? ExpectedFinishDate = null);
+
+/// <summary>Date: the new expected finish date. Reason: shown to the customer.</summary>
+public sealed record FinishDateRequest(DateOnly Date, string? Reason);
+
+/// <summary>Method: cash, upi, bank_transfer or other. AmountPaise in paise.</summary>
+public sealed record PaymentRequest(long AmountPaise, string? Method, string? Note);
+
+public sealed record PaymentAnswerRequest(bool Confirm);
 
 public sealed record QuotationAnswerRequest(bool Accept);
 
@@ -90,9 +101,31 @@ internal static class BookingEndpoints
 
         bookings.MapPost("/{id:guid}/quotation", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, QuotationRequest b,
                 ProviderBookings p, HttpContext http, CancellationToken ct) =>
-                NoContentOr(await p.SendQuotationAsync(id, new QuotationInput(b.AmountPaise, b.IncludesMaterial, b.Notes), ct), http))
+                NoContentOr(await p.SendQuotationAsync(id, new QuotationInput(b.AmountPaise, b.IncludesMaterial, b.Notes, b.ExpectedFinishDate), ct), http))
             .RequirePermission(Permissions.QuotationCreate)
-            .WithSummary("Professional: sends (or revises) the price of the work for the customer to accept.");
+            .WithSummary("Professional: sends (or revises) a price for the customer to accept: the main price of the work, or extra work once a price is agreed.");
+
+        bookings.MapPost("/{id:guid}/updates", PostUpdateAsync)
+            .RequirePermission(Permissions.BookingFulfil)
+            .DisableAntiforgery() // cookie requests are protected by the X-VK-Client header check instead
+            .WithMetadata(new RequestSizeLimitAttribute(3 * FileRules.MaxPhotoBytes + 64 * 1024))
+            .WithSummary("Professional: a work update for the customer (multipart: note, optional nextVisitDate yyyy-MM-dd, up to 3 photos as files).");
+
+        bookings.MapPut("/{id:guid}/finish-date", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, FinishDateRequest b,
+                ProviderBookings p, HttpContext http, CancellationToken ct) => NoContentOr(await p.ChangeFinishDateAsync(id, b.Date, b.Reason, ct), http))
+            .RequirePermission(Permissions.BookingFulfil)
+            .WithSummary("Professional: changes the expected finish date, with a reason the customer sees.");
+
+        bookings.MapPost("/{id:guid}/payments", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, PaymentRequest b,
+                ProviderBookings p, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await p.RecordPaymentAsync(id, new PaymentInput(b.AmountPaise, b.Method, b.Note), ct), http))
+            .RequirePermission(Permissions.BookingFulfil)
+            .WithSummary("Professional: records money the customer paid (advance, instalment or final). The customer confirms or disputes it.");
+
+        bookings.MapPost("/{id:guid}/payments/{paymentId:guid}/answer", async Task<Results<NoContent, ProblemHttpResult>> (Guid id,
+                Guid paymentId, PaymentAnswerRequest b, CustomerBookings c, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await c.RespondToPaymentAsync(id, paymentId, b.Confirm, ct), http))
+            .WithSummary("Customer: confirms or disputes a payment the professional recorded.");
 
         bookings.MapPost("/{id:guid}/complete", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, CompleteBookingRequest b,
                 ProviderBookings p, HttpContext http, CancellationToken ct) => NoContentOr(await p.CompleteAsync(id, b.Code, ct), http))
@@ -125,6 +158,20 @@ internal static class BookingEndpoints
     {
         await using var stream = file?.OpenReadStream();
         return NoContentOr(await v.AddPhotoAsync(id, kind, stream, file?.Length ?? 0, ct), http);
+    }
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> PostUpdateAsync(Guid id, [FromForm] string? note,
+        [FromForm] DateOnly? nextVisitDate, IFormFileCollection files, ProviderBookings p, HttpContext http, CancellationToken ct)
+    {
+        var streams = files.Select(f => (Content: f.OpenReadStream(), f.Length)).ToList();
+        try
+        {
+            return NoContentOr(await p.PostUpdateAsync(id, note, nextVisitDate, streams, ct), http);
+        }
+        finally
+        {
+            foreach (var (content, _) in streams) await content.DisposeAsync();
+        }
     }
 
     private static async Task<Results<FileStreamHttpResult, ProblemHttpResult>> OpenPhotoAsync(Guid id, Guid fileId, BookingViews v,

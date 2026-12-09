@@ -6,10 +6,13 @@ import { useId, useState } from "react";
 import { FormMessage } from "@/components/shared/form-message";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useMutation } from "@/hooks/use-mutation";
 import { browserApi } from "@/services/api/browser-client";
-import { uploadBookingPhoto } from "../lib/booking-photos";
+import { postWorkUpdate, uploadBookingPhoto } from "../lib/booking-photos";
+import { indiaDate } from "../lib/dates";
+import { PAYMENT_METHODS, type PaymentMethod } from "../types/booking";
 
 type BookingId = { bookingId: string };
 const path = (id: string) => ({ params: { path: { id } } });
@@ -214,23 +217,28 @@ export function ProviderCancel({ bookingId }: BookingId) {
   );
 }
 
-/** The price of the work, in rupees, with whether material is included and a short note. */
+/**
+ * A price, in rupees, with whether material is included and a short note. Main: the price of the work, with an
+ * optional expected finish date. Extra: more work, added to the agreed price once the customer accepts.
+ */
 export function QuotationForm({
   bookingId,
+  kind,
   revising,
   hint,
-}: BookingId & { revising: boolean; hint?: string }) {
+}: BookingId & { kind: "main" | "extra"; revising: boolean; hint?: string }) {
   const t = useTranslations("bookings.quotation");
   const { run, pending, error } = useMutation();
-  const [open, setOpen] = useState(!revising);
+  const [open, setOpen] = useState(kind === "main" && !revising);
   const [amount, setAmount] = useState("");
   const [material, setMaterial] = useState(false);
   const [notes, setNotes] = useState("");
+  const [finishDate, setFinishDate] = useState("");
 
   if (!open) {
     return (
       <Button variant="outline" size="lg" onClick={() => setOpen(true)} className="sm:self-start">
-        {t("revise")}
+        {revising ? t("revise") : t("sendExtra")}
       </Button>
     );
   }
@@ -249,12 +257,14 @@ export function QuotationForm({
                 amountPaise: Math.round(rupees * 100),
                 includesMaterial: material,
                 notes: notes.trim() || null,
+                expectedFinishDate: kind === "main" && finishDate ? finishDate : null,
               },
             }),
           {
             onSuccess: () => {
               setAmount("");
               setNotes("");
+              setFinishDate("");
               setOpen(false);
             },
           },
@@ -291,6 +301,20 @@ export function QuotationForm({
         value={notes}
         onChange={(e) => setNotes(e.target.value)}
       />
+      {kind === "main" ? (
+        <Input
+          type="date"
+          label={t("finishDate")}
+          hint={t("finishDateHint")}
+          value={finishDate}
+          min={indiaDate(0)}
+          max={indiaDate(365)}
+          onChange={(e) => setFinishDate(e.target.value)}
+          className="sm:max-w-xs"
+        />
+      ) : (
+        <p className="text-sm text-muted-foreground">{t("extraHint")}</p>
+      )}
       {error && <FormMessage tone="error">{error}</FormMessage>}
       <Button type="submit" size="lg" loading={pending} disabled={!(rupees >= 1)} className="sm:self-start">
         {t("send")}
@@ -338,5 +362,260 @@ export function CompleteWork({ bookingId, note }: BookingId & { note?: string })
         {t("complete")}
       </Button>
     </form>
+  );
+}
+
+/** A short "what was done" note for the customer, with an optional next visit date and up to 3 photos. */
+export function WorkUpdateForm({ bookingId }: BookingId) {
+  const t = useTranslations("bookings.progress");
+  const keep = useTranslations("bookings.actions")("keep");
+  const { run, pending, error } = useMutation();
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState("");
+  const [nextVisit, setNextVisit] = useState("");
+  const [photos, setPhotos] = useState<File[]>([]);
+  const photosId = useId();
+
+  if (!open) {
+    return (
+      <Button variant="outline" size="lg" onClick={() => setOpen(true)} className="sm:self-start">
+        {t("post")}
+      </Button>
+    );
+  }
+
+  return (
+    <form
+      className="flex flex-col gap-4 rounded-(--radius-card) border border-border bg-background p-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void run(
+          () => postWorkUpdate(bookingId, { note: note.trim(), nextVisitDate: nextVisit || null, photos }),
+          {
+            onSuccess: () => {
+              setNote("");
+              setNextVisit("");
+              setPhotos([]);
+              setOpen(false);
+            },
+          },
+        );
+      }}
+    >
+      <Textarea
+        label={t("note")}
+        hint={t("noteHint")}
+        required
+        maxLength={1000}
+        rows={3}
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        autoFocus
+      />
+      <Input
+        type="date"
+        label={t("nextVisitDate")}
+        value={nextVisit}
+        min={indiaDate(0)}
+        max={indiaDate(365)}
+        onChange={(e) => setNextVisit(e.target.value)}
+        className="sm:max-w-xs"
+      />
+      <div className="flex flex-col gap-1.5">
+        <label
+          htmlFor={photosId}
+          className="inline-flex h-11 cursor-pointer items-center gap-2 self-start rounded-(--radius-control) border border-border bg-surface px-4 text-sm font-medium hover:bg-background has-focus-visible:ring-2 has-focus-visible:ring-ring"
+        >
+          <Camera className="size-4" aria-hidden="true" />
+          {t("photos")}
+          <input
+            id={photosId}
+            type="file"
+            accept="image/*"
+            multiple
+            className="sr-only"
+            onChange={(e) => setPhotos(Array.from(e.target.files ?? []).slice(0, 3))}
+          />
+        </label>
+        {photos.length > 0 && (
+          <span className="text-sm text-muted-foreground">{t("photosChosen", { count: photos.length })}</span>
+        )}
+      </div>
+      {error && <FormMessage tone="error">{error}</FormMessage>}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" loading={pending} disabled={!note.trim()}>
+          {t("send")}
+        </Button>
+        <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+          {keep}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/** Moves the expected finish date; the reason is shown to the customer. */
+export function FinishDateForm({ bookingId, current }: BookingId & { current: string | null }) {
+  const t = useTranslations("bookings.progress");
+  const keep = useTranslations("bookings.actions")("keep");
+  const { run, pending, error } = useMutation();
+  const [open, setOpen] = useState(false);
+  const [date, setDate] = useState(current ?? "");
+  const [reason, setReason] = useState("");
+
+  if (!open) {
+    return (
+      <Button variant="ghost" size="sm" onClick={() => setOpen(true)} className="self-start">
+        {t("changeFinish")}
+      </Button>
+    );
+  }
+
+  return (
+    <form
+      className="flex flex-col gap-3 rounded-(--radius-card) border border-border bg-background p-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void run(
+          () =>
+            browserApi.PUT("/api/v1/bookings/{id}/finish-date", {
+              ...path(bookingId),
+              body: { date, reason: reason.trim() },
+            }),
+          { onSuccess: () => setOpen(false) },
+        );
+      }}
+    >
+      <Input
+        type="date"
+        label={t("newFinish")}
+        required
+        value={date}
+        min={indiaDate(0)}
+        max={indiaDate(365)}
+        onChange={(e) => setDate(e.target.value)}
+        className="sm:max-w-xs"
+      />
+      <Textarea
+        label={t("finishReason")}
+        required
+        maxLength={1000}
+        rows={2}
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+      />
+      {error && <FormMessage tone="error">{error}</FormMessage>}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" loading={pending} disabled={!date || !reason.trim()}>
+          {t("saveFinish")}
+        </Button>
+        <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+          {keep}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/** The professional records money received; the customer then confirms or disputes it. */
+export function RecordPaymentForm({ bookingId }: BookingId) {
+  const t = useTranslations("bookings.payments");
+  const keep = useTranslations("bookings.actions")("keep");
+  const { run, pending, error } = useMutation();
+  const [open, setOpen] = useState(false);
+  const [amount, setAmount] = useState("");
+  const [method, setMethod] = useState<PaymentMethod>("cash");
+  const [note, setNote] = useState("");
+
+  if (!open) {
+    return (
+      <Button variant="outline" size="lg" onClick={() => setOpen(true)} className="sm:self-start">
+        {t("record")}
+      </Button>
+    );
+  }
+
+  const rupees = Number(amount);
+  return (
+    <form
+      className="flex flex-col gap-3 rounded-(--radius-card) border border-border bg-background p-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void run(
+          () =>
+            browserApi.POST("/api/v1/bookings/{id}/payments", {
+              ...path(bookingId),
+              body: { amountPaise: Math.round(rupees * 100), method, note: note.trim() || null },
+            }),
+          {
+            onSuccess: () => {
+              setAmount("");
+              setNote("");
+              setOpen(false);
+            },
+          },
+        );
+      }}
+    >
+      <Input
+        label={t("amount")}
+        type="number"
+        inputMode="numeric"
+        min={1}
+        max={10000000}
+        step={1}
+        required
+        value={amount}
+        onChange={(e) => setAmount(e.target.value)}
+        className="sm:max-w-xs"
+      />
+      <Select
+        label={t("method")}
+        value={method}
+        onChange={(e) => setMethod(e.target.value as PaymentMethod)}
+        className="sm:max-w-xs"
+      >
+        {PAYMENT_METHODS.map((value) => (
+          <option key={value} value={value}>
+            {t(`methods.${value}`)}
+          </option>
+        ))}
+      </Select>
+      <Input
+        label={t("note")}
+        hint={t("noteHint")}
+        maxLength={300}
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+      />
+      {error && <FormMessage tone="error">{error}</FormMessage>}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" loading={pending} disabled={!(rupees >= 1)}>
+          {t("save")}
+        </Button>
+        <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+          {keep}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/** The customer confirms or disputes a payment the professional recorded. */
+export function PaymentAnswer({ bookingId, paymentId }: BookingId & { paymentId: string }) {
+  const t = useTranslations("bookings.payments");
+  const answer = (confirm: boolean) =>
+    browserApi.POST("/api/v1/bookings/{id}/payments/{paymentId}/answer", {
+      params: { path: { id: bookingId, paymentId } },
+      body: { confirm },
+    });
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="text-sm font-medium">{t("customerAsk")}</span>
+      <div className="flex flex-wrap gap-2">
+        <ActionButton label={t("confirm")} call={() => answer(true)} />
+        <ActionButton label={t("dispute")} variant="outline" call={() => answer(false)} />
+      </div>
+    </div>
   );
 }

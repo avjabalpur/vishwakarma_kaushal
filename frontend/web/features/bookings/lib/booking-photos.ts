@@ -24,3 +24,24 @@ export async function uploadBookingPhoto(
   if (response.ok) return {};
   return { error: await response.json().catch(() => ({ status: response.status })) };
 }
+
+/** Posts a work update (note, optional next visit date, up to 3 photos, each shrunk). Resolves to { error } like openapi-fetch. */
+export async function postWorkUpdate(
+  bookingId: string,
+  update: { note: string; nextVisitDate: string | null; photos: File[] },
+): Promise<{ error?: unknown }> {
+  const form = new FormData();
+  form.append("note", update.note);
+  if (update.nextVisitDate) form.append("nextVisitDate", update.nextVisitDate);
+  for (const [index, photo] of update.photos.entries()) {
+    form.append("files", await shrinkPhoto(photo), `photo-${index + 1}.jpg`);
+  }
+  const response = await fetch(`${publicEnv.NEXT_PUBLIC_API_BASE_URL}/api/v1/bookings/${bookingId}/updates`, {
+    method: "POST",
+    body: form,
+    credentials: "include",
+    headers: { "X-VK-Client": "web" },
+  });
+  if (response.ok) return {};
+  return { error: await response.json().catch(() => ({ status: response.status })) };
+}

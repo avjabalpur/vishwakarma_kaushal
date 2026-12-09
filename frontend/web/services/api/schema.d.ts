@@ -3840,7 +3840,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Professional: sends (or revises) the price of the work for the customer to accept. */
+        /** Professional: sends (or revises) a price for the customer to accept: the main price of the work, or extra work once a price is agreed. */
         post: {
             parameters: {
                 query?: never;
@@ -3853,6 +3853,174 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["QuotationRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Professional: a work update for the customer (multipart: note, optional nextVisitDate yyyy-MM-dd, up to 3 photos as files). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        note?: string;
+                    } & {
+                        /** Format: date */
+                        nextVisitDate?: string;
+                    } & {
+                        files: components["schemas"]["IFormFileCollection"];
+                    };
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/finish-date": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Professional: changes the expected finish date, with a reason the customer sees. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FinishDateRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Professional: records money the customer paid (advance, instalment or final). The customer confirms or disputes it. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PaymentRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/payments/{paymentId}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Customer: confirms or disputes a payment the professional recorded. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    paymentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PaymentAnswerRequest"];
                 };
             };
             responses: {
@@ -4547,6 +4715,8 @@ export interface components {
             /** Format: date */
             scheduledDate: string;
             timeSlot: string;
+            /** Format: date */
+            expectedFinishDate: null | string;
             customerNote: null | string;
             /** Format: int64 */
             agreedAmountPaise: null | number | string;
@@ -4565,8 +4735,12 @@ export interface components {
             startedAt: null | string;
             /** Format: date-time */
             completedAt: null | string;
-            quotation: null | components["schemas"]["BookingQuotation"];
+            quotations: components["schemas"]["BookingQuotation"][];
             photos: components["schemas"]["BookingPhoto"][];
+            updates: components["schemas"]["BookingUpdate"][];
+            payments: components["schemas"]["BookingPayment"][];
+            /** Format: int64 */
+            paidPaise: number | string;
         };
         BookingListItem: {
             /** Format: uuid */
@@ -4584,6 +4758,19 @@ export interface components {
             quotationWaiting: boolean;
             /** Format: int64 */
             totalPaise: null | number | string;
+            /** Format: date */
+            expectedFinishDate: null | string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        BookingPayment: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            amountPaise: number | string;
+            method: string;
+            note: null | string;
+            status: string;
             /** Format: date-time */
             createdAt: string;
         };
@@ -4595,16 +4782,32 @@ export interface components {
         BookingQuotation: {
             /** Format: uuid */
             id: string;
+            kind: string;
             /** Format: int64 */
             amountPaise: number | string;
             includesMaterial: boolean;
             notes: null | string;
+            /** Format: date */
+            expectedFinishDate: null | string;
             status: string;
             /** Format: date-time */
             createdAt: string;
         };
         BookingReasonRequest: {
             reason: null | string;
+        };
+        BookingUpdate: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            note: string;
+            /** Format: date */
+            nextVisitDate: null | string;
+            /** Format: date */
+            newFinishDate: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            photoIds: string[];
         };
         CancelReferralRequest: {
             reason: null | string;
@@ -4743,12 +4946,18 @@ export interface components {
             helpEn?: null | string;
             helpHi?: null | string;
         };
+        FinishDateRequest: {
+            /** Format: date */
+            date: string;
+            reason: null | string;
+        };
         HomeCityRequest: {
             /** Format: uuid */
             regionId: string;
         };
         /** Format: binary */
         IFormFile: string;
+        IFormFileCollection: components["schemas"]["IFormFile"][];
         JoiningFeeDto: {
             status: string;
             /** Format: int64 */
@@ -4933,6 +5142,15 @@ export interface components {
             pageSize: number | string;
             /** Format: int64 */
             totalCount: number | string;
+        };
+        PaymentAnswerRequest: {
+            confirm: boolean;
+        };
+        PaymentRequest: {
+            /** Format: int64 */
+            amountPaise: number | string;
+            method: null | string;
+            note: null | string;
         };
         PermissionDto: {
             code: string;
@@ -5121,6 +5339,8 @@ export interface components {
             amountPaise: number | string;
             includesMaterial: boolean;
             notes: null | string;
+            /** Format: date */
+            expectedFinishDate?: null | string;
         };
         ReferralOffer: {
             referredType: string;

@@ -170,14 +170,19 @@
       "wrong_status": "This booking has moved on, so this action is not possible now. Refresh the page.",
       "reason_required": "Tell us the reason (up to 500 characters).",
       "invalid_quotation": "Enter an amount from ₹1 to ₹1,00,00,000; keep the note under 1000 characters.",
-      "quotation_accepted": "The customer has already accepted a price for this booking.",
       "no_quotation_waiting": "There is no price waiting for your answer.",
       "price_not_agreed": "Send a price and wait for the customer to accept it before finishing the work.",
       "wrong_code": "That code is not right. Ask the customer to read the 4-digit code in their booking.",
       "code_replaced": "Too many wrong codes. The customer now has a new code in their booking; ask them for it.",
       "invalid_photo": "Upload a JPG, PNG or WebP photo up to 5 MB.",
       "too_many_photos": "You can add up to 5 photos here.",
-      "photo_not_allowed": "Photos cannot be added to this booking at this step."
+      "photo_not_allowed": "Photos cannot be added to this booking at this step.",
+      "extra_needs_work": "Extra work can be priced once the work has started.",
+      "invalid_update": "Write a short note (up to 1000 characters); dates must be from today up to a year ahead; add up to 3 photos (JPG, PNG or WebP, up to 5 MB).",
+      "too_many_updates": "This booking has reached the limit of updates.",
+      "invalid_payment": "Enter an amount from ₹1 to ₹1,00,00,000 and how it was paid; keep the note under 300 characters.",
+      "too_many_payments": "This booking has reached the limit of payments.",
+      "payment_not_found": "There is no payment waiting for your answer."
     }
   },
   "validation": {

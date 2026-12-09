@@ -38,8 +38,45 @@ public static class BookingPhotoKinds
     public const string Before = "before";
     public const string After = "after";
 
-    /// <summary>Most photos of one kind on one booking.</summary>
+    /// <summary>Photos on a work update (see <see cref="BookingProgress"/>).</summary>
+    public const string Progress = "progress";
+
+    /// <summary>Most photos of one kind on one booking (request, before, after).</summary>
     public const int MaxPerKind = 5;
+}
+
+/// <summary>Jobs that take more than one day: work updates, finish date and part payments.</summary>
+public static class BookingProgress
+{
+    public const int MaxPhotosPerUpdate = 3;
+    public const int MaxUpdates = 60;
+    public const int MaxPayments = 30;
+
+    /// <summary>Furthest finish or next-visit date, in days from today.</summary>
+    public const int MaxDaysAhead = 365;
+
+    /// <summary>The professional posts updates and changes the finish date once accepted and until the work is finished.</summary>
+    public static bool AllowsUpdates(string status) => status is BookingStatus.Confirmed or BookingStatus.InProgress;
+
+    /// <summary>Payments can be recorded from acceptance, including after completion (the final payment).</summary>
+    public static bool AllowsPayments(string status) => status is BookingStatus.Confirmed or BookingStatus.InProgress or BookingStatus.Completed;
+}
+
+public static class PaymentMethods
+{
+    public static readonly IReadOnlySet<string> All = new HashSet<string> { "cash", "upi", "bank_transfer", "other" };
+}
+
+/// <summary>
+/// The main quotation sets the price of the work; once a price is agreed, further quotations are extra work and each
+/// accepted one is added to it.
+/// </summary>
+public static class QuotationKinds
+{
+    public const string Main = "main";
+    public const string Extra = "extra";
+
+    public static string For(long? agreedAmountPaise) => agreedAmountPaise is null ? Main : Extra;
 }
 
 /// <summary>What the customer pays when the work is finished, in paise.</summary>

@@ -116,7 +116,7 @@
       "provider": {
         "requested": "Accept this booking if you can come on this day. The customer's phone and address are shared once you accept.",
         "confirmed": "Call the customer if you need to. When you reach the place, press Start.",
-        "in_progress": "Send your price for the work. When the work is finished, ask the customer for their 4-digit code.",
+        "in_progress": "Post updates as the work goes on. When everything is finished, ask the customer for their 4-digit code.",
         "completed": "The work is finished. Well done!",
         "declined": "You declined this booking.",
         "cancelled": "This booking is cancelled."
@@ -147,7 +147,16 @@
     "notes": "Note for the customer",
     "notesHint": "What the price covers, for example size and material. Up to 1000 characters.",
     "includesMaterial": "The price includes material",
-    "waiverHint": "The visit charge is waived if this price is above {amount}."
+    "waiverHint": "The visit charge is waived if this price is above {amount}.",
+    "kinds": {
+      "main": "Price for the work",
+      "extra": "Extra work"
+    },
+    "sendExtra": "Price extra work",
+    "extraHint": "Extra work is added to the agreed price once the customer accepts it. This is the only way to change the price.",
+    "finishDate": "Expected finish date (optional)",
+    "finishDateHint": "For work that takes more than a day.",
+    "agreedTotal": "Agreed price (work and extras)"
   },
   "actions": {
     "accept": "Accept booking",
@@ -170,5 +179,54 @@
     "uploading": "Uploading…",
     "photoLimit": "Up to 5 photos.",
     "done": "Done"
+  },
+  "progress": {
+    "finishBy": "Expected to finish by {date}",
+    "overdue": "Past the expected finish date",
+    "title": "Work updates",
+    "emptyCustomer": "The professional will post updates here as the work goes on.",
+    "emptyProvider": "Post an update after each visit so the customer can follow the work.",
+    "nextVisit": "Next visit: {date}",
+    "finishChanged": "Finish date changed to {date}",
+    "post": "Post an update",
+    "note": "What was done?",
+    "noteHint": "For example: \"Frame welded, painting tomorrow\". Up to 1000 characters.",
+    "nextVisitDate": "Next visit (optional)",
+    "photos": "Photos (up to 3)",
+    "photosChosen": "{count, plural, one {# photo chosen} other {# photos chosen}}",
+    "send": "Post update",
+    "changeFinish": "Change finish date",
+    "newFinish": "New finish date",
+    "finishReason": "Reason (the customer sees it)",
+    "saveFinish": "Save finish date",
+    "photoAlt": "Work update photo {number}"
+  },
+  "payments": {
+    "title": "Payments",
+    "intro": "Payments are made directly to the professional. They are recorded here so both of you can see what has been paid.",
+    "empty": "No payments recorded yet.",
+    "paid": "Paid (confirmed)",
+    "expectedTotal": "Expected total",
+    "balance": "Balance",
+    "methods": {
+      "cash": "Cash",
+      "upi": "UPI",
+      "bank_transfer": "Bank transfer",
+      "other": "Other"
+    },
+    "status": {
+      "pending": "Waiting for the customer to confirm",
+      "confirmed": "Confirmed by the customer",
+      "disputed": "Customer says not paid"
+    },
+    "record": "Record a payment",
+    "amount": "Amount received (₹)",
+    "method": "Paid by",
+    "note": "Note (optional)",
+    "noteHint": "For example: advance for material.",
+    "save": "Save payment",
+    "customerAsk": "Did you pay this?",
+    "confirm": "Yes, I paid",
+    "dispute": "No, I didn't"
   }
 }

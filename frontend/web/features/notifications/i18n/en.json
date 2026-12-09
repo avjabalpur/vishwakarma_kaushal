@@ -28,6 +28,11 @@
     "booking_quotation_accepted": "The customer accepted your price.",
     "booking_quotation_declined": "The customer declined your price.",
     "booking_completed": "Your booking is complete. Thank you!",
-    "booking_code_replaced": "Your completion code was changed after wrong tries. Use the new code in your booking."
+    "booking_code_replaced": "Your completion code was changed after wrong tries. Use the new code in your booking.",
+    "booking_update_posted": "The professional posted an update on your booking.",
+    "booking_finish_date_changed": "The expected finish date of your booking changed.",
+    "booking_payment_recorded": "The professional recorded a payment. Please confirm it.",
+    "booking_payment_confirmed": "The customer confirmed a payment.",
+    "booking_payment_disputed": "The customer says a payment you recorded was not made."
   }
 }

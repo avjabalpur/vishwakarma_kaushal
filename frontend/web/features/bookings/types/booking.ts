@@ -3,6 +3,8 @@ import type { components } from "@/services/api/schema";
 export type BookingDetail = components["schemas"]["BookingDetail"];
 export type BookingListItem = components["schemas"]["BookingListItem"];
 export type BookingQuotation = components["schemas"]["BookingQuotation"];
+export type BookingUpdate = components["schemas"]["BookingUpdate"];
+export type BookingPayment = components["schemas"]["BookingPayment"];
 export type BookableService = components["schemas"]["ProviderSearchItem"];
 
 export type BookingViewer = "customer" | "provider";
@@ -18,3 +20,6 @@ export const MAX_PHOTOS_PER_KIND = 5;
 
 /** Bookings per page in the lists (same as the API). */
 export const BOOKINGS_PAGE_SIZE = 20;
+
+export const PAYMENT_METHODS = ["cash", "upi", "bank_transfer", "other"] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];

@@ -21,6 +21,11 @@ const MESSAGE_KEYS = {
   "booking.quotation_declined": "booking_quotation_declined",
   "booking.completed": "booking_completed",
   "booking.code_replaced": "booking_code_replaced",
+  "booking.update_posted": "booking_update_posted",
+  "booking.finish_date_changed": "booking_finish_date_changed",
+  "booking.payment_recorded": "booking_payment_recorded",
+  "booking.payment_confirmed": "booking_payment_confirmed",
+  "booking.payment_disputed": "booking_payment_disputed",
 } as const;
 
 /** Booking notifications that go to the professional; every other booking notification goes to the customer. */
@@ -29,6 +34,8 @@ const FOR_PROVIDER = new Set<string>([
   "booking.cancelled_by_customer",
   "booking.quotation_accepted",
   "booking.quotation_declined",
+  "booking.payment_confirmed",
+  "booking.payment_disputed",
 ]);
 
 type KnownType = keyof typeof MESSAGE_KEYS;
