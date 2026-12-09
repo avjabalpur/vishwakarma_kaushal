@@ -16,6 +16,7 @@ import { DocumentsForm } from "./documents-form";
 import { OnboardingStepper } from "./onboarding-stepper";
 import { ProfileForm } from "./profile-form";
 import { ProfilePhoto } from "./profile-photo";
+import { VisitFeeForm } from "./visit-fee-form";
 import { ReviewSubmit } from "./review-submit";
 import { ServicesForm } from "./services-form";
 import { StartForm } from "./start-form";
@@ -107,6 +108,9 @@ async function StepContent({
       return (
         <>
           {heading(t("services.heading"), t("services.help"))}
+          <div className="rounded-(--radius-card) border border-border bg-surface p-4">
+            <VisitFeeForm profile={state.profile!} />
+          </div>
           {trades.length === 0 ? (
             <p className="text-muted-foreground">{t("services.noneInCity")}</p>
           ) : (

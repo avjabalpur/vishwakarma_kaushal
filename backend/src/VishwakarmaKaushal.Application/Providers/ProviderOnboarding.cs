@@ -179,6 +179,19 @@ public sealed partial class ProviderOnboarding(
         return Result.Success();
     }
 
+    /// <summary>The professional's visit charge, and the work amount above which it is waived (same visit).</summary>
+    public async Task<Result> SetVisitFeeAsync(long? feePaise, long? waivedAbovePaise, CancellationToken ct)
+    {
+        var providerId = await RequireProviderIdAsync(ct).ConfigureAwait(false);
+        if (providerId is null) return ProviderErrors.NotStarted;
+
+        var valid = VisitFee.Validate(feePaise, waivedAbovePaise);
+        if (valid.IsFailure) return valid;
+
+        await repository.SetVisitFeeAsync(providerId.Value, feePaise, waivedAbovePaise, clock.UtcNow, ct).ConfigureAwait(false);
+        return Result.Success();
+    }
+
     public async Task<Result> SaveCommunityAsync(CommunityInput input, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(input);

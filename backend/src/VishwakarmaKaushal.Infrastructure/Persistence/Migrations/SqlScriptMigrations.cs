@@ -79,3 +79,6 @@ public sealed class M0021PromoLinks() : SqlScriptMigration("0021_promo_links.sql
 
 [Migration(2026120804, "Referral codes, rules and rewards; welcome offers; referrals.manage permission")]
 public sealed class M0022ReferralsAndOffers() : SqlScriptMigration("0022_referrals_and_offers.sql");
+
+[Migration(2026120805, "Providers: visit charge and the work amount above which it is waived")]
+public sealed class M0023ProviderVisitFee() : SqlScriptMigration("0023_provider_visit_fee.sql");

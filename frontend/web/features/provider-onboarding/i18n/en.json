@@ -128,5 +128,16 @@
     "uploading": "Uploading…",
     "remove": "Remove",
     "removing": "Removing…"
+  },
+  "visitFee": {
+    "heading": "Visit charge",
+    "help": "What you charge to come and see the work. Customers see this before they book.",
+    "free": "No visit charge: the visit is free",
+    "charge": "I charge for a visit",
+    "amount": "Visit charge",
+    "waive": "Don't charge the visit if the customer books the work in the same visit",
+    "waiveHelp": "Only when the work costs more than the amount below.",
+    "waivedAbove": "Work amount above",
+    "save": "Save visit charge"
   }
 }

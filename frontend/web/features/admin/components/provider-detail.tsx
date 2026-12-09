@@ -13,7 +13,7 @@ import { formatIndianPhone } from "@/lib/format-phone";
 import { applicationStatusVariant } from "../lib/application-status";
 import { providerStatusVariant } from "../lib/provider-status";
 import { getAdminProvider } from "../queries/admin-queries";
-import { ProviderAvatar } from "@/features/providers";
+import { ProviderAvatar, VisitFeeText } from "@/features/providers";
 import {
   JoiningFeeForm,
   ProviderStatusActions,
@@ -112,6 +112,15 @@ export async function ProviderDetail({ id }: { id: string }) {
                 }
               />
               <Field label={t("radius")} value={t("km", { km: Number(profile.serviceRadiusKm) })} />
+              <Field
+                label={t("visitFee")}
+                value={
+                  <VisitFeeText
+                    feePaise={profile.visitFeePaise}
+                    waivedAbovePaise={profile.visitFeeWaivedAbovePaise}
+                  />
+                }
+              />
             </dl>
             {profile.bio && <p className="mt-3 text-sm whitespace-pre-line">{profile.bio}</p>}
             <Link
@@ -229,7 +238,7 @@ function Section({ title, icon, children }: { title: string; icon?: ReactNode; c
   );
 }
 
-function Field({ label, value }: { label: string; value: string }) {
+function Field({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="flex flex-col">
       <dt className="text-xs text-muted-foreground">{label}</dt>

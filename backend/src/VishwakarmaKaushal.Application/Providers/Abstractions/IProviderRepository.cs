@@ -60,6 +60,8 @@ public interface IProviderRepository
     Task<string?> SetProfilePhotoAsync(Guid providerId, Guid userId, string? storageKey, string? contentType, long sizeBytes,
         DateTimeOffset now, CancellationToken ct);
 
+    Task SetVisitFeeAsync(Guid providerId, long? feePaise, long? waivedAbovePaise, DateTimeOffset now, CancellationToken ct);
+
     Task<(string StorageKey, string ContentType, string ProviderStatus, Guid OwnerUserId)?> GetProfilePhotoAsync(Guid providerId, CancellationToken ct);
 
     Task SetApplicationStatusAsync(Guid applicationId, string fromStatus, string toStatus, Guid actorUserId, string? note,

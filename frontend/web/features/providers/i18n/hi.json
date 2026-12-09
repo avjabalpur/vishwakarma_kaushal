@@ -10,5 +10,10 @@
     "experience": "{years} साल का अनुभव",
     "startingFrom": "शुरुआती कीमत",
     "priceOnInspection": "जांच के बाद कीमत"
+  },
+  "visitFee": {
+    "free": "मुफ़्त विज़िट",
+    "charge": "विज़िट शुल्क {fee}",
+    "chargeWaived": "विज़िट शुल्क {fee} · उसी विज़िट में {amount} से ज़्यादा का काम बुक करने पर मुफ़्त"
   }
 }

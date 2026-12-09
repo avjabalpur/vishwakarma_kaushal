@@ -422,6 +422,8 @@ CREATE TABLE providers (
   base_location          geography(Point, 4326),
   base_region_id         uuid REFERENCES regions (id),
   service_radius_km      smallint NOT NULL DEFAULT 10 CHECK (service_radius_km BETWEEN 1 AND 100),
+  visit_fee_paise              bigint CHECK (visit_fee_paise > 0),               -- NULL: free visit (migration 0023)
+  visit_fee_waived_above_paise bigint CHECK (visit_fee_waived_above_paise > 0),  -- NULL: never waived
   status                 text NOT NULL DEFAULT 'onboarding'
                            CHECK (status IN ('onboarding', 'approved', 'suspended', 'deactivated')),
   is_available           boolean NOT NULL DEFAULT true,       -- provider's own "taking work" switch
@@ -436,9 +438,12 @@ CREATE TABLE providers (
   created_at             timestamptz NOT NULL DEFAULT now(),
   updated_at             timestamptz NOT NULL DEFAULT now(),
   deleted_at             timestamptz,
-  CHECK (status <> 'approved' OR (approved_at IS NOT NULL AND base_location IS NOT NULL))
+  CHECK (status <> 'approved' OR (approved_at IS NOT NULL AND base_location IS NOT NULL)),
+  CONSTRAINT ck_providers_visit_fee_waiver CHECK (visit_fee_waived_above_paise IS NULL OR visit_fee_paise IS NOT NULL)
 );
 ```
+
+- **Visit charge** (migration 0023, decision 2026-12-09): each professional sets their own. `visit_fee_paise` NULL means the visit is free. When `visit_fee_waived_above_paise` is set, the visit is not charged if the customer books the work **in the same visit** and the work costs **more than** that amount. The rule lives in `Domain/Providers/VisitFee.ChargePaise`; bookings must copy both values when they are made so a later change never alters an existing booking. The platform sets no default or limit.
 
 - `status` is the **listing** state. The review process (submitted, changes requested, rejected …) lives in `verification_applications` (section 8). Approving an application sets `status = 'approved'` in the same transaction.
 - A provider appears in search only when `status = 'approved' AND is_available AND deleted_at IS NULL`.
@@ -1108,6 +1113,7 @@ Plain SQL files in `backend/database/migrations/`, embedded into the API and app
 | `0020_announcements.sql` | announcements and the `announcements.manage` permission |
 | `0021_promo_links.sql` | promotion QR codes, daily scan counts and the `promotions.manage` permission |
 | `0022_referrals_and_offers.sql` | referral codes, rules and rewards, welcome offers, and the `referrals.manage` permission |
+| `0023_provider_visit_fee.sql` | providers' visit charge and the work amount above which it is waived in the same visit |
 
 Rules:
 - **Never edit an applied migration**; add a new one.

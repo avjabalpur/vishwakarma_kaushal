@@ -17,7 +17,9 @@ public sealed record ProviderProfileDto(
     int RatingCount,
     int CompletedJobsCount,
     string? SuspensionReason = null,
-    Guid? PhotoId = null);
+    Guid? PhotoId = null,
+    long? VisitFeePaise = null,
+    long? VisitFeeWaivedAbovePaise = null);
 
 public sealed record ProviderServiceDto(
     Guid Id,

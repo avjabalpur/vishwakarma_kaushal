@@ -435,7 +435,8 @@
     "kitSentSummary": "{sent} को भेजी गई।",
     "kitDeliveredSummary": "{sent} को भेजी, {delivered} को पहुँची।",
     "removePhoto": "फ़ोटो हटाएं",
-    "removePhotoConfirm": "यह फ़ोटो हटाएं? पेशेवर को बताया जाएगा और वे दूसरी फ़ोटो जोड़ सकते हैं।"
+    "removePhotoConfirm": "यह फ़ोटो हटाएं? पेशेवर को बताया जाएगा और वे दूसरी फ़ोटो जोड़ सकते हैं।",
+    "visitFee": "विज़िट शुल्क"
   },
   "documentTypes": {
     "title": "दस्तावेज़ प्रकार",

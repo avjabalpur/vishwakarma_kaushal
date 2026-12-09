@@ -19,7 +19,8 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
                p.service_radius_km AS ServiceRadiusKm, p.status AS Status, p.is_available AS IsAvailable,
                COALESCE((SELECT array_agg(l.locale ORDER BY l.locale) FROM provider_languages l WHERE l.provider_id = p.id), '{}') AS Languages,
                p.rating_avg AS RatingAvg, p.rating_count AS RatingCount, p.completed_jobs_count AS CompletedJobsCount,
-               p.suspension_reason AS SuspensionReason, p.profile_photo_file_id AS PhotoId
+               p.suspension_reason AS SuspensionReason, p.profile_photo_file_id AS PhotoId,
+               p.visit_fee_paise AS VisitFeePaise, p.visit_fee_waived_above_paise AS VisitFeeWaivedAbovePaise
         FROM providers p
         JOIN users u ON u.id = p.user_id
         """;
@@ -282,6 +283,11 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
         return oldKey;
     }
 
+    public Task SetVisitFeeAsync(Guid providerId, long? feePaise, long? waivedAbovePaise, DateTimeOffset now, CancellationToken ct) =>
+        ExecuteAsync("""
+            UPDATE providers SET visit_fee_paise = @Fee, visit_fee_waived_above_paise = @WaivedAbove, updated_at = @Now WHERE id = @Id
+            """, new { Id = providerId, Fee = feePaise, WaivedAbove = waivedAbovePaise, Now = now }, ct);
+
     public async Task<(string StorageKey, string ContentType, string ProviderStatus, Guid OwnerUserId)?> GetProfilePhotoAsync(
         Guid providerId, CancellationToken ct)
     {
@@ -358,9 +364,12 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
         public int CompletedJobsCount { get; set; }
         public string? SuspensionReason { get; set; }
         public Guid? PhotoId { get; set; }
+        public long? VisitFeePaise { get; set; }
+        public long? VisitFeeWaivedAbovePaise { get; set; }
 
         public ProviderProfileDto ToDto() => new(Id, DisplayName, BusinessName, Bio, ExperienceYears, BaseRegionId, Latitude, Longitude,
-            ServiceRadiusKm, Status, IsAvailable, Languages, RatingAvg, RatingCount, CompletedJobsCount, SuspensionReason, PhotoId);
+            ServiceRadiusKm, Status, IsAvailable, Languages, RatingAvg, RatingCount, CompletedJobsCount, SuspensionReason, PhotoId,
+            VisitFeePaise, VisitFeeWaivedAbovePaise);
     }
 
     internal sealed class ServiceRow
