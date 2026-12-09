@@ -118,6 +118,7 @@
       "already_started": "You have already started registration.",
       "invalid_profile": "Check your name (2–100 characters), experience (0–80 years), travel distance (1–100 km) and city.",
       "invalid_pricing": "Check the prices: enter a price (unless priced after inspection), a maximum not below it, and a unit for per-unit pricing.",
+      "invalid_visit_fee_waiver": "To make the visit free when the work is booked in the same visit, price the service per visit and enter a work amount above ₹0.",
       "invalid_services": "Choose at least one service (up to 30).",
       "invalid_community": "Fill in your sub-community; the reference mobile must be a valid 10-digit number.",
       "invalid_document": "Upload a JPG, PNG, WebP or PDF file up to 5 MB.",
@@ -127,8 +128,7 @@
       "suspended": "Your professional profile is suspended.",
       "city_unavailable": "Registration is not open in this city yet. Choose a city from the list.",
       "service_unavailable_in_city": "Some of these services are not offered in your city yet. Choose from the list.",
-      "invalid_photo": "Upload a JPG, PNG or WebP photo up to 5 MB.",
-      "invalid_visit_fee": "Enter a visit charge above ₹0. To make the visit free for bigger jobs, also enter a work amount above ₹0."
+      "invalid_photo": "Upload a JPG, PNG or WebP photo up to 5 MB."
     },
     "verification": {
       "not_editable": "This application is with the review team and can't be changed now.",

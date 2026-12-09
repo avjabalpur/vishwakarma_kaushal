@@ -184,6 +184,7 @@
     "notSet": "Not set",
     "services": "Services and prices",
     "onInspection": "After inspection",
+    "visitWaived": "free visit if work over {amount} is booked in the same visit",
     "community": "Community",
     "subCommunity": "Sub-community",
     "samajName": "Samaj",
@@ -435,8 +436,7 @@
     "kitSentSummary": "Sent on {sent}.",
     "kitDeliveredSummary": "Sent on {sent}, delivered on {delivered}.",
     "removePhoto": "Remove photo",
-    "removePhotoConfirm": "Remove this photo? The professional will be told and can add another.",
-    "visitFee": "Visit charge"
+    "removePhotoConfirm": "Remove this photo? The professional will be told and can add another."
   },
   "documentTypes": {
     "title": "Document types",

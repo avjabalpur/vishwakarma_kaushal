@@ -160,6 +160,8 @@ async function ServicesSection({ detail, locale }: { detail: ApplicationDetail; 
               <span className="text-muted-foreground">
                 {price(s.priceMinPaise, s.priceMaxPaise)} · {tPricing(s.pricingType as never)}
                 {s.unit && ` / ${s.unit}`}
+                {s.visitFeeWaivedAbovePaise != null &&
+                  ` · ${t("visitWaived", { amount: formatPaise(Number(s.visitFeeWaivedAbovePaise), locale) })}`}
               </span>
             </li>
           ))}

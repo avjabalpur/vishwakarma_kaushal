@@ -149,6 +149,7 @@ public sealed partial class ProviderOnboarding(
         {
             var pricing = PricingTypes.Validate(s.PricingType, s.PriceMinPaise, s.PriceMaxPaise, s.Unit);
             if (pricing.IsFailure) return pricing;
+            if (!VisitFee.IsValidWaiver(s.PricingType, s.VisitFeeWaivedAbovePaise)) return ProviderErrors.InvalidVisitFeeWaiver;
             if (s.Notes?.Length > 500 || s.Unit?.Length > 30) return ProviderErrors.InvalidPricing;
         }
 
@@ -176,19 +177,6 @@ public sealed partial class ProviderOnboarding(
         await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
         await repository.ReplaceServicesAsync(providerId.Value, cleaned, clock.UtcNow, ct).ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
-        return Result.Success();
-    }
-
-    /// <summary>The professional's visit charge, and the work amount above which it is waived (same visit).</summary>
-    public async Task<Result> SetVisitFeeAsync(long? feePaise, long? waivedAbovePaise, CancellationToken ct)
-    {
-        var providerId = await RequireProviderIdAsync(ct).ConfigureAwait(false);
-        if (providerId is null) return ProviderErrors.NotStarted;
-
-        var valid = VisitFee.Validate(feePaise, waivedAbovePaise);
-        if (valid.IsFailure) return valid;
-
-        await repository.SetVisitFeeAsync(providerId.Value, feePaise, waivedAbovePaise, clock.UtcNow, ct).ConfigureAwait(false);
         return Result.Success();
     }
 

@@ -82,3 +82,6 @@ public sealed class M0022ReferralsAndOffers() : SqlScriptMigration("0022_referra
 
 [Migration(2026120805, "Providers: visit charge and the work amount above which it is waived")]
 public sealed class M0023ProviderVisitFee() : SqlScriptMigration("0023_provider_visit_fee.sql");
+
+[Migration(2026120901, "Provider services: visit charge waived above a work amount (replaces the provider-wide visit charge)")]
+public sealed class M0024ServiceVisitFeeWaiver() : SqlScriptMigration("0024_service_visit_fee_waiver.sql");

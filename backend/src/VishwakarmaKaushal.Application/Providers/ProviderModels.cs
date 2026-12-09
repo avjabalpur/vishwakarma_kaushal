@@ -17,9 +17,7 @@ public sealed record ProviderProfileDto(
     int RatingCount,
     int CompletedJobsCount,
     string? SuspensionReason = null,
-    Guid? PhotoId = null,
-    long? VisitFeePaise = null,
-    long? VisitFeeWaivedAbovePaise = null);
+    Guid? PhotoId = null);
 
 public sealed record ProviderServiceDto(
     Guid Id,
@@ -31,7 +29,8 @@ public sealed record ProviderServiceDto(
     long? PriceMaxPaise,
     string? Unit,
     string? Notes,
-    bool IsActive);
+    bool IsActive,
+    long? VisitFeeWaivedAbovePaise = null);
 
 public sealed record ApplicationDto(Guid Id, string Status, DateTimeOffset? SubmittedAt, DateTimeOffset? DecidedAt, string? DecisionReason);
 
@@ -75,7 +74,9 @@ public sealed record ProfileInput(
     int? ServiceRadiusKm,
     IReadOnlyList<string>? Languages);
 
-public sealed record ServiceInput(Guid CategoryId, string? PricingType, long? PriceMinPaise, long? PriceMaxPaise, string? Unit, string? Notes);
+public sealed record ServiceInput(
+    Guid CategoryId, string? PricingType, long? PriceMinPaise, long? PriceMaxPaise, string? Unit, string? Notes,
+    long? VisitFeeWaivedAbovePaise = null);
 
 public sealed record CommunityInput(string? SubCommunity, string? SamajName, string? SamajCity, string? ReferenceName, string? ReferencePhone);
 

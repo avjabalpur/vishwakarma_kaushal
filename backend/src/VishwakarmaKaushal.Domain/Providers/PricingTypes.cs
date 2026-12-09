@@ -60,6 +60,10 @@ public static class ProviderErrors
         "provider.invalid_pricing",
         "Check the prices: enter a starting price (unless priced after inspection), a maximum not below it, and a unit for per-unit pricing.");
 
+    public static readonly Error InvalidVisitFeeWaiver = Error.Validation(
+        "provider.invalid_visit_fee_waiver",
+        "To make the visit free when the work is booked in the same visit, price the service per visit and enter a work amount above ₹0.");
+
     public static readonly Error InvalidServices =
         Error.Validation("provider.invalid_services", "Choose at least one service (up to 30), each only once, from the service list.");
 

@@ -10,10 +10,5 @@
     "experience": "{years} years experience",
     "startingFrom": "Starting from",
     "priceOnInspection": "Price after inspection"
-  },
-  "visitFee": {
-    "free": "Free visit",
-    "charge": "Visit charge {fee}",
-    "chargeWaived": "Visit charge {fee} · free if work over {amount} is booked in the same visit"
   }
 }

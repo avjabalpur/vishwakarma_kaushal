@@ -23,14 +23,12 @@ public sealed record ProviderProfileRequest(
     IReadOnlyList<string>? Languages = null);
 
 public sealed record ProviderServiceRequest(
-    Guid CategoryId, string? PricingType, long? PriceMinPaise = null, long? PriceMaxPaise = null, string? Unit = null, string? Notes = null);
+    Guid CategoryId, string? PricingType, long? PriceMinPaise = null, long? PriceMaxPaise = null, string? Unit = null, string? Notes = null,
+    long? VisitFeeWaivedAbovePaise = null);
 
 public sealed record SetProviderServicesRequest(IReadOnlyList<ProviderServiceRequest>? Services);
 
 public sealed record AvailabilityRequest(bool IsAvailable);
-
-/// <summary>Visit charge in paise (null: none) and the work amount above which it is waived in the same visit (null: never).</summary>
-public sealed record VisitFeeRequest(long? VisitFeePaise, long? WaivedAbovePaise);
 
 public sealed record CommunityRequest(
     string? SubCommunity, string? SamajName = null, string? SamajCity = null, string? ReferenceName = null, string? ReferencePhone = null);
@@ -62,14 +60,9 @@ internal static class ProviderEndpoints
 
         me.MapPut("/services", async Task<Results<NoContent, ProblemHttpResult>> (SetProviderServicesRequest b, ProviderOnboarding o, HttpContext http, CancellationToken ct) =>
                 NoContentOr(await o.SetServicesAsync(b.Services?.Select(s => new ServiceInput(s.CategoryId, s.PricingType, s.PriceMinPaise,
-                    s.PriceMaxPaise, s.Unit, s.Notes)).ToList(), ct), http))
+                    s.PriceMaxPaise, s.Unit, s.Notes, s.VisitFeeWaivedAbovePaise)).ToList(), ct), http))
             .RequirePermission(Permissions.ProviderProfileManage)
             .WithSummary("Replaces the offered services and prices (amounts in paise). Services left out are deactivated.");
-
-        me.MapPut("/visit-fee", async Task<Results<NoContent, ProblemHttpResult>> (VisitFeeRequest b, ProviderOnboarding o, HttpContext http, CancellationToken ct) =>
-                NoContentOr(await o.SetVisitFeeAsync(b.VisitFeePaise, b.WaivedAbovePaise, ct), http))
-            .RequirePermission(Permissions.ProviderProfileManage)
-            .WithSummary("Your visit charge, and the work amount above which it is not charged when the work is booked in the same visit.");
 
         me.MapGet("/dashboard", async Task<Results<Ok<ProviderDashboard>, ProblemHttpResult>> (ProviderPanel p, HttpContext http, CancellationToken ct) =>
                 Respond(await p.GetDashboardAsync(ct), http))

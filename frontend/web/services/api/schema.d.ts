@@ -1814,44 +1814,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/me/provider/visit-fee": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Your visit charge, and the work amount above which it is not charged when the work is booked in the same visit. */
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["VisitFeeRequest"];
-                };
-            };
-            responses: {
-                /** @description No Content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/me/provider/dashboard": {
         parameters: {
             query?: never;
@@ -3950,10 +3912,6 @@ export interface components {
             suspensionReason?: null | string;
             /** Format: uuid */
             photoId?: null | string;
-            /** Format: int64 */
-            visitFeePaise?: null | number | string;
-            /** Format: int64 */
-            visitFeeWaivedAbovePaise?: null | number | string;
         };
         ProviderProfileRequest: {
             displayName: null | string;
@@ -3986,6 +3944,8 @@ export interface components {
             unit: null | string;
             notes: null | string;
             isActive: boolean;
+            /** Format: int64 */
+            visitFeeWaivedAbovePaise?: null | number | string;
         };
         ProviderServiceRequest: {
             /** Format: uuid */
@@ -3997,6 +3957,8 @@ export interface components {
             priceMaxPaise?: null | number | string;
             unit?: null | string;
             notes?: null | string;
+            /** Format: int64 */
+            visitFeeWaivedAbovePaise?: null | number | string;
         };
         ProviderWorkCounts: {
             /** Format: int32 */
@@ -4143,12 +4105,6 @@ export interface components {
             phone: null | string;
             code: null | string;
             referralCode?: null | string;
-        };
-        VisitFeeRequest: {
-            /** Format: int64 */
-            visitFeePaise: null | number | string;
-            /** Format: int64 */
-            waivedAbovePaise: null | number | string;
         };
         WelcomeKitDto: {
             status: string;
