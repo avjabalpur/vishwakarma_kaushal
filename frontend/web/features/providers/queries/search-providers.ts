@@ -1,4 +1,5 @@
 import "server-only";
+import { connection } from "next/server";
 import { publicApi } from "@/services/api/public-client";
 import type { ProviderSearchResult } from "../types/provider-search";
 
@@ -8,6 +9,8 @@ export async function searchProviders(
   regionId: string,
   page: number,
 ): Promise<ProviderSearchResult | null> {
+  // Request-time data: never part of a prerender.
+  await connection();
   try {
     const { data } = await publicApi.GET("/api/v1/providers/search", {
       params: { query: { categoryId, regionId, page } },
