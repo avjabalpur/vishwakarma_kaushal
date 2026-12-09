@@ -37,6 +37,9 @@ public sealed class CustomerRepository(DbSession session) : ICustomerRepository
             PrivacyId = Guid.CreateVersion7(now),
         }, ct);
 
+    public Task SetHomeCityAsync(Guid userId, Guid regionId, CancellationToken ct) =>
+        ExecuteAsync("UPDATE users SET home_region_id = @RegionId WHERE id = @UserId", new { UserId = userId, RegionId = regionId }, ct);
+
     public async Task<IReadOnlyList<WelcomeOffer>> GetWelcomeOffersAsync(Guid userId, DateTimeOffset now, CancellationToken ct) =>
         // Active, started, not ended, still within the days after sign-up, and for every city or the customer's city.
         (await QueryAsync<OfferRow>("""

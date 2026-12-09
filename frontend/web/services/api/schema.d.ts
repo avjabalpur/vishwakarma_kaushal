@@ -3249,6 +3249,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/home-city": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Saves the city the signed-in user browses services in (chosen on the services page). */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["HomeCityRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/offers": {
         parameters: {
             query?: never;
@@ -4004,6 +4042,10 @@ export interface components {
             nameHi?: null | string;
             helpEn?: null | string;
             helpHi?: null | string;
+        };
+        HomeCityRequest: {
+            /** Format: uuid */
+            regionId: string;
         };
         /** Format: binary */
         IFormFile: string;

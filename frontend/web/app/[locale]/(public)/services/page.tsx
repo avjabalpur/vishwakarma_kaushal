@@ -40,7 +40,7 @@ async function Directory({ searchParams }: Pick<PageProps<"/[locale]/services">,
   const t = await getTranslations("services.page");
   return (
     <div className="flex flex-col gap-6">
-      <CityPicker cities={cities} selected={city} query={query} />
+      <CityPicker cities={cities} selected={city} />
       {!city && (
         <p className="rounded-lg bg-accent-soft px-4 py-3 text-sm text-navy-900">{t("chooseCity")}</p>
       )}

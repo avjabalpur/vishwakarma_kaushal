@@ -55,5 +55,7 @@ public interface ICustomerRepository
     Task CompleteOnboardingAsync(Guid userId, string displayName, string locale, Guid? homeRegionId, string termsVersion,
         DateTimeOffset now, CancellationToken ct);
 
+    Task SetHomeCityAsync(Guid userId, Guid regionId, CancellationToken ct);
+
     Task<IReadOnlyList<WelcomeOffer>> GetWelcomeOffersAsync(Guid userId, DateTimeOffset now, CancellationToken ct);
 }

@@ -33,9 +33,7 @@
   },
   "city": {
     "label": "आपका शहर",
-    "placeholder": "शहर चुनें",
-    "change": "शहर बदलें",
-    "show": "सेवाएं दिखाएं"
+    "placeholder": "शहर चुनें"
   },
   "directory": {
     "legendAvailable": "{city} में उपलब्ध",

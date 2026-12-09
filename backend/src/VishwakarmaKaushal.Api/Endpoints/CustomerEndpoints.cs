@@ -24,6 +24,9 @@ public sealed record AddressRequest(
 
 public sealed record CreatedAddressResponse(Guid Id);
 
+/// <summary>RegionId: a live city.</summary>
+public sealed record HomeCityRequest(Guid RegionId);
+
 /// <summary>Customer onboarding, saved addresses and welcome offers. All "me"-scoped.</summary>
 internal static class CustomerEndpoints
 {
@@ -35,6 +38,11 @@ internal static class CustomerEndpoints
                 HttpContext http, CancellationToken ct) =>
                 NoContentOr(await o.CompleteAsync(new CustomerOnboardingInput(b.DisplayName, b.PreferredLocale, b.HomeRegionId, b.AcceptTerms), ct), http))
             .WithSummary("Finishes customer onboarding: name, language, city and acceptance of the terms and privacy policy.");
+
+        me.MapPut("/home-city", async Task<Results<NoContent, ProblemHttpResult>> (HomeCityRequest b, CustomerOnboarding o, HttpContext http,
+                CancellationToken ct) =>
+                NoContentOr(await o.SetHomeCityAsync(b.RegionId, ct), http))
+            .WithSummary("Saves the city the signed-in user browses services in (chosen on the services page).");
 
         me.MapGet("/offers", (CustomerOnboarding o, CancellationToken ct) => o.GetWelcomeOffersAsync(ct))
             .WithSummary("Welcome offers the signed-in customer can use now (applied by the booking flow).");

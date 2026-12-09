@@ -35,6 +35,15 @@ public sealed class CustomerOnboarding(ICustomerRepository repository, IUnitOfWo
         return Result.Success();
     }
 
+    /// <summary>The city the signed-in user browses services in (a live city); chosen on the services page.</summary>
+    public async Task<Result> SetHomeCityAsync(Guid regionId, CancellationToken ct)
+    {
+        var userId = currentUser.RequireUserId();
+        if (!await repository.IsLiveCityAsync(regionId, ct).ConfigureAwait(false)) return CustomerErrors.CityUnavailable;
+        await repository.SetHomeCityAsync(userId, regionId, ct).ConfigureAwait(false);
+        return Result.Success();
+    }
+
     public Task<IReadOnlyList<WelcomeOffer>> GetWelcomeOffersAsync(CancellationToken ct) =>
         repository.GetWelcomeOffersAsync(currentUser.RequireUserId(), clock.UtcNow, ct);
 }

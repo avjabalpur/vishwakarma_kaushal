@@ -33,9 +33,7 @@
   },
   "city": {
     "label": "Your city",
-    "placeholder": "Choose a city",
-    "change": "Change city",
-    "show": "Show services"
+    "placeholder": "Choose a city"
   },
   "directory": {
     "legendAvailable": "Available in {city}",

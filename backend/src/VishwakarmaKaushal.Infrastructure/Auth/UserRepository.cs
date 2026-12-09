@@ -11,7 +11,9 @@ public sealed class UserRepository(DbSession session) : IUserRepository
     private const string SelectAccount = """
         SELECT id AS Id, phone_e164 AS PhoneE164, display_name AS DisplayName,
                preferred_locale AS PreferredLocale, status AS Status, security_stamp AS SecurityStamp,
-               home_region_id AS HomeRegionId, onboarded_at IS NOT NULL AS IsOnboarded
+               -- The user's city: their own choice, else the city they work in as a professional.
+               COALESCE(home_region_id, (SELECT p.base_region_id FROM providers p WHERE p.user_id = users.id)) AS HomeRegionId,
+               onboarded_at IS NOT NULL AS IsOnboarded
         FROM users
         """;
 
