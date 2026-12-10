@@ -12,15 +12,21 @@ import { browserApi } from "@/services/api/browser-client";
 import { indiaDate } from "../lib/dates";
 import { bookingPath } from "../lib/paths";
 import { MAX_DAYS_AHEAD, TIME_SLOTS, type TimeSlot } from "../types/booking";
+import { SlotPicker } from "./slot-picker";
 
 export type BookingAddressOption = { id: string; title: string; detail: string; isDefault: boolean };
 
-/** Choose the address, day and time of day, describe the work, and send the request to the professional. */
+/**
+ * Choose the address, the day and every 2-hour slot that suits the customer (the professional confirms one), describe
+ * the work, and send the request to the professional.
+ */
 export function BookingForm({
+  providerId,
   providerServiceId,
   addresses,
   addAddressHref,
 }: {
+  providerId: string;
   providerServiceId: string;
   addresses: BookingAddressOption[];
   addAddressHref: string;
@@ -33,7 +39,7 @@ export function BookingForm({
     addresses.find((a) => a.isDefault)?.id ?? addresses[0]?.id ?? "",
   );
   const [date, setDate] = useState(indiaDate(1));
-  const [slot, setSlot] = useState<TimeSlot>("flexible");
+  const [slots, setSlots] = useState<TimeSlot[]>([]);
   const [note, setNote] = useState("");
 
   return (
@@ -49,7 +55,8 @@ export function BookingForm({
                 providerServiceId,
                 addressId,
                 scheduledDate: date,
-                timeSlot: slot,
+                // in day order, as the professional reads them
+                preferredSlots: TIME_SLOTS.filter((s) => slots.includes(s)),
                 note: note.trim() || null,
               },
             });
@@ -96,31 +103,23 @@ export function BookingForm({
         value={date}
         min={indiaDate(0)}
         max={indiaDate(MAX_DAYS_AHEAD)}
-        onChange={(e) => setDate(e.target.value)}
+        onChange={(e) => {
+          setDate(e.target.value);
+          setSlots([]);
+        }}
         lang={locale}
         className="sm:max-w-xs"
       />
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm font-medium">{t("book.slot")}</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {TIME_SLOTS.map((value) => (
-            <label
-              key={value}
-              className="flex min-h-11 cursor-pointer items-center gap-2 rounded-(--radius-control) border border-border bg-surface px-4 text-sm font-medium has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:ring-2 has-focus-visible:ring-ring"
-            >
-              <input
-                type="radio"
-                name="booking-slot"
-                className="size-4 accent-primary"
-                checked={slot === value}
-                onChange={() => setSlot(value)}
-              />
-              {t(`slots.${value}`)}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <SlotPicker
+        providerId={providerId}
+        date={date}
+        selection="many"
+        value={slots}
+        onChange={setSlots}
+        legend={t("book.slot")}
+        hint={t("book.slotHint")}
+      />
 
       <Textarea
         label={t("book.note")}
@@ -134,7 +133,13 @@ export function BookingForm({
 
       {error && <FormMessage tone="error">{error}</FormMessage>}
       <div className="flex flex-col gap-2">
-        <Button type="submit" size="lg" loading={pending} disabled={!addressId} className="sm:self-start">
+        <Button
+          type="submit"
+          size="lg"
+          loading={pending}
+          disabled={!addressId || slots.length === 0}
+          className="sm:self-start"
+        >
           {t("book.submit")}
         </Button>
         <p className="text-sm text-muted-foreground">{t("book.privacy")}</p>

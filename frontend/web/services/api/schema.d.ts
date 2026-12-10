@@ -633,6 +633,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/providers/{id}/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An approved professional's 2-hour slots from a date (default today) for up to 14 days (default 7): available, busy (full), blocked (away) or past. */
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    days?: number | string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DayAvailability"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/provider/bookings": {
         parameters: {
             query?: never;
@@ -3648,7 +3689,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Books a professional's service (from search) at one of your saved addresses. The professional accepts or declines. */
+        /** Books a professional's service (from search) at one of your saved addresses, for every time that suits you. The professional accepts one of them, declines, or suggests another time before the answer deadline. */
         post: {
             parameters: {
                 query?: never;
@@ -3759,7 +3800,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/bookings/{id}/accept": {
+    "/api/v1/bookings/{id}/time-proposal/answer": {
         parameters: {
             query?: never;
             header?: never;
@@ -3768,7 +3809,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Professional: accepts a booking request. Phone numbers and the address are then shared. */
+        /** Customer: accepts or declines the time the professional suggested. Accepting confirms (or moves) the booking; declining a request ends it. */
         post: {
             parameters: {
                 query?: never;
@@ -3778,7 +3819,91 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TimeProposalAnswerRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Professional: accepts a booking request for one of the customer's times (it must have room). Phone numbers and the address are then shared. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AcceptBookingRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/time-proposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Professional: suggests another date and time, instead of accepting a request or to move an accepted booking. Replaces a suggestion still waiting; the customer accepts or declines. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TimeProposalRequest"];
+                };
+            };
             responses: {
                 /** @description No Content */
                 204: {
@@ -4278,6 +4403,154 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/provider/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your jobs per time slot and the upcoming days you are away. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProviderScheduleSettings"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/provider/schedule/capacity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Sets how many confirmed jobs you take in one time slot (1 to 10). */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SlotCapacityRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/provider/schedule/blocked-dates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Blocks a day (leave, festival): customers cannot request it. Bookings already made stay. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BlockDateRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/provider/schedule/blocked-dates/{date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Opens a blocked day again (date: yyyy-MM-dd). */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    date: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/reviews": {
         parameters: {
             query?: never;
@@ -4398,6 +4671,9 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AcceptBookingRequest: {
+            timeSlot: null | string;
+        };
         AddressDto: {
             /** Format: uuid */
             id: string;
@@ -4898,6 +5174,16 @@ export interface components {
         AvailabilityRequest: {
             isAvailable: boolean;
         };
+        BlockDateRequest: {
+            /** Format: date */
+            date: string;
+            note: null | string;
+        };
+        BlockedDate: {
+            /** Format: date */
+            date: string;
+            note: null | string;
+        };
         BookingDetail: {
             /** Format: uuid */
             id: string;
@@ -4916,6 +5202,7 @@ export interface components {
             customerPhone: null | string;
             /** Format: uuid */
             serviceId: string;
+            serviceSlug: string;
             serviceNameEn: string;
             serviceNameHi: string;
             pricingType: string;
@@ -4934,7 +5221,10 @@ export interface components {
             pincode: null | string;
             /** Format: date */
             scheduledDate: string;
-            timeSlot: string;
+            timeSlot: null | string;
+            preferredSlots: string[];
+            /** Format: date-time */
+            respondBy: null | string;
             /** Format: date */
             expectedFinishDate: null | string;
             customerNote: null | string;
@@ -4955,6 +5245,9 @@ export interface components {
             startedAt: null | string;
             /** Format: date-time */
             completedAt: null | string;
+            /** Format: date-time */
+            expiredAt: null | string;
+            timeProposals: components["schemas"]["BookingTimeProposal"][];
             quotations: components["schemas"]["BookingQuotation"][];
             photos: components["schemas"]["BookingPhoto"][];
             updates: components["schemas"]["BookingUpdate"][];
@@ -4962,6 +5255,9 @@ export interface components {
             /** Format: int64 */
             paidPaise: number | string;
             reviews?: null | components["schemas"]["BookingReviewState"];
+            fullSlots?: null | string[];
+            /** Format: int32 */
+            ongoingJobs?: null | number | string;
         };
         BookingListItem: {
             /** Format: uuid */
@@ -4973,10 +5269,12 @@ export interface components {
             counterpartName: null | string;
             /** Format: date */
             scheduledDate: string;
-            timeSlot: string;
+            timeSlot: null | string;
+            preferredSlots: string[];
             city: string;
             locality: null | string;
             quotationWaiting: boolean;
+            timeProposalWaiting: boolean;
             /** Format: int64 */
             totalPaise: null | number | string;
             /** Format: date */
@@ -5038,6 +5336,19 @@ export interface components {
             counterpartRatingAvg: number | string;
             /** Format: int32 */
             counterpartRatingCount: number | string;
+        };
+        BookingTimeProposal: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            scheduledDate: string;
+            timeSlot: string;
+            note: null | string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            respondedAt: null | string;
         };
         BookingUpdate: {
             /** Format: uuid */
@@ -5129,7 +5440,7 @@ export interface components {
             addressId: string;
             /** Format: date */
             scheduledDate: string;
-            timeSlot: null | string;
+            preferredSlots: null | string[];
             note: null | string;
         };
         CreatedAddressResponse: {
@@ -5156,6 +5467,11 @@ export interface components {
             /** Format: uuid */
             homeRegionId: null | string;
             acceptTerms: boolean;
+        };
+        DayAvailability: {
+            /** Format: date */
+            date: string;
+            slots: components["schemas"]["SlotAvailability"][];
         };
         DocumentDto: {
             /** Format: uuid */
@@ -5508,6 +5824,11 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        ProviderScheduleSettings: {
+            /** Format: int32 */
+            slotCapacity: number | string;
+            blockedDates: components["schemas"]["BlockedDate"][];
+        };
         ProviderSearchItem: {
             /** Format: uuid */
             id: string;
@@ -5717,11 +6038,28 @@ export interface components {
         SetUserRolesRequest: {
             roles: null | string[];
         };
+        SlotAvailability: {
+            slot: string;
+            state: string;
+        };
+        SlotCapacityRequest: {
+            /** Format: int32 */
+            capacity: number | string;
+        };
         StartProviderRequest: {
             displayName: null | string;
         };
         SuspendProviderRequest: {
             reason: null | string;
+        };
+        TimeProposalAnswerRequest: {
+            accept: boolean;
+        };
+        TimeProposalRequest: {
+            /** Format: date */
+            date: string;
+            timeSlot: null | string;
+            note: null | string;
         };
         UpdateMeRequest: {
             displayName: null | string;

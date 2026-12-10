@@ -5,13 +5,16 @@
     "in_progress": "Work in progress",
     "completed": "Completed",
     "declined": "Declined",
-    "cancelled": "Cancelled"
+    "cancelled": "Cancelled",
+    "expired": "Expired"
   },
   "slots": {
-    "morning": "Morning (8 am – 12 pm)",
-    "afternoon": "Afternoon (12 – 4 pm)",
-    "evening": "Evening (4 – 8 pm)",
-    "flexible": "Any time"
+    "08-10": "8 – 10 am",
+    "10-12": "10 am – 12 pm",
+    "12-14": "12 – 2 pm",
+    "14-16": "2 – 4 pm",
+    "16-18": "4 – 6 pm",
+    "18-20": "6 – 8 pm"
   },
   "price": {
     "per_visit": "Visit charge {price}",
@@ -38,13 +41,14 @@
     "addAnother": "Add another address",
     "date": "Date",
     "dateHint": "From today up to 60 days ahead.",
-    "slot": "Time of day",
+    "slot": "Times that suit you",
     "note": "Describe the work",
     "noteHint": "For example: \"Iron gate 8 ft wide, needs welding at the hinge\". Up to 1000 characters.",
     "photosLater": "You can add photos of the work after booking.",
     "submit": "Send booking request",
     "privacy": "Your phone number and full address are shared with the professional only after they accept.",
-    "pmVishwakarma": "PM Vishwakarma"
+    "pmVishwakarma": "PM Vishwakarma",
+    "slotHint": "Tick every 2-hour slot that suits you. The professional confirms one of them."
   },
   "list": {
     "customerTitle": "My bookings",
@@ -60,7 +64,8 @@
     "findProfessional": "Find a professional",
     "quotationWaiting": "Price waiting for answer",
     "total": "Total {amount}",
-    "unavailable": "Could not load bookings. Please try again."
+    "unavailable": "Could not load bookings. Please try again.",
+    "timeProposalWaiting": "New time suggested"
   },
   "detail": {
     "metaTitle": "Booking {code}",
@@ -95,7 +100,8 @@
       "created": "Booked",
       "confirmed": "Accepted by the professional",
       "started": "Work started",
-      "completed": "Completed"
+      "completed": "Completed",
+      "expired": "Expired (not answered in time)"
     },
     "reason": "Reason: {reason}",
     "cancelledBy": {
@@ -106,22 +112,31 @@
     "declinedText": "The professional could not take this booking.",
     "next": {
       "customer": {
-        "requested": "We've sent your request. The professional will accept or decline it; you'll see the answer here and in your notifications.",
+        "requested": "We've sent your request. The professional will accept one of your times, suggest another time, or decline; you'll see the answer here and in your notifications.",
         "confirmed": "The professional has accepted. You can call them now. Keep your completion code ready for when the work is finished.",
         "in_progress": "The professional is working on it. When everything is done, give them your completion code.",
         "completed": "The work is finished. Thank you for booking with Vishwakarma Kaushal.",
         "declined": "Try another professional for this service.",
-        "cancelled": "This booking is cancelled."
+        "cancelled": "This booking is cancelled.",
+        "expired": "The professional did not answer in time, so this request has ended. Try another professional for this service."
       },
       "provider": {
-        "requested": "Accept this booking if you can come on this day. The customer's phone and address are shared once you accept.",
+        "requested": "Choose one of the customer's times to accept the booking, or suggest another time if none suits you. The customer's phone and address are shared once you accept.",
         "confirmed": "Call the customer if you need to. When you reach the place, press Start.",
         "in_progress": "Post updates as the work goes on. When everything is finished, ask the customer for their 4-digit code.",
         "completed": "The work is finished. Well done!",
         "declined": "You declined this booking.",
-        "cancelled": "This booking is cancelled."
+        "cancelled": "This booking is cancelled.",
+        "expired": "This request was not answered in time and has ended."
       }
-    }
+    },
+    "respondBy": {
+      "provider": "The professional has until {time} to answer. After that the request expires.",
+      "customer": "The customer has until {time} to answer the suggested time. After that the request expires."
+    },
+    "findAnother": "Find another professional",
+    "preferredSlots": "Times that suit the customer: {slots}",
+    "ongoingJobs": "{count, plural, one {You have # other job running on this day.} other {You have # other jobs running on this day.}} Make sure you can manage this one too."
   },
   "code": {
     "title": "Your completion code",
@@ -178,7 +193,14 @@
     "addAfter": "Add 'after' photo",
     "uploading": "Uploading…",
     "photoLimit": "Up to 5 photos.",
-    "done": "Done"
+    "done": "Done",
+    "chooseSlot": "Which time will you come?",
+    "allFull": "All the customer's times are full with your other jobs. Suggest another time, or decline.",
+    "declineReasons": {
+      "busy": "I'm busy on this day",
+      "far": "The place is too far for me",
+      "notMyWork": "This is not the kind of work I do"
+    }
   },
   "progress": {
     "finishBy": "Expected to finish by {date}",
@@ -228,5 +250,49 @@
     "customerAsk": "Did you pay this?",
     "confirm": "Yes, I paid",
     "dispute": "No, I didn't"
+  },
+  "slotPicker": {
+    "loading": "Loading free times…",
+    "error": "Could not load the professional's times. Please try again.",
+    "noneFree": "No free time on this day. Choose another date.",
+    "states": {
+      "busy": "Busy",
+      "blocked": "Away",
+      "past": "Passed"
+    }
+  },
+  "timeProposal": {
+    "suggest": "Suggest another time",
+    "move": "Move to another time",
+    "change": "Change the suggested time",
+    "date": "Date",
+    "slot": "Time",
+    "note": "Note for the customer (optional)",
+    "noteHint": "For example: \"I'm on another job in the morning\". Up to 500 characters.",
+    "send": "Send suggestion",
+    "customerAsk": "The professional suggested {date}, {slot}. Does this suit you?",
+    "providerWaiting": "You suggested {date}, {slot}. Waiting for the customer to answer.",
+    "accept": "Yes, this suits me",
+    "decline": "No",
+    "declineEndsRequest": "If you say no, this request ends and you can book another professional.",
+    "declineKeepsBooking": "If you say no, the booking stays at its current time.",
+    "endedRequest": "You did not accept the time the professional suggested."
+  },
+  "schedule": {
+    "title": "Your working times",
+    "intro": "Customers can only pick times when you have room. Days you block can't be booked.",
+    "capacity": "Jobs you take in one 2-hour time",
+    "capacityHint": "Most professionals take 1. Choose more if you have helpers.",
+    "capacityOption": "{count, plural, one {# job} other {# jobs}}",
+    "save": "Save",
+    "blockedTitle": "Days you are away",
+    "blockedEmpty": "No days blocked.",
+    "blockDate": "Date",
+    "blockNote": "Note for yourself (optional)",
+    "blockNoteHint": "For example: wedding, festival. Customers don't see it.",
+    "block": "Block this day",
+    "unblock": "Open again",
+    "unblockLabel": "Open {date} again",
+    "unavailable": "Could not load your working times. Please try again."
   }
 }

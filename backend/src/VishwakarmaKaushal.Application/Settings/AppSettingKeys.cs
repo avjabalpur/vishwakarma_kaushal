@@ -12,6 +12,7 @@ public static class AppSettingKeys
     public const string ProviderWelcomeKitEnabled = "provider.welcome_kit.enabled";
     public const string CustomerMaxOpenRequests = "customer.max_open_requests";
     public const string BookingReviewWindowDays = "booking.review_window_days";
+    public const string BookingResponseHours = "booking.response_hours";
     public const string SupportPhone = "support.phone";
     public const string SupportEmail = "support.email";
 }

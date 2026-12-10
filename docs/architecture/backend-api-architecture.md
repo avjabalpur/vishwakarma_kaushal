@@ -202,7 +202,7 @@ backend/
 │   │   ├── Messaging/                  # OTP/SMS adapters, FCM adapter
 │   │   ├── Maps/                       # geocoding adapters
 │   │   ├── Auth/                       # JWT issuing (ES256), refresh-token rotation, OTP hashing, permission cache
-│   │   ├── BackgroundJobs/             # clean-up of expired OTPs and refresh tokens, outbox dispatcher (future)
+│   │   ├── BackgroundJobs/             # booking request expiry; clean-up of expired OTPs and refresh tokens, outbox dispatcher (future)
 │   │   ├── Migrations/                 # FluentMigrator classes + startup runner (advisory lock)
 │   │   └── DependencyInjection.cs      # AddInfrastructure(configuration)
 │   │
@@ -844,7 +844,7 @@ Public discovery endpoints **only ever return approved providers**, and only pub
 | **Time** | `TimeProvider` injected via `IClock`; never `DateTime.Now` |
 | **Caching** | `HybridCache` for rarely-changing data (service categories). Nothing user-specific is cached at first |
 | **Audit** | Every admin action (approve, reject, document view, suspend) is written to `audit_log` |
-| **Background work** | A hosted `BackgroundService` removes expired OTPs and refresh tokens and, later, dispatches the outbox. Slow work (SMS, push, image processing) never runs inside the HTTP request |
+| **Background work** | `BookingExpiryJob` expires unanswered booking requests every minute (rows locked with `SKIP LOCKED`, safe on several instances). A hosted `BackgroundService` removes expired OTPs and refresh tokens and, later, dispatches the outbox. Slow work (SMS, push, image processing) never runs inside the HTTP request |
 | **Compression** | Response compression (Brotli, gzip) for JSON, which matters on slow mobile networks |
 
 ### 14.2 Health checks

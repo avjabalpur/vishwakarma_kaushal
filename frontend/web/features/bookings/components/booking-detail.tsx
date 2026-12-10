@@ -1,6 +1,7 @@
 import {
   ArrowLeft,
   Award,
+  CalendarClock,
   CalendarDays,
   Camera,
   ClipboardList,
@@ -8,12 +9,14 @@ import {
   MapPin,
   Phone,
   ReceiptIndianRupee,
+  TriangleAlert,
   UserRound,
   Wallet,
 } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ProviderAvatar } from "@/features/providers";
 import { RatingSummary } from "@/features/reviews";
@@ -26,22 +29,23 @@ import { bookingPhotoUrl } from "../lib/booking-photos";
 import { formatBookingDate, indiaDate } from "../lib/dates";
 import { CUSTOMER_BOOKINGS_PATH, PROVIDER_BOOKINGS_PATH } from "../lib/paths";
 import type { BookingDetail, BookingQuotation, BookingViewer } from "../types/booking";
-import { MAX_PHOTOS_PER_KIND } from "../types/booking";
+import { MAX_PHOTOS_PER_KIND, toTimeSlot } from "../types/booking";
 import {
   AddBookingPhoto,
   CompleteWork,
   CustomerCancel,
   FinishDateForm,
   PaymentAnswer,
+  ProposeTimeForm,
   ProviderCancel,
   QuotationAnswer,
   QuotationForm,
   RecordPaymentForm,
   RequestDecision,
   StartWork,
+  TimeProposalAnswer,
   WorkUpdateForm,
 } from "./booking-actions";
-import { slotKey } from "./booking-list";
 import { BookingStatusBadge, toBookingStatus } from "./booking-status-badge";
 import { ListedPrice } from "./listed-price";
 
@@ -102,6 +106,25 @@ export async function BookingDetailView({
   const open = status === "requested" || status === "confirmed" || status === "in_progress";
   const photoCount = (kind: string) => booking.photos.filter((p) => p.kind === kind).length;
   const serviceName = locale === "hi" ? booking.serviceNameHi : booking.serviceNameEn;
+  const slotLabel = (slot: string | null | undefined) => {
+    const known = toTimeSlot(slot);
+    return known ? t(`slots.${known}`) : "";
+  };
+  const preferredSlots = booking.preferredSlots.flatMap((s) => toTimeSlot(s) ?? []);
+  const fullSlots = (booking.fullSlots ?? []).flatMap((s) => toTimeSlot(s) ?? []);
+  const proposals = booking.timeProposals ?? [];
+  const waitingProposal = proposals.find((p) => p.status === "submitted");
+  const lastProposal = proposals.at(-1);
+  // The customer turned down the professional's suggested time, which ended the request.
+  const endedBySuggestion =
+    status === "cancelled" && booking.cancelledBy === "customer" && lastProposal?.status === "declined";
+  const ongoingJobs = Number(booking.ongoingJobs ?? 0);
+  const findAnother =
+    isCustomer &&
+    (status === "declined" ||
+      status === "expired" ||
+      (status === "cancelled" && booking.cancelledBy !== "customer") ||
+      endedBySuggestion);
 
   return (
     <div className="flex flex-col gap-5">
@@ -123,26 +146,84 @@ export async function BookingDetailView({
 
       <Card className="flex flex-col gap-4 border-primary/30 bg-primary/5 p-5">
         <p>{t(`detail.next.${viewer}.${status}`)}</p>
-        {status === "cancelled" && booking.cancelledBy && (
-          <p className="text-sm">
-            {t(
-              `detail.cancelledBy.${booking.cancelledBy === "provider" ? "provider" : booking.cancelledBy === "admin" ? "admin" : "customer"}`,
-            )}
+        {status === "requested" && booking.respondBy && (
+          <p className="flex items-center gap-2 text-sm font-medium">
+            <CalendarClock className="size-4 text-primary" aria-hidden="true" />
+            {t(`detail.respondBy.${waitingProposal ? "customer" : "provider"}`, {
+              time: formatDateTime(booking.respondBy, locale),
+            })}
           </p>
         )}
+        {endedBySuggestion ? (
+          <p className="text-sm">{t("timeProposal.endedRequest")}</p>
+        ) : (
+          status === "cancelled" &&
+          booking.cancelledBy && (
+            <p className="text-sm">
+              {t(
+                `detail.cancelledBy.${booking.cancelledBy === "provider" ? "provider" : booking.cancelledBy === "admin" ? "admin" : "customer"}`,
+              )}
+            </p>
+          )
+        )}
         {status === "declined" && <p className="text-sm">{t("detail.declinedText")}</p>}
-        {(status === "cancelled" || status === "declined") && booking.reason && (
+        {(status === "cancelled" || status === "declined") && booking.reason && !endedBySuggestion && (
           <p className="text-sm text-muted-foreground">{t("detail.reason", { reason: booking.reason })}</p>
+        )}
+        {findAnother && (
+          <Link href={`/services/${booking.serviceSlug}`} className={`${buttonVariants()} self-start`}>
+            {t("detail.findAnother")}
+          </Link>
+        )}
+
+        {waitingProposal && (
+          <div className="flex flex-col gap-3 rounded-(--radius-control) border border-accent/60 bg-accent-soft p-4">
+            <p className="font-medium">
+              {t(isCustomer ? "timeProposal.customerAsk" : "timeProposal.providerWaiting", {
+                date: formatBookingDate(waitingProposal.scheduledDate, locale),
+                slot: slotLabel(waitingProposal.timeSlot),
+              })}
+            </p>
+            {waitingProposal.note && <p className="text-sm whitespace-pre-line">{waitingProposal.note}</p>}
+            {isCustomer && <TimeProposalAnswer bookingId={booking.id} endsRequest={status === "requested"} />}
+          </div>
         )}
 
         {/* actions allowed at this step */}
         {isCustomer && (status === "requested" || status === "confirmed") && (
           <CustomerCancel bookingId={booking.id} />
         )}
-        {!isCustomer && status === "requested" && <RequestDecision bookingId={booking.id} />}
+        {!isCustomer && ongoingJobs > 0 && (status === "requested" || status === "confirmed") && (
+          <p className="flex items-start gap-2 text-sm font-medium">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0 text-accent-hover" aria-hidden="true" />
+            {t("detail.ongoingJobs", { count: ongoingJobs })}
+          </p>
+        )}
+        {!isCustomer && status === "requested" && (
+          <>
+            <RequestDecision
+              key={fullSlots.join()}
+              bookingId={booking.id}
+              preferredSlots={preferredSlots}
+              fullSlots={fullSlots}
+            />
+            <ProposeTimeForm
+              bookingId={booking.id}
+              providerId={booking.providerId}
+              defaultDate={booking.scheduledDate}
+              openLabel={waitingProposal ? t("timeProposal.change") : t("timeProposal.suggest")}
+            />
+          </>
+        )}
         {!isCustomer && status === "confirmed" && (
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start">
             <StartWork bookingId={booking.id} />
+            <ProposeTimeForm
+              bookingId={booking.id}
+              providerId={booking.providerId}
+              defaultDate={booking.scheduledDate}
+              openLabel={waitingProposal ? t("timeProposal.change") : t("timeProposal.move")}
+            />
             <ProviderCancel bookingId={booking.id} />
           </div>
         )}
@@ -252,9 +333,18 @@ export async function BookingDetailView({
 
       <div className="grid gap-5 md:grid-cols-2">
         <Section icon={<CalendarDays />} title={t("detail.when")}>
-          <p>
-            {formatBookingDate(booking.scheduledDate, locale)} · {t(`slots.${slotKey(booking.timeSlot)}`)}
-          </p>
+          {booking.timeSlot ? (
+            <p>
+              {formatBookingDate(booking.scheduledDate, locale)} · {slotLabel(booking.timeSlot)}
+            </p>
+          ) : (
+            <>
+              <p>{formatBookingDate(booking.scheduledDate, locale)}</p>
+              <p className="text-sm text-muted-foreground">
+                {t("detail.preferredSlots", { slots: preferredSlots.map((s) => t(`slots.${s}`)).join(", ") })}
+              </p>
+            </>
+          )}
           {booking.expectedFinishDate && (
             <p className="flex flex-wrap items-center gap-2 text-sm">
               {t("progress.finishBy", { date: formatBookingDate(booking.expectedFinishDate, locale) })}
@@ -509,6 +599,7 @@ export async function BookingDetailView({
               ["confirmed", booking.confirmedAt],
               ["started", booking.startedAt],
               ["completed", booking.completedAt],
+              ["expired", booking.expiredAt],
             ] as const
           )
             .filter(([, at]) => at)

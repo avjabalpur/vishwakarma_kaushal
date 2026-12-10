@@ -12,7 +12,8 @@ import { useMutation } from "@/hooks/use-mutation";
 import { browserApi } from "@/services/api/browser-client";
 import { postWorkUpdate, uploadBookingPhoto } from "../lib/booking-photos";
 import { indiaDate } from "../lib/dates";
-import { PAYMENT_METHODS, type PaymentMethod } from "../types/booking";
+import { MAX_DAYS_AHEAD, PAYMENT_METHODS, type PaymentMethod, type TimeSlot } from "../types/booking";
+import { SlotPicker } from "./slot-picker";
 
 type BookingId = { bookingId: string };
 const path = (id: string) => ({ params: { path: { id } } });
@@ -50,12 +51,15 @@ function ReasonAction({
   reasonLabel,
   confirmLabel,
   required,
+  suggestions,
   call,
 }: {
   openLabel: string;
   reasonLabel: string;
   confirmLabel: string;
   required: boolean;
+  /** Common reasons that fill the box with one tap. */
+  suggestions?: string[];
   call: (reason: string | null) => Promise<{ error?: unknown }>;
 }) {
   const t = useTranslations("bookings.actions");
@@ -88,6 +92,15 @@ function ReasonAction({
         onChange={(e) => setReason(e.target.value)}
         autoFocus
       />
+      {suggestions && suggestions.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {suggestions.map((text) => (
+            <Button key={text} type="button" variant="outline" size="sm" onClick={() => setReason(text)}>
+              {text}
+            </Button>
+          ))}
+        </div>
+      )}
       {error && <FormMessage tone="error">{error}</FormMessage>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="primary" loading={pending} disabled={required && !reason.trim()}>
@@ -169,26 +182,194 @@ export function QuotationAnswer({ bookingId }: BookingId) {
   );
 }
 
+/** The customer accepts or declines the time the professional suggested. */
+export function TimeProposalAnswer({ bookingId, endsRequest }: BookingId & { endsRequest: boolean }) {
+  const t = useTranslations("bookings.timeProposal");
+  const answer = (accept: boolean) =>
+    browserApi.POST("/api/v1/bookings/{id}/time-proposal/answer", { ...path(bookingId), body: { accept } });
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap gap-2">
+        <ActionButton label={t("accept")} call={() => answer(true)} />
+        <ActionButton label={t("decline")} variant="outline" call={() => answer(false)} />
+      </div>
+      <p className="text-sm text-muted-foreground">
+        {endsRequest ? t("declineEndsRequest") : t("declineKeepsBooking")}
+      </p>
+    </div>
+  );
+}
+
 /* ---------- professional ---------- */
 
-export function RequestDecision({ bookingId }: BookingId) {
-  const t = useTranslations("bookings.actions");
+/**
+ * Accept one of the customer's times (full ones cannot be chosen), or decline. The professional can also suggest
+ * another time (see ProposeTimeForm).
+ */
+export function RequestDecision({
+  bookingId,
+  preferredSlots,
+  fullSlots,
+}: BookingId & { preferredSlots: TimeSlot[]; fullSlots: TimeSlot[] }) {
+  const t = useTranslations("bookings");
+  const { run, pending, error } = useMutation();
+  const open = preferredSlots.filter((s) => !fullSlots.includes(s));
+  const [slot, setSlot] = useState<TimeSlot | null>(open.length === 1 ? open[0] : null);
+
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-      <ActionButton
-        label={t("accept")}
-        call={() => browserApi.POST("/api/v1/bookings/{id}/accept", path(bookingId))}
-      />
+    <div className="flex flex-col gap-4">
+      {open.length > 0 && (
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (slot)
+              void run(() =>
+                browserApi.POST("/api/v1/bookings/{id}/accept", {
+                  ...path(bookingId),
+                  body: { timeSlot: slot },
+                }),
+              );
+          }}
+        >
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1 text-sm font-medium">{t("actions.chooseSlot")}</legend>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {preferredSlots.map((value) => {
+                const full = fullSlots.includes(value);
+                return (
+                  <label
+                    key={value}
+                    className={
+                      full
+                        ? "flex min-h-14 cursor-not-allowed items-center gap-2 rounded-(--radius-control) border border-dashed border-border bg-background px-3 text-sm text-muted-foreground"
+                        : "flex min-h-14 cursor-pointer items-center gap-2 rounded-(--radius-control) border border-border bg-surface px-3 text-sm font-medium has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:ring-2 has-focus-visible:ring-ring"
+                    }
+                  >
+                    <input
+                      type="radio"
+                      name={`accept-slot-${bookingId}`}
+                      className="size-4 accent-primary"
+                      disabled={full}
+                      checked={slot === value}
+                      onChange={() => setSlot(value)}
+                    />
+                    <span className="flex flex-col">
+                      <span>{t(`slots.${value}`)}</span>
+                      {full && <span className="text-xs">{t("slotPicker.states.busy")}</span>}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+          {error && <FormMessage tone="error">{error}</FormMessage>}
+          <Button type="submit" size="lg" loading={pending} disabled={!slot} className="sm:self-start">
+            {t("actions.accept")}
+          </Button>
+        </form>
+      )}
+      {open.length === 0 && <p className="text-sm font-medium">{t("actions.allFull")}</p>}
       <ReasonAction
-        openLabel={t("decline")}
-        reasonLabel={t("declineReason")}
-        confirmLabel={t("confirmDecline")}
+        openLabel={t("actions.decline")}
+        reasonLabel={t("actions.declineReason")}
+        confirmLabel={t("actions.confirmDecline")}
         required={false}
+        suggestions={[
+          t("actions.declineReasons.busy"),
+          t("actions.declineReasons.far"),
+          t("actions.declineReasons.notMyWork"),
+        ]}
         call={(reason) =>
           browserApi.POST("/api/v1/bookings/{id}/decline", { ...path(bookingId), body: { reason } })
         }
       />
     </div>
+  );
+}
+
+/**
+ * Suggest another date and time: on a request, instead of the customer's times; on an accepted booking, to move it.
+ * Only free slots can be chosen. Replaces a suggestion still waiting.
+ */
+export function ProposeTimeForm({
+  bookingId,
+  providerId,
+  defaultDate,
+  openLabel,
+}: BookingId & { providerId: string; defaultDate: string; openLabel: string }) {
+  const t = useTranslations("bookings.timeProposal");
+  const keep = useTranslations("bookings.actions")("keep");
+  const { run, pending, error } = useMutation();
+  const [open, setOpen] = useState(false);
+  const [date, setDate] = useState(defaultDate < indiaDate(0) ? indiaDate(0) : defaultDate);
+  const [slots, setSlots] = useState<TimeSlot[]>([]);
+  const [note, setNote] = useState("");
+
+  if (!open) {
+    return (
+      <Button variant="outline" size="lg" onClick={() => setOpen(true)} className="sm:self-start">
+        {openLabel}
+      </Button>
+    );
+  }
+
+  return (
+    <form
+      className="flex flex-col gap-4 rounded-(--radius-card) border border-border bg-background p-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const slot = slots[0];
+        if (!slot) return;
+        void run(
+          () =>
+            browserApi.POST("/api/v1/bookings/{id}/time-proposal", {
+              ...path(bookingId),
+              body: { date, timeSlot: slot, note: note.trim() || null },
+            }),
+          { onSuccess: () => setOpen(false) },
+        );
+      }}
+    >
+      <Input
+        type="date"
+        label={t("date")}
+        required
+        value={date}
+        min={indiaDate(0)}
+        max={indiaDate(MAX_DAYS_AHEAD)}
+        onChange={(e) => {
+          setDate(e.target.value);
+          setSlots([]);
+        }}
+        className="sm:max-w-xs"
+      />
+      <SlotPicker
+        providerId={providerId}
+        date={date}
+        selection="one"
+        value={slots}
+        onChange={setSlots}
+        legend={t("slot")}
+      />
+      <Textarea
+        label={t("note")}
+        hint={t("noteHint")}
+        maxLength={500}
+        rows={2}
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+      />
+      {error && <FormMessage tone="error">{error}</FormMessage>}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" loading={pending} disabled={!date || slots.length === 0}>
+          {t("send")}
+        </Button>
+        <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+          {keep}
+        </Button>
+      </div>
+    </form>
   );
 }
 

@@ -4,8 +4,25 @@ using VishwakarmaKaushal.Domain.Common;
 
 namespace VishwakarmaKaushal.Application.Bookings;
 
-/// <summary>What the customer fills in to book a professional's service. TimeSlot: morning, afternoon, evening or flexible.</summary>
-public sealed record BookingInput(Guid ProviderServiceId, Guid AddressId, DateOnly ScheduledDate, string? TimeSlot, string? Note);
+/// <summary>
+/// What the customer fills in to book a professional's service. PreferredSlots: every 2-hour slot that suits them
+/// (08-10, 10-12, 12-14, 14-16, 16-18, 18-20); the professional confirms one.
+/// </summary>
+public sealed record BookingInput(Guid ProviderServiceId, Guid AddressId, DateOnly ScheduledDate, IReadOnlyList<string?>? PreferredSlots,
+    string? Note);
+
+/// <summary>
+/// Another date and slot the professional suggested. Status: submitted (waiting for the customer), accepted, declined,
+/// or withdrawn (replaced, or the booking moved on).
+/// </summary>
+public sealed record BookingTimeProposal(
+    Guid Id,
+    DateOnly ScheduledDate,
+    string TimeSlot,
+    string? Note,
+    string Status,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? RespondedAt);
 
 /// <summary>Amount in paise (₹1 = 100). ExpectedFinishDate: only on the main quotation (the first price).</summary>
 public sealed record QuotationInput(long AmountPaise, bool IncludesMaterial, string? Notes, DateOnly? ExpectedFinishDate = null);
@@ -49,7 +66,10 @@ public sealed record BookingPayment(Guid Id, long AmountPaise, string Method, st
 /// <summary>Method: cash, upi, bank_transfer or other.</summary>
 public sealed record PaymentInput(long AmountPaise, string? Method, string? Note);
 
-/// <summary>A row in "my bookings". CounterpartName: the professional for a customer, the customer for a professional.</summary>
+/// <summary>
+/// A row in "my bookings". CounterpartName: the professional for a customer, the customer for a professional.
+/// TimeSlot: the confirmed slot (null until confirmed); PreferredSlots: the slots the customer chose.
+/// </summary>
 public sealed record BookingListItem(
     Guid Id,
     string Code,
@@ -58,10 +78,12 @@ public sealed record BookingListItem(
     string ServiceNameHi,
     string? CounterpartName,
     DateOnly ScheduledDate,
-    string TimeSlot,
+    string? TimeSlot,
+    IReadOnlyList<string> PreferredSlots,
     string City,
     string? Locality,
     bool QuotationWaiting,
+    bool TimeProposalWaiting,
     long? TotalPaise,
     DateOnly? ExpectedFinishDate,
     DateTimeOffset CreatedAt);
@@ -70,6 +92,9 @@ public sealed record BookingListItem(
 /// One booking as its customer or professional sees it (Viewer: customer or provider). Phone numbers and the exact
 /// address are null until the professional accepts. CompletionCode is only for the customer, while the work is open.
 /// Reviews: the two-way ratings for the viewer (their own, the other side's, and the other side's average rating).
+/// TimeSlot is the confirmed slot (null until confirmed); PreferredSlots the slots the customer chose; RespondBy when
+/// a waiting request expires. For the professional only, while the booking is open: FullSlots (of the preferred
+/// slots, those already full with other confirmed jobs) and OngoingJobs (their other open jobs running on that date).
 /// </summary>
 public sealed record BookingDetail(
     Guid Id,
@@ -85,6 +110,7 @@ public sealed record BookingDetail(
     string? CustomerName,
     string? CustomerPhone,
     Guid ServiceId,
+    string ServiceSlug,
     string ServiceNameEn,
     string ServiceNameHi,
     string PricingType,
@@ -98,7 +124,9 @@ public sealed record BookingDetail(
     string City,
     string? Pincode,
     DateOnly ScheduledDate,
-    string TimeSlot,
+    string? TimeSlot,
+    IReadOnlyList<string> PreferredSlots,
+    DateTimeOffset? RespondBy,
     DateOnly? ExpectedFinishDate,
     string? CustomerNote,
     long? AgreedAmountPaise,
@@ -111,12 +139,16 @@ public sealed record BookingDetail(
     DateTimeOffset? ConfirmedAt,
     DateTimeOffset? StartedAt,
     DateTimeOffset? CompletedAt,
+    DateTimeOffset? ExpiredAt,
+    IReadOnlyList<BookingTimeProposal> TimeProposals,
     IReadOnlyList<BookingQuotation> Quotations,
     IReadOnlyList<BookingPhoto> Photos,
     IReadOnlyList<BookingUpdate> Updates,
     IReadOnlyList<BookingPayment> Payments,
     long PaidPaise,
-    BookingReviewState? Reviews = null);
+    BookingReviewState? Reviews = null,
+    IReadOnlyList<string>? FullSlots = null,
+    int? OngoingJobs = null);
 
 /// <summary>A professional's service the customer may book right now, with its price copied onto the booking.</summary>
 public sealed record BookableService(
@@ -142,7 +174,10 @@ public sealed record BookingState(
     long? VisitFeeWaivedAbovePaise,
     long? AgreedAmountPaise,
     string? CompletionCode,
-    int CompletionAttempts);
+    int CompletionAttempts,
+    DateOnly ScheduledDate,
+    string? TimeSlot,
+    IReadOnlyList<string> PreferredSlots);
 
 public sealed record NewBooking(
     Guid Id,
@@ -154,7 +189,8 @@ public sealed record NewBooking(
     long? VisitFeePaise,
     long? AgreedAmountPaise,
     DateOnly ScheduledDate,
-    string TimeSlot,
+    IReadOnlyList<string> PreferredSlots,
+    DateTimeOffset RespondBy,
     string? Note,
     DateTimeOffset Now);
 
@@ -171,7 +207,27 @@ public static class BookingErrors
 
     public static readonly Error Invalid = Error.Validation(
         "booking.invalid",
-        "Choose a date from today up to 60 days ahead and a time of day; keep the description under 1000 characters.");
+        "Choose a date from today up to 60 days ahead and at least one time; keep the description under 1000 characters.");
+
+    public static readonly Error SlotsUnavailable = Error.Conflict(
+        "booking.slots_unavailable",
+        "One or more of the times you chose is no longer free (the professional is busy, away, or the time has passed). Choose another time or another professional.");
+
+    public static readonly Error SlotFull = Error.Conflict(
+        "booking.slot_full", "This time is already full with other confirmed jobs. Choose another time, or suggest one to the customer.");
+
+    public static readonly Error SlotNotOffered = Error.Validation(
+        "booking.slot_not_offered", "Choose one of the times the customer picked, or suggest another time.");
+
+    public static readonly Error InvalidProposal = Error.Validation(
+        "booking.invalid_proposal",
+        "Choose a date from today up to 60 days ahead and a time that has not started yet, different from the booked time; keep the note under 500 characters.");
+
+    public static readonly Error NoProposalWaiting = Error.Conflict(
+        "booking.no_proposal_waiting", "There is no suggested time waiting for your answer.");
+
+    public static readonly Error ProposalPassed = Error.Conflict(
+        "booking.proposal_passed", "The suggested time has already started. Ask the professional for another time.");
 
     public static readonly Error OwnService = Error.Validation("booking.own_service", "You cannot book your own service.");
 
@@ -241,9 +297,32 @@ public interface IBookingRepository
     /// <summary>The booking locked for update; null when it does not exist.</summary>
     Task<BookingState?> LockAsync(Guid bookingId, CancellationToken ct);
 
-    Task AddEventAsync(Guid bookingId, string? fromStatus, string toStatus, Guid actorId, string? note, DateTimeOffset now, CancellationToken ct);
+    /// <summary>Records a status change. A null actor is the system (for example the expiry job).</summary>
+    Task AddEventAsync(Guid bookingId, string? fromStatus, string toStatus, Guid? actorId, string? note, DateTimeOffset now, CancellationToken ct);
 
-    Task ConfirmAsync(Guid bookingId, string completionCode, DateTimeOffset now, CancellationToken ct);
+    /// <summary>Confirms the booking for this date and slot and withdraws a waiting suggested time.</summary>
+    Task ConfirmAsync(Guid bookingId, DateOnly date, string slot, string completionCode, DateTimeOffset now, CancellationToken ct);
+
+    /// <summary>Moves a confirmed booking to another date and slot.</summary>
+    Task RescheduleAsync(Guid bookingId, DateOnly date, string slot, DateTimeOffset now, CancellationToken ct);
+
+    /// <summary>Requests past their answer deadline, locked (rows another instance holds are skipped), oldest first.</summary>
+    Task<IReadOnlyList<BookingState>> LockDueForExpiryAsync(DateTimeOffset now, int limit, CancellationToken ct);
+
+    /// <summary>Ends a request nobody answered in time and withdraws a waiting suggested time.</summary>
+    Task ExpireAsync(Guid bookingId, DateTimeOffset now, CancellationToken ct);
+
+    /// <summary>The suggested time waiting for the customer's answer; null when there is none.</summary>
+    Task<BookingTimeProposal?> GetWaitingTimeProposalAsync(Guid bookingId, CancellationToken ct);
+
+    /// <summary>
+    /// Withdraws a waiting suggested time and adds this one. A new <paramref name="respondBy"/> (requests only) moves
+    /// the answer deadline.
+    /// </summary>
+    Task SubmitTimeProposalAsync(Guid bookingId, Guid proposedBy, DateOnly date, string slot, string? note, DateTimeOffset? respondBy,
+        DateTimeOffset now, CancellationToken ct);
+
+    Task RespondToTimeProposalAsync(Guid proposalId, bool accept, DateTimeOffset now, CancellationToken ct);
 
     Task DeclineAsync(Guid bookingId, string? reason, DateTimeOffset now, CancellationToken ct);
 

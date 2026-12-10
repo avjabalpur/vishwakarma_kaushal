@@ -9,8 +9,26 @@ using static VishwakarmaKaushal.Api.Errors.EndpointResults;
 
 namespace VishwakarmaKaushal.Api.Endpoints;
 
-/// <summary>ScheduledDate: yyyy-MM-dd, today to 60 days ahead (India). TimeSlot: morning, afternoon, evening or flexible.</summary>
-public sealed record CreateBookingRequest(Guid ProviderServiceId, Guid AddressId, DateOnly ScheduledDate, string? TimeSlot, string? Note);
+/// <summary>
+/// ScheduledDate: yyyy-MM-dd, today to 60 days ahead (India). PreferredSlots: every 2-hour slot that suits the customer
+/// (08-10, 10-12, 12-14, 14-16, 16-18, 18-20); each must be free. The professional confirms one.
+/// </summary>
+public sealed record CreateBookingRequest(Guid ProviderServiceId, Guid AddressId, DateOnly ScheduledDate, IReadOnlyList<string?>? PreferredSlots,
+    string? Note);
+
+/// <summary>TimeSlot: one of the customer's preferred slots (may be left out when they chose only one).</summary>
+public sealed record AcceptBookingRequest(string? TimeSlot);
+
+/// <summary>Date: yyyy-MM-dd. TimeSlot: 08-10, 10-12, 12-14, 14-16, 16-18 or 18-20. Note: shown to the customer.</summary>
+public sealed record TimeProposalRequest(DateOnly Date, string? TimeSlot, string? Note);
+
+public sealed record TimeProposalAnswerRequest(bool Accept);
+
+/// <summary>Capacity: confirmed jobs you take in one time slot, 1 to 10.</summary>
+public sealed record SlotCapacityRequest(int Capacity);
+
+/// <summary>Date: yyyy-MM-dd, today to 60 days ahead. Note: private to you.</summary>
+public sealed record BlockDateRequest(DateOnly Date, string? Note);
 
 public sealed record CreatedBookingResponse(Guid Id);
 
@@ -49,11 +67,12 @@ internal static class BookingEndpoints
         bookings.MapPost("", async Task<Results<Ok<CreatedBookingResponse>, ProblemHttpResult>> (CreateBookingRequest b, CustomerBookings c,
                 HttpContext http, CancellationToken ct) =>
             {
-                var result = await c.CreateAsync(new BookingInput(b.ProviderServiceId, b.AddressId, b.ScheduledDate, b.TimeSlot, b.Note), ct);
+                var result = await c.CreateAsync(new BookingInput(b.ProviderServiceId, b.AddressId, b.ScheduledDate, b.PreferredSlots, b.Note), ct);
                 return result.IsSuccess ? TypedResults.Ok(new CreatedBookingResponse(result.Value)) : result.Error!.ToProblem(http);
             })
             .RequirePermission(Permissions.BookingCreate)
-            .WithSummary("Books a professional's service (from search) at one of your saved addresses. The professional accepts or declines.");
+            .WithSummary("Books a professional's service (from search) at one of your saved addresses, for every time that suits you. "
+                + "The professional accepts one of them, declines, or suggests another time before the answer deadline.");
 
         api.MapGet("/me/bookings", (bool? past, int? page, CustomerBookings c, CancellationToken ct) => c.ListAsync(past != true, page, ct))
             .WithTags("Bookings")
@@ -68,6 +87,23 @@ internal static class BookingEndpoints
                 CustomerBookings c, HttpContext http, CancellationToken ct) => NoContentOr(await c.RespondToQuotationAsync(id, b.Accept, ct), http))
             .WithSummary("Customer: accepts or declines the professional's quotation.");
 
+        bookings.MapPost("/{id:guid}/time-proposal/answer", async Task<Results<NoContent, ProblemHttpResult>> (Guid id,
+                TimeProposalAnswerRequest b, CustomerBookings c, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await c.RespondToTimeProposalAsync(id, b.Accept, ct), http))
+            .WithSummary("Customer: accepts or declines the time the professional suggested. Accepting confirms (or moves) the booking; "
+                + "declining a request ends it.");
+
+        api.MapGet("/providers/{id:guid}/availability", async Task<Results<Ok<IReadOnlyList<DayAvailability>>, ProblemHttpResult>> (Guid id,
+                DateOnly? from, int? days, BookingSchedule s, HttpContext http, CancellationToken ct) =>
+            {
+                var result = await s.GetAvailabilityAsync(id, from, days, ct);
+                return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Error!.ToProblem(http);
+            })
+            .WithTags("Bookings")
+            .AllowAnonymous()
+            .WithSummary("An approved professional's 2-hour slots from a date (default today) for up to 14 days (default 7): "
+                + "available, busy (full), blocked (away) or past.");
+
         // professional
         api.MapGet("/me/provider/bookings", async Task<Results<Ok<PagedResult<BookingListItem>>, ProblemHttpResult>> (bool? past, int? page,
                 ProviderBookings p, HttpContext http, CancellationToken ct) =>
@@ -79,10 +115,40 @@ internal static class BookingEndpoints
             .RequirePermission(Permissions.BookingFulfil)
             .WithSummary("Your bookings as a professional: open ones (soonest first) or, with past=true, finished ones.");
 
-        bookings.MapPost("/{id:guid}/accept", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, ProviderBookings p, HttpContext http,
-                CancellationToken ct) => NoContentOr(await p.AcceptAsync(id, ct), http))
+        bookings.MapPost("/{id:guid}/accept", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, AcceptBookingRequest b,
+                ProviderBookings p, HttpContext http, CancellationToken ct) => NoContentOr(await p.AcceptAsync(id, b.TimeSlot, ct), http))
             .RequirePermission(Permissions.BookingFulfil)
-            .WithSummary("Professional: accepts a booking request. Phone numbers and the address are then shared.");
+            .WithSummary("Professional: accepts a booking request for one of the customer's times (it must have room). "
+                + "Phone numbers and the address are then shared.");
+
+        bookings.MapPost("/{id:guid}/time-proposal", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, TimeProposalRequest b,
+                ProviderBookings p, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await p.ProposeTimeAsync(id, b.Date, b.TimeSlot, b.Note, ct), http))
+            .RequirePermission(Permissions.BookingFulfil)
+            .WithSummary("Professional: suggests another date and time, instead of accepting a request or to move an accepted booking. "
+                + "Replaces a suggestion still waiting; the customer accepts or declines.");
+
+        var schedule = api.MapGroup("/me/provider/schedule").WithTags("Bookings").RequirePermission(Permissions.BookingFulfil);
+
+        schedule.MapGet("", async Task<Results<Ok<ProviderScheduleSettings>, ProblemHttpResult>> (BookingSchedule s, HttpContext http,
+                CancellationToken ct) =>
+            {
+                var result = await s.GetOwnAsync(ct);
+                return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Error!.ToProblem(http);
+            })
+            .WithSummary("Your jobs per time slot and the upcoming days you are away.");
+
+        schedule.MapPut("/capacity", async Task<Results<NoContent, ProblemHttpResult>> (SlotCapacityRequest b, BookingSchedule s,
+                HttpContext http, CancellationToken ct) => NoContentOr(await s.SetCapacityAsync(b.Capacity, ct), http))
+            .WithSummary("Sets how many confirmed jobs you take in one time slot (1 to 10).");
+
+        schedule.MapPost("/blocked-dates", async Task<Results<NoContent, ProblemHttpResult>> (BlockDateRequest b, BookingSchedule s,
+                HttpContext http, CancellationToken ct) => NoContentOr(await s.BlockDateAsync(b.Date, b.Note, ct), http))
+            .WithSummary("Blocks a day (leave, festival): customers cannot request it. Bookings already made stay.");
+
+        schedule.MapDelete("/blocked-dates/{date}", async Task<Results<NoContent, ProblemHttpResult>> (DateOnly date, BookingSchedule s,
+                HttpContext http, CancellationToken ct) => NoContentOr(await s.UnblockDateAsync(date, ct), http))
+            .WithSummary("Opens a blocked day again (date: yyyy-MM-dd).");
 
         bookings.MapPost("/{id:guid}/decline", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, BookingReasonRequest b,
                 ProviderBookings p, HttpContext http, CancellationToken ct) => NoContentOr(await p.DeclineAsync(id, b.Reason, ct), http))

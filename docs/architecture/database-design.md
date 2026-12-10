@@ -716,11 +716,15 @@ CREATE TABLE bookings (
   pincode              text NOT NULL CHECK (pincode ~ '^[1-9][0-9]{5}$'),
   location             geography(Point, 4326) NOT NULL,
   scheduled_date       date NOT NULL,
-  time_slot            text NOT NULL CHECK (time_slot IN ('morning', 'afternoon', 'evening', 'flexible')),
+  -- 2-hour slots (migration 0030): the customer ticks every slot that suits them; the professional confirms one
+  preferred_slots      text[] NOT NULL,   -- subset of 08-10, 10-12, 12-14, 14-16, 16-18, 18-20
+  time_slot            text CHECK (time_slot IN ('08-10', '10-12', '12-14', '14-16', '16-18', '18-20')),  -- set once confirmed
+  respond_by           timestamptz,       -- answer deadline while requested; then the request expires
+  expired_at           timestamptz,
   agreed_amount_paise  bigint CHECK (agreed_amount_paise >= 0),          -- null when price is set on inspection
   customer_note        text CHECK (char_length(customer_note) <= 1000),
   status               text NOT NULL DEFAULT 'requested' CHECK (status IN (
-                         'requested', 'confirmed', 'in_progress', 'completed', 'cancelled', 'declined')),
+                         'requested', 'confirmed', 'in_progress', 'completed', 'cancelled', 'declined', 'expired')),
   cancelled_by         text CHECK (cancelled_by IN ('customer', 'provider', 'admin')),
   cancellation_reason  text,
   confirmed_at         timestamptz,
@@ -736,13 +740,43 @@ CREATE INDEX ix_bookings_customer ON bookings (customer_id, scheduled_date DESC)
 CREATE INDEX ix_bookings_provider ON bookings (provider_id, scheduled_date DESC);
 CREATE INDEX ix_bookings_provider_active ON bookings (provider_id, scheduled_date)
   WHERE status IN ('requested', 'confirmed', 'in_progress');
+CREATE INDEX ix_bookings_provider_slot ON bookings (provider_id, scheduled_date, time_slot)   -- slot capacity
+  WHERE status IN ('confirmed', 'in_progress');
+CREATE INDEX ix_bookings_respond_by ON bookings (respond_by) WHERE status = 'requested';     -- expiry job
+
+-- Scheduling (migration 0030, decision 2026-12-10)
+--   providers.slot_capacity smallint NOT NULL DEFAULT 1 (1-10): confirmed jobs per slot. A slot is busy when full;
+--   full, blocked and started slots cannot be requested. Multi-day jobs do not block slots (the professional is warned).
+--   Answer deadline: booking.response_hours (setting, default 6) after booking, never past the start of the last
+--   preferred slot. A background job moves overdue requests to 'expired' and notifies both sides.
+CREATE TABLE provider_blocked_dates (          -- days a professional is away; customers cannot request them
+  provider_id   uuid NOT NULL REFERENCES providers (id),
+  blocked_date  date NOT NULL,
+  note          text CHECK (char_length(note) <= 200),   -- private to the professional
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (provider_id, blocked_date)
+);
+
+CREATE TABLE booking_time_proposals (          -- another time suggested by the professional; one waits at a time
+  id              uuid PRIMARY KEY DEFAULT uuidv7(),
+  booking_id      uuid NOT NULL REFERENCES bookings (id),
+  proposed_by     uuid NOT NULL REFERENCES users (id),
+  scheduled_date  date NOT NULL,
+  time_slot       text NOT NULL,
+  note            text CHECK (char_length(note) <= 500),
+  status          text NOT NULL DEFAULT 'submitted' CHECK (status IN ('submitted', 'accepted', 'declined', 'withdrawn')),
+  responded_at    timestamptz,
+  created_at      timestamptz NOT NULL DEFAULT now()
+);
+-- On a request: accepting confirms the booking at that time; declining cancels it (by the customer).
+-- On a confirmed booking: accepting moves it; declining keeps the original time.
 
 CREATE TABLE booking_events (
   id             uuid PRIMARY KEY DEFAULT uuidv7(),
   booking_id     uuid NOT NULL REFERENCES bookings (id),
   from_status    text,
   to_status      text NOT NULL,
-  actor_user_id  uuid NOT NULL REFERENCES users (id),
+  actor_user_id  uuid REFERENCES users (id),       -- null: the system (expiry job)
   note           text,
   created_at     timestamptz NOT NULL DEFAULT now()
 );
@@ -982,6 +1016,8 @@ stateDiagram-v2
     [*] --> confirmed: from accepted quotation
     requested --> confirmed: provider accepts
     requested --> declined: provider declines
+    requested --> expired: not answered by respond_by
+    requested --> cancelled: customer declines suggested time
     confirmed --> in_progress
     in_progress --> completed
     requested --> cancelled
@@ -1159,6 +1195,7 @@ Plain SQL files in `backend/database/migrations/`, embedded into the API and app
 | `0027_booking_flow.sql` | Direct booking flow: booking code, city, copied price and visit charge, settled charges, completion code, step times; quotations on a booking; `booking_photos`; file purpose `booking_photo` |
 | `0028_booking_progress.sql` | Multi-day jobs: expected finish date, `booking_updates` (progress notes, finish-date changes) with progress photos, extra-work quotations, `booking_payments` (recorded part payments, confirmed by the customer) |
 | `0029_booking_reviews.sql` | Two-way reviews: `reviews.author` (one per side per booking), moderation columns, `users.customer_rating_avg / customer_rating_count`, setting `booking.review_window_days` |
+| `0030_booking_schedule.sql` | 2-hour slots: `bookings.preferred_slots`, `time_slot` set on confirmation, `respond_by`, `expired` status; `providers.slot_capacity`, `provider_blocked_dates`, `booking_time_proposals`, setting `booking.response_hours`; `booking_events.actor_user_id` nullable (system) |
 
 Rules:
 - **Never edit an applied migration**; add a new one.
@@ -1179,7 +1216,7 @@ Rules:
 | SMS / WhatsApp / push notifications | Later | `device_tokens`, `outbox_messages` |
 | Customer–provider chat | Later | `messaging` schema (conversations, messages) |
 | Payments, commission, subscriptions | When gateway and pricing are decided | `payment` schema |
-| Provider weekly availability schedule | If the simple `is_available` switch is not enough | `availability_slots` |
+| Provider weekly working hours (e.g. closed on Sundays) | If slot capacity and blocked dates are not enough | `availability_slots` |
 | Pincode/area-based service areas | If providers ask for it | `service_areas` |
 
 ---

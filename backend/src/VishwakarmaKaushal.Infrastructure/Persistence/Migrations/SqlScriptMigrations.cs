@@ -100,3 +100,6 @@ public sealed class M0028BookingProgress() : SqlScriptMigration("0028_booking_pr
 
 [Migration(2026120906, "Reviews: customer and professional rate each other after a completed booking; customer rating on users")]
 public sealed class M0029BookingReviews() : SqlScriptMigration("0029_booking_reviews.sql");
+
+[Migration(2026121001, "Bookings: 2-hour slots chosen by the customer, slot capacity, blocked dates, response deadline, expiry and suggested times")]
+public sealed class M0030BookingSchedule() : SqlScriptMigration("0030_booking_schedule.sql");

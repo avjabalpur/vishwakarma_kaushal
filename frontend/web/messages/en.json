@@ -164,7 +164,7 @@
       "not_found": "Booking not found.",
       "service_unavailable": "This professional cannot take this booking at the moment (not available, or does not serve this address's city). Choose another professional.",
       "address_invalid": "Choose one of your saved addresses in a city we serve.",
-      "invalid": "Choose a date from today up to 60 days ahead and a time of day; keep the description under 1000 characters.",
+      "invalid": "Choose a date from today up to 60 days ahead and at least one time; keep the description under 1000 characters.",
       "own_service": "You cannot book your own service.",
       "too_many_open": "You have 10 bookings waiting. Wait for a reply or cancel one before booking again.",
       "wrong_status": "This booking has moved on, so this action is not possible now. Refresh the page.",
@@ -182,7 +182,13 @@
       "too_many_updates": "This booking has reached the limit of updates.",
       "invalid_payment": "Enter an amount from ₹1 to ₹1,00,00,000 and how it was paid; keep the note under 300 characters.",
       "too_many_payments": "This booking has reached the limit of payments.",
-      "payment_not_found": "There is no payment waiting for your answer."
+      "payment_not_found": "There is no payment waiting for your answer.",
+      "slots_unavailable": "One or more of the times you chose is no longer free (the professional is busy, away, or the time has passed). Choose another time or another professional.",
+      "slot_full": "This time is already full with other confirmed jobs. Choose another time, or suggest one to the customer.",
+      "slot_not_offered": "Choose one of the times the customer picked, or suggest another time.",
+      "invalid_proposal": "Choose a date from today up to 60 days ahead and a time that has not started yet, different from the booked time; keep the note under 500 characters.",
+      "no_proposal_waiting": "There is no suggested time waiting for your answer.",
+      "proposal_passed": "The suggested time has already started. Ask the professional for another time."
     },
     "review": {
       "not_found": "Review not found.",
@@ -193,6 +199,13 @@
       "hide_reason_required": "Give the reason for hiding this review (up to 500 characters).",
       "already_hidden": "This review is already hidden.",
       "not_hidden": "This review is not hidden."
+    },
+    "schedule": {
+      "provider_not_bookable": "This professional is not taking bookings.",
+      "invalid_range": "Choose a start date from today up to 60 days ahead and up to 14 days.",
+      "invalid_capacity": "Choose from 1 to 10 jobs per time slot.",
+      "invalid_blocked_date": "Choose a date from today up to 60 days ahead; keep the note under 200 characters.",
+      "too_many_blocked_dates": "You can block up to 60 upcoming days."
     }
   },
   "validation": {

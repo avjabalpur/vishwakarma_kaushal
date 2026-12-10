@@ -5,12 +5,30 @@ export type BookingListItem = components["schemas"]["BookingListItem"];
 export type BookingQuotation = components["schemas"]["BookingQuotation"];
 export type BookingUpdate = components["schemas"]["BookingUpdate"];
 export type BookingPayment = components["schemas"]["BookingPayment"];
+export type BookingTimeProposal = components["schemas"]["BookingTimeProposal"];
+export type DayAvailability = components["schemas"]["DayAvailability"];
+export type ProviderScheduleSettings = components["schemas"]["ProviderScheduleSettings"];
 export type BookableService = components["schemas"]["ProviderSearchItem"];
 
 export type BookingViewer = "customer" | "provider";
 
-export const TIME_SLOTS = ["morning", "afternoon", "evening", "flexible"] as const;
+/** The six 2-hour slots of a working day, in order (same as the API). */
+export const TIME_SLOTS = ["08-10", "10-12", "12-14", "14-16", "16-18", "18-20"] as const;
 export type TimeSlot = (typeof TIME_SLOTS)[number];
+
+export function toTimeSlot(slot: string | null | undefined): TimeSlot | null {
+  return (TIME_SLOTS as readonly string[]).includes(slot ?? "") ? (slot as TimeSlot) : null;
+}
+
+/** A slot for one professional: free, full with confirmed jobs, a day they are away, or already started. */
+export type SlotState = "available" | "busy" | "blocked" | "past";
+
+export function toSlotState(state: string): SlotState {
+  return state === "available" || state === "busy" || state === "blocked" ? state : "past";
+}
+
+/** Most jobs a professional takes in one slot (same as the API). */
+export const MAX_SLOT_CAPACITY = 10;
 
 /** Booking dates: today to 60 days ahead (same as the API). */
 export const MAX_DAYS_AHEAD = 60;

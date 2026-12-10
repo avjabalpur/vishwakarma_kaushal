@@ -108,6 +108,7 @@ export async function BookService({
           </>
         ) : (
           <BookingForm
+            providerId={service.id}
             providerServiceId={providerServiceId}
             addAddressHref={`${path}?address=new`}
             addresses={addresses.map((a) => ({

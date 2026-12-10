@@ -15,6 +15,7 @@ public sealed record BookingPhotoFile(Stream Content, string ContentType);
 /// </summary>
 public sealed class BookingViews(
     IBookingRepository bookings,
+    IBookingScheduleRepository schedule,
     BookingReviewing reviewing,
     IFileStorage files,
     IUnitOfWork unitOfWork,
@@ -45,8 +46,23 @@ public sealed class BookingViews(
         if (f.ProviderUserId == userId)
         {
             var reviews = await ReviewsAsync(f.Detail, ReviewAuthors.Provider, f.CustomerId, ct).ConfigureAwait(false);
+            IReadOnlyList<string>? fullSlots = null;
+            int? ongoing = null;
+            if (f.Detail.Status is BookingStatus.Requested or BookingStatus.Confirmed)
+            {
+                // Help the professional answer: which of the customer's times are already full, and other jobs that
+                // run on that day (multi-day work does not block slots).
+                var date = f.Detail.ScheduledDate;
+                var capacity = await schedule.GetCapacityAsync(f.Detail.ProviderId, ct).ConfigureAwait(false);
+                var loads = await schedule.GetSlotLoadAsync(f.Detail.ProviderId, date, date, f.Detail.Id, ct).ConfigureAwait(false);
+                fullSlots = f.Detail.PreferredSlots.Where(slot => loads.Where(l => l.Slot == slot).Sum(l => l.Count) >= capacity).ToList();
+                ongoing = await schedule.CountOngoingJobsAsync(f.Detail.ProviderId, date, f.Detail.Id, ct).ConfigureAwait(false);
+            }
+
             return f.Detail with
             {
+                FullSlots = fullSlots,
+                OngoingJobs = ongoing,
                 Viewer = "provider",
                 ProviderPhone = null,
                 CustomerPhone = shares ? f.Detail.CustomerPhone : null,

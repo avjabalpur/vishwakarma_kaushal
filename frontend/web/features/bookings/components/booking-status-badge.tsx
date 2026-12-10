@@ -1,7 +1,15 @@
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 
-const STATUSES = ["requested", "confirmed", "in_progress", "completed", "declined", "cancelled"] as const;
+const STATUSES = [
+  "requested",
+  "confirmed",
+  "in_progress",
+  "completed",
+  "declined",
+  "cancelled",
+  "expired",
+] as const;
 type Status = (typeof STATUSES)[number];
 
 const VARIANTS: Record<Status, "accent" | "success" | "danger" | "neutral"> = {
@@ -11,6 +19,7 @@ const VARIANTS: Record<Status, "accent" | "success" | "danger" | "neutral"> = {
   completed: "success",
   declined: "danger",
   cancelled: "neutral",
+  expired: "neutral",
 };
 
 export function toBookingStatus(status: string): Status {

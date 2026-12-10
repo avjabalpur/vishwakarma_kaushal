@@ -13,6 +13,11 @@ const MESSAGE_KEYS = {
   "booking.requested": "booking_requested",
   "booking.confirmed": "booking_confirmed",
   "booking.declined": "booking_declined",
+  "booking.expired": "booking_expired",
+  "booking.request_expired": "booking_request_expired",
+  "booking.time_proposed": "booking_time_proposed",
+  "booking.time_accepted": "booking_time_accepted",
+  "booking.time_declined": "booking_time_declined",
   "booking.cancelled_by_customer": "booking_cancelled_by_customer",
   "booking.cancelled_by_provider": "booking_cancelled_by_provider",
   "booking.started": "booking_started",
@@ -33,6 +38,9 @@ const MESSAGE_KEYS = {
 /** Booking notifications that go to the professional; every other booking notification goes to the customer. */
 const FOR_PROVIDER = new Set<string>([
   "booking.requested",
+  "booking.request_expired",
+  "booking.time_accepted",
+  "booking.time_declined",
   "booking.cancelled_by_customer",
   "booking.quotation_accepted",
   "booking.quotation_declined",

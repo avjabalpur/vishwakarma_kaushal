@@ -1,4 +1,4 @@
-import { CalendarCheck, ChevronRight, MessageSquareQuote } from "lucide-react";
+import { CalendarCheck, CalendarClock, ChevronRight, MessageSquareQuote } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Pagination } from "@/components/shared/pagination";
@@ -11,7 +11,7 @@ import { formatPaise } from "@/lib/format-money";
 import { formatBookingDate, indiaDate } from "../lib/dates";
 import { bookingPath, CUSTOMER_BOOKINGS_PATH, PROVIDER_BOOKINGS_PATH } from "../lib/paths";
 import { getMyBookings, getProviderBookings } from "../queries/get-booking";
-import type { BookingViewer } from "../types/booking";
+import { toTimeSlot, type BookingListItem, type BookingViewer } from "../types/booking";
 import { BookingStatusBadge } from "./booking-status-badge";
 
 /** Open or past bookings for the customer or the professional, with tabs and pages. Render inside <Suspense>. */
@@ -30,6 +30,14 @@ export async function BookingList({
     getLocale(),
   ]);
   const base = viewer === "customer" ? CUSTOMER_BOOKINGS_PATH : PROVIDER_BOOKINGS_PATH;
+  // The confirmed slot, or the customer's times until one is confirmed.
+  const when = (item: BookingListItem) => {
+    const slots = (item.timeSlot ? [item.timeSlot] : item.preferredSlots).flatMap((s) => {
+      const slot = toTimeSlot(s);
+      return slot ? [t(`slots.${slot}`)] : [];
+    });
+    return [formatBookingDate(item.scheduledDate, locale), slots.join(", ")].filter(Boolean).join(" · ");
+  };
 
   const tab = (isPast: boolean, label: string) => (
     <Link
@@ -90,7 +98,7 @@ export async function BookingList({
                       <p className="text-sm text-muted-foreground">
                         {[
                           item.counterpartName,
-                          `${formatBookingDate(item.scheduledDate, locale)} · ${t(`slots.${slotKey(item.timeSlot)}`)}`,
+                          when(item),
                           [item.locality, item.city].filter(Boolean).join(", "),
                         ]
                           .filter(Boolean)
@@ -102,6 +110,12 @@ export async function BookingList({
                           <span className="flex items-center gap-1 font-medium text-foreground">
                             <MessageSquareQuote className="size-4 text-accent-hover" aria-hidden="true" />
                             {t("list.quotationWaiting")}
+                          </span>
+                        )}
+                        {item.timeProposalWaiting && (
+                          <span className="flex items-center gap-1 font-medium text-foreground">
+                            <CalendarClock className="size-4 text-accent-hover" aria-hidden="true" />
+                            {t("list.timeProposalWaiting")}
                           </span>
                         )}
                         {item.expectedFinishDate &&
@@ -133,8 +147,4 @@ export async function BookingList({
       )}
     </div>
   );
-}
-
-export function slotKey(slot: string): "morning" | "afternoon" | "evening" | "flexible" {
-  return slot === "morning" || slot === "afternoon" || slot === "evening" ? slot : "flexible";
 }

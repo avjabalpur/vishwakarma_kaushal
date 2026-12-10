@@ -2,7 +2,10 @@ using VishwakarmaKaushal.Domain.Providers;
 
 namespace VishwakarmaKaushal.Domain.Bookings;
 
-/// <summary>Booking statuses, in the order they happen. Declined and cancelled end a booking early.</summary>
+/// <summary>
+/// Booking statuses, in the order they happen. Declined, cancelled and expired (not answered in time) end a booking
+/// early.
+/// </summary>
 public static class BookingStatus
 {
     public const string Requested = "requested";
@@ -11,6 +14,7 @@ public static class BookingStatus
     public const string Completed = "completed";
     public const string Declined = "declined";
     public const string Cancelled = "cancelled";
+    public const string Expired = "expired";
 
     public static readonly IReadOnlySet<string> Active = new HashSet<string> { Requested, Confirmed, InProgress };
 
@@ -24,11 +28,48 @@ public static class BookingStatus
     public static bool CustomerCanCancel(string status) => status is Requested or Confirmed;
 
     public static bool ProviderCanCancel(string status) => status is Confirmed;
+
+    /// <summary>The professional can suggest another time instead of accepting, or to move an accepted booking.</summary>
+    public static bool AllowsTimeProposal(string status) => status is Requested or Confirmed;
 }
 
+/// <summary>
+/// The six 2-hour slots of a working day (Indian time), in order. The customer ticks every slot that suits them; the
+/// professional confirms one.
+/// </summary>
 public static class TimeSlots
 {
-    public static readonly IReadOnlySet<string> All = new HashSet<string> { "morning", "afternoon", "evening", "flexible" };
+    public static readonly IReadOnlyList<string> Ordered = ["08-10", "10-12", "12-14", "14-16", "16-18", "18-20"];
+
+    public static readonly IReadOnlySet<string> All = new HashSet<string>(Ordered);
+
+    public const int Hours = 2;
+
+    /// <summary>The hour the slot starts (24-hour clock); the slot must be valid.</summary>
+    public static int StartHour(string slot) =>
+        All.Contains(slot) ? int.Parse(slot.AsSpan(0, 2), System.Globalization.CultureInfo.InvariantCulture)
+            : throw new ArgumentOutOfRangeException(nameof(slot), slot, "Unknown time slot.");
+
+    /// <summary>Distinct valid slots in day order, or null when the list is empty or has an unknown slot.</summary>
+    public static IReadOnlyList<string>? Normalize(IEnumerable<string?>? slots)
+    {
+        if (slots is null) return null;
+        var chosen = new HashSet<string>();
+        foreach (var slot in slots)
+        {
+            if (slot is null || !All.Contains(slot)) return null;
+            chosen.Add(slot);
+        }
+
+        return chosen.Count == 0 ? null : Ordered.Where(chosen.Contains).ToList();
+    }
+}
+
+/// <summary>How many confirmed jobs a professional takes in one slot (they set it; default 1).</summary>
+public static class SlotCapacity
+{
+    public const int Default = 1;
+    public const int Max = 10;
 }
 
 /// <summary>The kinds of photos on a booking: the customer's when booking, the professional's before and after.</summary>

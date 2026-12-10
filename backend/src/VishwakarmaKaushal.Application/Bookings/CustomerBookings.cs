@@ -1,15 +1,21 @@
 using VishwakarmaKaushal.Application.Common;
 using VishwakarmaKaushal.Application.Common.Abstractions;
 using VishwakarmaKaushal.Application.Providers.Abstractions;
+using VishwakarmaKaushal.Application.Settings;
 using VishwakarmaKaushal.Domain.Bookings;
 using VishwakarmaKaushal.Domain.Common;
 using VishwakarmaKaushal.Domain.Providers;
 
 namespace VishwakarmaKaushal.Application.Bookings;
 
-/// <summary>The customer's side of a booking: book a professional, cancel, and answer the professional's quotation.</summary>
+/// <summary>
+/// The customer's side of a booking: book a professional, cancel, and answer the professional's quotation or
+/// suggested time.
+/// </summary>
 public sealed class CustomerBookings(
     IBookingRepository bookings,
+    IBookingScheduleRepository schedule,
+    IAppSettings settings,
     INotificationWriter notifications,
     IUnitOfWork unitOfWork,
     ICurrentUser currentUser,
@@ -18,13 +24,17 @@ public sealed class CustomerBookings(
     /// <summary>Most bookings a customer can have waiting for a professional's answer.</summary>
     public const int MaxOpenRequests = 10;
 
-    /// <summary>Books a professional's service at one of the customer's saved addresses. Returns the new booking's id.</summary>
+    /// <summary>
+    /// Books a professional's service at one of the customer's saved addresses, for one date and every slot that suits
+    /// the customer. Each slot must be free (not full, not a blocked day, not started). Returns the new booking's id.
+    /// </summary>
     public async Task<Result<Guid>> CreateAsync(BookingInput input, CancellationToken ct)
     {
         var customerId = currentUser.RequireUserId();
         var note = string.IsNullOrWhiteSpace(input.Note) ? null : input.Note.Trim();
         var today = BookingTime.TodayInIndia(clock.UtcNow);
-        if (input.TimeSlot is null || !TimeSlots.All.Contains(input.TimeSlot) || note is { Length: > 1000 }
+        var slots = TimeSlots.Normalize(input.PreferredSlots);
+        if (slots is null || note is { Length: > 1000 }
             || input.ScheduledDate < today || input.ScheduledDate > today.AddDays(BookingTime.MaxDaysAhead))
         {
             return BookingErrors.Invalid;
@@ -40,6 +50,15 @@ public sealed class CustomerBookings(
         if (await bookings.CountOpenRequestsAsync(customerId, ct).ConfigureAwait(false) >= MaxOpenRequests) return BookingErrors.TooManyOpen;
 
         var now = clock.UtcNow;
+        var capacity = await schedule.GetCapacityAsync(service.ProviderId, ct).ConfigureAwait(false);
+        var loads = await schedule.GetSlotLoadAsync(service.ProviderId, input.ScheduledDate, input.ScheduledDate, null, ct).ConfigureAwait(false);
+        var blocked = (await schedule.GetBlockedDatesAsync(service.ProviderId, input.ScheduledDate, input.ScheduledDate, ct).ConfigureAwait(false))
+            .Count > 0;
+        var states = SlotStates.ForDay(input.ScheduledDate, capacity, loads, blocked, now);
+        if (states.Any(s => slots.Contains(s.Slot) && s.State != SlotStates.Available)) return BookingErrors.SlotsUnavailable;
+
+        var responseHours = (int)await settings.GetInt64Async(AppSettingKeys.BookingResponseHours, ct).ConfigureAwait(false);
+        var respondBy = BookingTime.RespondBy(now, responseHours, input.ScheduledDate, slots[^1]);
         var isPerVisit = service.PricingType == PricingTypes.PerVisit;
         var booking = new NewBooking(
             Guid.CreateVersion7(now),
@@ -51,7 +70,8 @@ public sealed class CustomerBookings(
             isPerVisit ? service.PriceMinPaise : null,
             BookingPricing.InitialAgreedAmount(service.PricingType, service.PriceMinPaise),
             input.ScheduledDate,
-            input.TimeSlot,
+            slots,
+            respondBy,
             note,
             now);
 
@@ -110,6 +130,64 @@ public sealed class CustomerBookings(
         await bookings.RespondToQuotationAsync(bookingId, quotation, accept, now, ct).ConfigureAwait(false);
         await notifications.AddAsync(booking.ProviderUserId, accept ? "booking.quotation_accepted" : "booking.quotation_declined",
             new { bookingId, code = booking.Code }, ct).ConfigureAwait(false);
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Answers the professional's suggested time. Accepting a suggestion on a request confirms the booking at that time;
+    /// on a confirmed booking it moves the booking. Declining ends a request (the professional could not come at the
+    /// customer's times) and leaves a confirmed booking at its time.
+    /// </summary>
+    public async Task<Result> RespondToTimeProposalAsync(Guid bookingId, bool accept, CancellationToken ct)
+    {
+        var customerId = currentUser.RequireUserId();
+        var now = clock.UtcNow;
+        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        var booking = await bookings.LockAsync(bookingId, ct).ConfigureAwait(false);
+        if (booking is null || booking.CustomerId != customerId) return BookingErrors.NotFound;
+        if (!BookingStatus.AllowsTimeProposal(booking.Status)) return BookingErrors.WrongStatus;
+
+        var proposal = await bookings.GetWaitingTimeProposalAsync(bookingId, ct).ConfigureAwait(false);
+        if (proposal is null) return BookingErrors.NoProposalWaiting;
+
+        var notification = "booking.time_declined";
+        if (accept)
+        {
+            if (BookingTime.SlotStart(proposal.ScheduledDate, proposal.TimeSlot) <= now) return BookingErrors.ProposalPassed;
+
+            var capacity = await schedule.LockCapacityAsync(booking.ProviderId, ct).ConfigureAwait(false);
+            var loads = await schedule.GetSlotLoadAsync(booking.ProviderId, proposal.ScheduledDate, proposal.ScheduledDate, bookingId, ct)
+                .ConfigureAwait(false);
+            if (loads.Where(l => l.Slot == proposal.TimeSlot).Sum(l => l.Count) >= capacity) return BookingErrors.SlotFull;
+
+            await bookings.RespondToTimeProposalAsync(proposal.Id, true, now, ct).ConfigureAwait(false);
+            if (booking.Status == BookingStatus.Requested)
+            {
+                await bookings.ConfirmAsync(bookingId, proposal.ScheduledDate, proposal.TimeSlot, BookingTime.NewCompletionCode(), now, ct)
+                    .ConfigureAwait(false);
+                await bookings.AddEventAsync(bookingId, booking.Status, BookingStatus.Confirmed, customerId, "suggested time accepted", now, ct)
+                    .ConfigureAwait(false);
+            }
+            else
+            {
+                await bookings.RescheduleAsync(bookingId, proposal.ScheduledDate, proposal.TimeSlot, now, ct).ConfigureAwait(false);
+            }
+
+            notification = "booking.time_accepted";
+        }
+        else
+        {
+            await bookings.RespondToTimeProposalAsync(proposal.Id, false, now, ct).ConfigureAwait(false);
+            if (booking.Status == BookingStatus.Requested)
+            {
+                const string reason = "The customer did not accept the suggested time.";
+                await bookings.CancelAsync(bookingId, "customer", reason, now, ct).ConfigureAwait(false);
+                await bookings.AddEventAsync(bookingId, booking.Status, BookingStatus.Cancelled, customerId, reason, now, ct).ConfigureAwait(false);
+            }
+        }
+
+        await notifications.AddAsync(booking.ProviderUserId, notification, new { bookingId, code = booking.Code }, ct).ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
         return Result.Success();
     }
