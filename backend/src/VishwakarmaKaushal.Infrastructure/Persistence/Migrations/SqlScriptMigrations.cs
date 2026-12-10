@@ -103,3 +103,6 @@ public sealed class M0029BookingReviews() : SqlScriptMigration("0029_booking_rev
 
 [Migration(2026121001, "Bookings: 2-hour slots chosen by the customer, slot capacity, blocked dates, response deadline, expiry and suggested times")]
 public sealed class M0030BookingSchedule() : SqlScriptMigration("0030_booking_schedule.sql");
+
+[Migration(2026121002, "Providers: portfolio projects with work photos, hidden by admins when unsuitable")]
+public sealed class M0031ProviderPortfolio() : SqlScriptMigration("0031_provider_portfolio.sql");

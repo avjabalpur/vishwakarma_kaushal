@@ -17,6 +17,8 @@
     "provider_suspended": "Your professional profile was suspended.",
     "provider_reactivated": "Your professional profile is active again. Welcome back!",
     "provider_photo_removed": "Our team removed your profile photo because it was not suitable. Please add a clear photo of your face.",
+    "provider_portfolio_hidden": "Our team hid one of your portfolio projects from customers.",
+    "provider_portfolio_restored": "Our team showed your portfolio project to customers again.",
     "booking_requested": "You have a new booking request.",
     "booking_confirmed": "Your booking was accepted. You can now call the professional.",
     "booking_declined": "The professional could not take your booking.",

@@ -31,7 +31,8 @@
     },
     "visitWaived": "उसी विज़िट में {amount} से ज़्यादा का काम बुक करने पर विज़िट शुल्क नहीं",
     "book": "बुक करें",
-    "bookLabel": "{name} को बुक करें"
+    "bookLabel": "{name} को बुक करें",
+    "seeWork": "प्रोफ़ाइल और पिछला काम"
   },
   "results": {
     "count": "{city} में {service} के लिए {count} पेशेवर",

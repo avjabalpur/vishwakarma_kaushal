@@ -1,4 +1,5 @@
 import { bookingPath } from "@/features/bookings";
+import { PROVIDER_PORTFOLIO_PATH } from "@/features/portfolio";
 import type { NotificationItem } from "../types/notification";
 
 /** API notification type → translation key under notifications.types. Unknown types get a generic line. */
@@ -10,6 +11,8 @@ const MESSAGE_KEYS = {
   "provider.suspended": "provider_suspended",
   "provider.reactivated": "provider_reactivated",
   "provider.photo_removed": "provider_photo_removed",
+  "provider.portfolio_hidden": "provider_portfolio_hidden",
+  "provider.portfolio_restored": "provider_portfolio_restored",
   "booking.requested": "booking_requested",
   "booking.confirmed": "booking_confirmed",
   "booking.declined": "booking_declined",
@@ -79,6 +82,7 @@ function hrefFor(type: KnownType, data: Record<string, unknown>): string {
       : bookingPath(viewer, "").slice(0, -1);
   }
   if (type === "provider.photo_removed") return "/provider/profile";
+  if (type.startsWith("provider.portfolio_")) return PROVIDER_PORTFOLIO_PATH;
   if (type.startsWith("provider.") || type === "verification.approved") return "/provider";
   return "/provider/onboarding";
 }

@@ -494,6 +494,29 @@ CREATE TABLE work_photos (
   created_at   timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX ix_work_photos_provider ON work_photos (provider_id, sort_order);
+
+-- Portfolio (migration 0031, decision 2026-12-10): past work as projects with up to 6 photos each, up to 20 projects.
+-- Published at once on the professional's public page (once approved); admins hide unsuitable ones with a reason the
+-- professional sees, and restore them (audited). The photos are labelled "shared by the professional": not checked
+-- by us. EXIF/XMP/IPTC metadata (GPS location, camera) is removed on upload. "Verified job" photos taken from
+-- completed bookings are a later idea, not built.
+CREATE TABLE portfolio_projects (
+  id            uuid PRIMARY KEY DEFAULT uuidv7(),
+  provider_id   uuid NOT NULL REFERENCES providers (id),
+  category_id   uuid REFERENCES categories (id),        -- the service (optional)
+  title         text NOT NULL CHECK (char_length(title) BETWEEN 3 AND 100),
+  description   text CHECK (char_length(description) <= 1000),
+  place         text CHECK (char_length(place) <= 80),  -- town or area, never a customer's address
+  work_year     smallint CHECK (work_year BETWEEN 1950 AND 2100),
+  status        text NOT NULL DEFAULT 'published' CHECK (status IN ('published', 'hidden')),
+  hidden_reason text, hidden_by uuid REFERENCES users (id), hidden_at timestamptz,  -- all set when hidden
+  version       integer NOT NULL DEFAULT 1,
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  updated_at    timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE work_photos ADD COLUMN project_id uuid NOT NULL REFERENCES portfolio_projects (id) ON DELETE CASCADE;
+CREATE INDEX ix_work_photos_project ON work_photos (project_id, sort_order);
+-- Removing a photo or a project marks its files row 'deleted' and removes the stored file.
 ```
 
 ---
@@ -1196,6 +1219,7 @@ Plain SQL files in `backend/database/migrations/`, embedded into the API and app
 | `0028_booking_progress.sql` | Multi-day jobs: expected finish date, `booking_updates` (progress notes, finish-date changes) with progress photos, extra-work quotations, `booking_payments` (recorded part payments, confirmed by the customer) |
 | `0029_booking_reviews.sql` | Two-way reviews: `reviews.author` (one per side per booking), moderation columns, `users.customer_rating_avg / customer_rating_count`, setting `booking.review_window_days` |
 | `0030_booking_schedule.sql` | 2-hour slots: `bookings.preferred_slots`, `time_slot` set on confirmation, `respond_by`, `expired` status; `providers.slot_capacity`, `provider_blocked_dates`, `booking_time_proposals`, setting `booking.response_hours`; `booking_events.actor_user_id` nullable (system) |
+| `0031_provider_portfolio.sql` | Portfolio: `portfolio_projects` (published/hidden by admins), `work_photos.project_id` |
 
 Rules:
 - **Never edit an applied migration**; add a new one.

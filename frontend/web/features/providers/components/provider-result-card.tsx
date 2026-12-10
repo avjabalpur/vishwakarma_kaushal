@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { bookServicePath } from "@/features/bookings";
+import { providerProfilePath } from "@/features/portfolio";
 import { Link } from "@/i18n/navigation";
 import { formatPaise } from "@/lib/format-money";
 import type { ProviderSearchItem } from "../types/provider-search";
@@ -37,7 +38,14 @@ export function ProviderResultCard({ provider }: { provider: ProviderSearchItem 
       <div className="flex items-start gap-3">
         <ProviderAvatar providerId={provider.id} photoId={provider.photoId} name={provider.displayName} />
         <div className="flex min-w-0 flex-col gap-0.5">
-          <h3 className="truncate font-semibold">{provider.displayName}</h3>
+          <h3 className="truncate font-semibold">
+            <Link
+              href={providerProfilePath(provider.id)}
+              className="underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              {provider.displayName}
+            </Link>
+          </h3>
           {provider.businessName && (
             <p className="truncate text-sm text-muted-foreground">{provider.businessName}</p>
           )}
@@ -109,8 +117,14 @@ export function ProviderResultCard({ provider }: { provider: ProviderSearchItem 
           </span>
         )}
         <Link
+          href={providerProfilePath(provider.id)}
+          className={buttonVariants({ variant: "outline", width: "full", className: "mt-2" })}
+        >
+          {t("seeWork")}
+        </Link>
+        <Link
           href={bookServicePath(provider.providerServiceId)}
-          className={buttonVariants({ width: "full", className: "mt-2" })}
+          className={buttonVariants({ width: "full" })}
           aria-label={t("bookLabel", { name: provider.displayName })}
         >
           {t("book")}

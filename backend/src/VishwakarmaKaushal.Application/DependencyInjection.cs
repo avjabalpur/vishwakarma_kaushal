@@ -50,6 +50,7 @@ public static class DependencyInjection
         services.AddScoped<Bookings.CustomerBookings>();
         services.AddScoped<Bookings.ProviderBookings>();
         services.AddScoped<Bookings.BookingViews>();
+        services.AddScoped<VishwakarmaKaushal.Application.Providers.ProviderPortfolio>();
         services.AddScoped<Bookings.BookingSchedule>();
         services.AddScoped<Bookings.BookingExpiry>();
         services.AddScoped<Reviews.BookingReviewing>();

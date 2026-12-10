@@ -30,6 +30,11 @@ public sealed record SetProviderServicesRequest(IReadOnlyList<ProviderServiceReq
 
 public sealed record AvailabilityRequest(bool IsAvailable);
 
+/// <summary>Title: what was made (3-100). Place: town or area only, never a customer's address. Year: when it was done.</summary>
+public sealed record PortfolioProjectRequest(string? Title, Guid? CategoryId = null, string? Description = null, string? Place = null, int? Year = null);
+
+public sealed record CreatedPortfolioProjectResponse(Guid Id);
+
 public sealed record CommunityRequest(
     string? SubCommunity, string? SamajName = null, string? SamajCity = null, string? ReferenceName = null, string? ReferencePhone = null);
 
@@ -131,6 +136,61 @@ internal static class ProviderEndpoints
             .AllowAnonymous()
             .WithSummary("One professional's service with its price, while it can be booked (for the booking page).");
 
+        // Portfolio: the professional's past work, on their public page.
+        var portfolio = me.MapGroup("/portfolio").WithTags("Portfolio").RequirePermission(Permissions.ProviderProfileManage);
+
+        portfolio.MapGet("", async Task<Results<Ok<IReadOnlyList<PortfolioProject>>, ProblemHttpResult>> (ProviderPortfolio p, HttpContext http,
+                CancellationToken ct) =>
+            {
+                var result = await p.ListOwnAsync(ct);
+                return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Error!.ToProblem(http);
+            })
+            .WithSummary("Your portfolio projects, newest first, with photos (hidden ones show the reason).");
+
+        portfolio.MapPost("", async Task<Results<Ok<CreatedPortfolioProjectResponse>, ProblemHttpResult>> (PortfolioProjectRequest b,
+                ProviderPortfolio p, HttpContext http, CancellationToken ct) =>
+            {
+                var result = await p.CreateAsync(new PortfolioProjectInput(b.Title, b.CategoryId, b.Description, b.Place, b.Year), ct);
+                return result.IsSuccess ? TypedResults.Ok(new CreatedPortfolioProjectResponse(result.Value)) : result.Error!.ToProblem(http);
+            })
+            .WithSummary("Adds a project (up to 20). It is shown on your public page at once; add photos next.");
+
+        portfolio.MapPut("/{projectId:guid}", async Task<Results<NoContent, ProblemHttpResult>> (Guid projectId, PortfolioProjectRequest b,
+                ProviderPortfolio p, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await p.UpdateAsync(projectId, new PortfolioProjectInput(b.Title, b.CategoryId, b.Description, b.Place, b.Year), ct), http))
+            .WithSummary("Edits a project's details.");
+
+        portfolio.MapDelete("/{projectId:guid}", async Task<Results<NoContent, ProblemHttpResult>> (Guid projectId, ProviderPortfolio p,
+                HttpContext http, CancellationToken ct) => NoContentOr(await p.DeleteAsync(projectId, ct), http))
+            .WithSummary("Deletes a project and its photos.");
+
+        portfolio.MapPost("/{projectId:guid}/photos", AddPortfolioPhotoAsync)
+            .DisableAntiforgery() // cookie requests are protected by the X-VK-Client header check instead
+            .WithMetadata(new RequestSizeLimitAttribute(FileRules.MaxPhotoBytes + 64 * 1024))
+            .WithSummary("Adds a photo (multipart: file, optional caption; JPG, PNG or WebP up to 5 MB; up to 6 per project). "
+                + "Location and camera details are removed.");
+
+        portfolio.MapDelete("/{projectId:guid}/photos/{fileId:guid}", async Task<Results<NoContent, ProblemHttpResult>> (Guid projectId,
+                Guid fileId, ProviderPortfolio p, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await p.RemovePhotoAsync(projectId, fileId, ct), http))
+            .WithSummary("Removes a photo from a project.");
+
+        api.MapGet("/providers/{id:guid}/profile", async Task<Results<Ok<PublicProviderProfile>, ProblemHttpResult>> (Guid id,
+                ProviderPortfolio p, HttpContext http, CancellationToken ct) =>
+            {
+                var result = await p.GetPublicProfileAsync(id, ct);
+                return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Error!.ToProblem(http);
+            })
+            .WithTags("Providers")
+            .AllowAnonymous()
+            .WithSummary("An approved professional's public page: profile, services and prices, and published portfolio. "
+                + "No phone number or address.");
+
+        api.MapGet("/providers/{id:guid}/portfolio/{fileId:guid}", OpenPortfolioPhotoAsync)
+            .WithTags("Providers")
+            .AllowAnonymous()
+            .WithSummary("A portfolio photo. Public for published projects of approved professionals; otherwise only for them and admins.");
+
         api.MapGet("/providers/{id:guid}/photo", OpenPhotoAsync)
             .WithTags("Providers")
             .AllowAnonymous()
@@ -152,6 +212,25 @@ internal static class ProviderEndpoints
         if (result.IsFailure) return result.Error!.ToProblem(http);
         // Each upload has a new id, which the website puts in the URL (?v=), so a changed photo is fetched again.
         http.Response.Headers.CacheControl = result.Value.Public ? "public, max-age=3600" : "private, no-store";
+        http.Response.Headers.XContentTypeOptions = "nosniff";
+        return TypedResults.File(result.Value.Content, result.Value.ContentType);
+    }
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> AddPortfolioPhotoAsync(Guid projectId, [FromForm] string? caption,
+        IFormFile? file, ProviderPortfolio p, HttpContext http, CancellationToken ct)
+    {
+        await using var stream = file?.OpenReadStream();
+        return NoContentOr(await p.AddPhotoAsync(projectId, stream, file?.Length ?? 0, caption, ct), http);
+    }
+
+    private static async Task<Results<FileStreamHttpResult, ProblemHttpResult>> OpenPortfolioPhotoAsync(Guid id, Guid fileId, ProviderPortfolio p,
+        HttpContext http, CancellationToken ct)
+    {
+        var canSeeAll = await http.HasPermissionAsync(Permissions.ProvidersManage) || await http.HasPermissionAsync(Permissions.UsersView);
+        var result = await p.OpenPhotoAsync(id, fileId, canSeeAll, ct);
+        if (result.IsFailure) return result.Error!.ToProblem(http);
+        // A photo never changes (a new upload gets a new id), so public ones can be cached for long.
+        http.Response.Headers.CacheControl = result.Value.Public ? "public, max-age=86400" : "private, no-store";
         http.Response.Headers.XContentTypeOptions = "nosniff";
         return TypedResults.File(result.Value.Content, result.Value.ContentType);
     }

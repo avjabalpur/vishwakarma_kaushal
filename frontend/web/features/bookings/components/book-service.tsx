@@ -10,6 +10,7 @@ import { CUSTOMER_ONBOARDING_PATH, LOGIN_PATH } from "@/features/auth";
 import { getCurrentUser } from "@/features/auth/server";
 import { citiesOf } from "@/features/catalog";
 import { getRegions } from "@/features/catalog/server";
+import { providerProfilePath } from "@/features/portfolio";
 import { ProviderAvatar } from "@/features/providers";
 import { RatingSummary } from "@/features/reviews";
 import { ProviderReviews } from "@/features/reviews/server";
@@ -85,6 +86,12 @@ export async function BookService({
               </Badge>
             )}
             <RatingSummary avg={service.ratingAvg} count={service.ratingCount} />
+            <Link
+              href={providerProfilePath(service.id)}
+              className="self-start text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              {t("book.seeProfile")}
+            </Link>
           </div>
         </div>
         <ListedPrice

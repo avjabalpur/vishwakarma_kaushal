@@ -1,11 +1,12 @@
 import { ArrowLeft, Award, BadgeIndianRupee, Gift, ShieldAlert } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
-import type { ReactNode } from "react";
+import { type ReactNode, Suspense } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { getCurrentUser } from "@/features/auth/server";
+import { AdminPortfolio } from "@/features/portfolio/server";
 import { Link } from "@/i18n/navigation";
 import { formatDate, formatDateTime } from "@/lib/format-date";
 import { formatPaise } from "@/lib/format-money";
@@ -241,6 +242,13 @@ export async function ProviderDetail({ id }: { id: string }) {
           )}
         </div>
       </div>
+      <Suspense
+        fallback={
+          <div className="h-40 animate-pulse rounded-(--radius-card) bg-border/60" aria-hidden="true" />
+        }
+      >
+        <AdminPortfolio providerId={profile.id} canModerate={can("providers.manage")} />
+      </Suspense>
     </div>
   );
 }

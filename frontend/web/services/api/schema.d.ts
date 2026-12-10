@@ -409,6 +409,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/providers/{id}/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An approved professional's public page: profile, services and prices, and published portfolio. No phone number or address. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicProviderProfile"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/providers/{id}/portfolio/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A portfolio photo. Public for published projects of approved professionals; otherwise only for them and admins. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    fileId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/providers/{id}/photo": {
         parameters: {
             query?: never;
@@ -1509,6 +1584,120 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/providers/{id}/portfolio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The professional's portfolio projects, hidden ones included. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PortfolioProject"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/portfolio/{projectId}/hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hides an unsuitable portfolio project from customers; the professional is told the reason. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["HidePortfolioRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/portfolio/{projectId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Shows a hidden portfolio project again. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/providers/{id}/joining-fee": {
         parameters: {
             query?: never;
@@ -2448,6 +2637,207 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/provider/portfolio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your portfolio projects, newest first, with photos (hidden ones show the reason). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PortfolioProject"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Adds a project (up to 20). It is shown on your public page at once; add photos next. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PortfolioProjectRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CreatedPortfolioProjectResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/provider/portfolio/{projectId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edits a project's details. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PortfolioProjectRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        /** Deletes a project and its photos. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/provider/portfolio/{projectId}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Adds a photo (multipart: file, optional caption; JPG, PNG or WebP up to 5 MB; up to 6 per project). Location and camera details are removed. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        caption?: string;
+                    } & {
+                        file?: components["schemas"]["IFormFile"];
+                    };
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/provider/portfolio/{projectId}/photos/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Removes a photo from a project. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: string;
+                    fileId: string;
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -5455,6 +5845,10 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        CreatedPortfolioProjectResponse: {
+            /** Format: uuid */
+            id: string;
+        };
         CreateRoleRequest: {
             code: null | string;
             name: null | string;
@@ -5508,6 +5902,9 @@ export interface components {
         FinishDateRequest: {
             /** Format: date */
             date: string;
+            reason: null | string;
+        };
+        HidePortfolioRequest: {
             reason: null | string;
         };
         HideReviewRequest: {
@@ -5745,6 +6142,38 @@ export interface components {
             verifiedAt: null | string;
             verifiedByName: null | string;
         };
+        PortfolioPhoto: {
+            /** Format: uuid */
+            fileId: string;
+            caption: null | string;
+        };
+        PortfolioProject: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** Format: uuid */
+            categoryId: null | string;
+            categoryNameEn: null | string;
+            categoryNameHi: null | string;
+            description: null | string;
+            place: null | string;
+            /** Format: int32 */
+            year: null | number | string;
+            status: string;
+            hiddenReason: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            photos: components["schemas"]["PortfolioPhoto"][];
+        };
+        PortfolioProjectRequest: {
+            title: null | string;
+            /** Format: uuid */
+            categoryId?: null | string;
+            description?: null | string;
+            place?: null | string;
+            /** Format: int32 */
+            year?: null | number | string;
+        };
         PromoLinkDay: {
             /** Format: date */
             day: string;
@@ -5927,6 +6356,46 @@ export interface components {
             /** Format: int32 */
             priority: number | string;
             isDismissible: boolean;
+        };
+        PublicProviderProfile: {
+            /** Format: uuid */
+            id: string;
+            displayName: string;
+            businessName: null | string;
+            /** Format: uuid */
+            photoId: null | string;
+            bio: null | string;
+            /** Format: int32 */
+            experienceYears: null | number | string;
+            languages: string[];
+            cityNameEn: null | string;
+            cityNameHi: null | string;
+            /** Format: double */
+            ratingAvg: number | string;
+            /** Format: int32 */
+            ratingCount: number | string;
+            /** Format: int32 */
+            completedJobsCount: number | string;
+            pmVishwakarma: boolean;
+            takingBookings: boolean;
+            services: components["schemas"]["PublicProviderService"][];
+            projects: components["schemas"]["PortfolioProject"][];
+        };
+        PublicProviderService: {
+            /** Format: uuid */
+            providerServiceId: string;
+            /** Format: uuid */
+            categoryId: string;
+            nameEn: string;
+            nameHi: string;
+            pricingType: string;
+            /** Format: int64 */
+            priceMinPaise: null | number | string;
+            /** Format: int64 */
+            priceMaxPaise: null | number | string;
+            unit: null | string;
+            /** Format: int64 */
+            visitFeeWaivedAbovePaise: null | number | string;
         };
         QuotationAnswerRequest: {
             accept: boolean;

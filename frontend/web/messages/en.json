@@ -206,6 +206,19 @@
       "invalid_capacity": "Choose from 1 to 10 jobs per time slot.",
       "invalid_blocked_date": "Choose a date from today up to 60 days ahead; keep the note under 200 characters.",
       "too_many_blocked_dates": "You can block up to 60 upcoming days."
+    },
+    "portfolio": {
+      "not_found": "Project not found.",
+      "invalid": "Give the project a title (3 to 100 characters); keep the description under 1000 and the place under 80 characters; the year must be from 1950 to this year.",
+      "unknown_service": "Choose one of the services in our list.",
+      "too_many_projects": "You can show up to 20 projects. Delete one to add another.",
+      "too_many_photos": "A project can have up to 6 photos.",
+      "invalid_photo": "Upload a JPG, PNG or WebP photo up to 5 MB; keep the caption under 200 characters.",
+      "photo_not_found": "Photo not found.",
+      "hide_reason_required": "Give the reason for hiding this project (up to 500 characters). The professional sees it.",
+      "already_hidden": "This project is already hidden.",
+      "not_hidden": "This project is not hidden.",
+      "provider_not_found": "This professional's page is not available."
     }
   },
   "validation": {

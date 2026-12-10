@@ -48,7 +48,8 @@
     "submit": "Send booking request",
     "privacy": "Your phone number and full address are shared with the professional only after they accept.",
     "pmVishwakarma": "PM Vishwakarma",
-    "slotHint": "Tick every 2-hour slot that suits you. The professional confirms one of them."
+    "slotHint": "Tick every 2-hour slot that suits you. The professional confirms one of them.",
+    "seeProfile": "See profile and past work"
   },
   "list": {
     "customerTitle": "My bookings",

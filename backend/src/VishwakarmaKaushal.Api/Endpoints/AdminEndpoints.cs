@@ -50,6 +50,9 @@ public sealed record CityServicesRequest(string? Scope, IReadOnlyList<Guid>? Cat
 public sealed record CityStatusRequest(string? Status);
 
 /// <summary>Admin panel API. Every endpoint requires a specific permission; every change is audited.</summary>
+/// <summary>Reason: shown to the professional (up to 500 characters).</summary>
+public sealed record HidePortfolioRequest(string? Reason);
+
 internal static class AdminEndpoints
 {
     public static RouteGroupBuilder MapAdminEndpoints(this RouteGroupBuilder api)
@@ -144,6 +147,20 @@ internal static class AdminEndpoints
                 NoContentOr(await p.RemoveByAdminAsync(id, ct), http))
             .RequirePermission(Permissions.ProvidersManage)
             .WithSummary("Removes an unsuitable profile photo; the professional is notified.");
+
+        admin.MapGet("/providers/{id:guid}/portfolio", (Guid id, ProviderPortfolio p, CancellationToken ct) => p.ListForAdminAsync(id, ct))
+            .RequirePermission(Permissions.UsersView)
+            .WithSummary("The professional's portfolio projects, hidden ones included.");
+
+        admin.MapPost("/portfolio/{projectId:guid}/hide", async Task<Results<NoContent, ProblemHttpResult>> (Guid projectId, HidePortfolioRequest b,
+                ProviderPortfolio p, HttpContext http, CancellationToken ct) => NoContentOr(await p.HideAsync(projectId, b.Reason, ct), http))
+            .RequirePermission(Permissions.ProvidersManage)
+            .WithSummary("Hides an unsuitable portfolio project from customers; the professional is told the reason.");
+
+        admin.MapPost("/portfolio/{projectId:guid}/restore", async Task<Results<NoContent, ProblemHttpResult>> (Guid projectId,
+                ProviderPortfolio p, HttpContext http, CancellationToken ct) => NoContentOr(await p.RestoreAsync(projectId, ct), http))
+            .RequirePermission(Permissions.ProvidersManage)
+            .WithSummary("Shows a hidden portfolio project again.");
 
         admin.MapPut("/providers/{id:guid}/joining-fee", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, JoiningFeeRequest b, AdminProviderCommands c, HttpContext http, CancellationToken ct) =>
                 NoContentOr(await c.RecordJoiningFeeAsync(id, new JoiningFeeInput(b.Status, b.AmountPaise, b.Method, b.Reference, b.ReceivedOn, b.Note), ct), http))

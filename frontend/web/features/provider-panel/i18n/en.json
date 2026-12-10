@@ -5,7 +5,8 @@
     "profile": "My profile",
     "services": "Services & prices",
     "notifications": "Notifications",
-    "bookings": "Bookings"
+    "bookings": "Bookings",
+    "portfolio": "My work"
   },
   "gate": {
     "notStartedTitle": "Register as a professional first",

@@ -1,0 +1,89 @@
+{
+  "hiddenBadge": "Hidden by admin",
+  "photoAlt": "{title}, photo {number}",
+  "public": {
+    "title": "Past work",
+    "disclaimer": "Photos and details shared by the professional. Vishwakarma Kaushal has not checked them.",
+    "empty": "This professional has not added any past work yet."
+  },
+  "profile": {
+    "verified": "Approved professional",
+    "pmVishwakarma": "PM Vishwakarma",
+    "paused": "Not taking new bookings right now",
+    "reviews": "({count, plural, one {# review} other {# reviews}})",
+    "newProfessional": "New on Vishwakarma Kaushal",
+    "experience": "{years, plural, one {# year} other {# years}} experience",
+    "jobs": "{count, plural, one {# job} other {# jobs}} done",
+    "language": {
+      "en": "English",
+      "hi": "Hindi"
+    },
+    "services": "Services and prices",
+    "noServices": "No services listed right now.",
+    "onInspection": "Price after inspection",
+    "visitWaived": "Visit charge waived on work above {amount}",
+    "price": {
+      "per_visit": "{price} per visit",
+      "per_hour": "{price} per hour",
+      "per_day": "{price} per day",
+      "fixed": "{price}",
+      "per_unit": "{price} per {unit}",
+      "starting_from": "From {price}"
+    },
+    "book": "Book",
+    "bookLabel": "Book {service} with {name}",
+    "notFoundTitle": "Professional not found",
+    "metaTitle": "{name}: services and past work",
+    "metaDescription": "See {name}'s services, prices, past work and reviews on Vishwakarma Kaushal."
+  },
+  "form": {
+    "title": "What did you make or fix?",
+    "titleHint": "For example: Iron main gate, Modular kitchen",
+    "service": "Service",
+    "noService": "Choose a service (optional)",
+    "description": "About the work",
+    "descriptionHint": "Size, material, how long it took (optional)",
+    "place": "Town or area",
+    "placeHint": "Not the customer's address",
+    "year": "Year",
+    "add": "Add project",
+    "save": "Save",
+    "cancel": "Cancel"
+  },
+  "editor": {
+    "title": "My work",
+    "description": "Show customers what you have made. Projects appear on your public page at once.",
+    "privacyTitle": "Before you upload",
+    "privacyTip": "Take photos of the work, not of people. Ask the customer first, and keep faces, house numbers and vehicle number plates out of the photo. Location details are removed from photos automatically.",
+    "viewPublic": "See my public page",
+    "notApprovedYet": "Your public page goes live once your registration is approved. You can add projects now.",
+    "addTitle": "Add a project",
+    "projectLimit": "You have {max} projects, the most allowed. Delete one to add another.",
+    "emptyTitle": "No projects yet",
+    "emptyDescription": "Add your best work with a few photos. Customers trust professionals whose work they can see.",
+    "yourProjects": "Your projects ({count} of {max})",
+    "hiddenNotice": "Hidden from customers by our team: {reason}. Edit or delete it.",
+    "caption": "Photo caption (optional)",
+    "addPhoto": "Add photo ({count} of {max})",
+    "uploading": "Uploading…",
+    "photoLimit": "This project has {max} photos, the most allowed.",
+    "edit": "Edit",
+    "delete": "Delete",
+    "confirmDelete": "Delete project and photos",
+    "keep": "Keep",
+    "removePhoto": "Remove",
+    "loadError": "Could not load your projects. Try again."
+  },
+  "admin": {
+    "title": "Portfolio ({count})",
+    "empty": "No projects.",
+    "hide": "Hide from customers",
+    "reason": "Reason",
+    "reasonHint": "The professional sees this.",
+    "confirmHide": "Hide project",
+    "cancel": "Cancel",
+    "restore": "Show again",
+    "hiddenReason": "Hidden: {reason}",
+    "loadError": "Could not load the portfolio."
+  }
+}

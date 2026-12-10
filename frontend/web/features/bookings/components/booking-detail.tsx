@@ -18,6 +18,7 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { providerProfilePath } from "@/features/portfolio";
 import { ProviderAvatar } from "@/features/providers";
 import { RatingSummary } from "@/features/reviews";
 import { BookingReviews } from "@/features/reviews/server";
@@ -504,6 +505,12 @@ export async function BookingDetailView({
                   {t("book.pmVishwakarma")}
                 </Badge>
               )}
+              <Link
+                href={providerProfilePath(booking.providerId)}
+                className="self-start text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              >
+                {t("book.seeProfile")}
+              </Link>
               {booking.reviews && (
                 <RatingSummary
                   avg={booking.reviews.counterpartRatingAvg}
