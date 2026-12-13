@@ -22,7 +22,7 @@
     "cityHint": "We show professionals who work in your city.",
     "cityPlaceholder": "Choose your city",
     "cityNotListed": "My city isn't listed",
-    "terms": "I agree to the terms of use and privacy policy of Vishwakarma Kaushal.",
+    "terms": "I agree to the <terms>terms of use</terms> and <privacy>privacy policy</privacy> of Vishwakarma Kaushal.",
     "continue": "Continue"
   },
   "address": {

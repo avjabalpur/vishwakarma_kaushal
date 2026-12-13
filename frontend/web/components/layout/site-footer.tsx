@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import { Container } from "@/components/shared/container";
 import { Wordmark } from "@/components/shared/wordmark";
+import { PRIVACY_PATH, TERMS_PATH } from "@/features/legal";
 import { SupportContact } from "@/features/settings/server";
 import { Link } from "@/i18n/navigation";
 
@@ -10,7 +11,7 @@ export function SiteFooter() {
 
   return (
     <footer className="mt-auto bg-navy-950 text-white">
-      <Container className="grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-5">
+      <Container className="grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-6">
         <div className="flex flex-col gap-3 lg:col-span-2">
           <Wordmark tone="light" />
           <p className="text-sm text-white/70">{tCommon("tagline")}</p>
@@ -24,6 +25,10 @@ export function SiteFooter() {
         <FooterColumn title={t("footer.professionals")}>
           <FooterLink href="/#join-as-professional">{t("footer.registerAsProfessional")}</FooterLink>
           <FooterLink href="/login">{t("signIn")}</FooterLink>
+        </FooterColumn>
+        <FooterColumn title={t("footer.legal")}>
+          <FooterLink href={PRIVACY_PATH}>{t("footer.privacy")}</FooterLink>
+          <FooterLink href={TERMS_PATH}>{t("footer.terms")}</FooterLink>
         </FooterColumn>
         <SupportContact />
       </Container>

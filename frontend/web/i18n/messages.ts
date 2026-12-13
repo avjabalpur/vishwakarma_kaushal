@@ -40,6 +40,8 @@ import portfolioEn from "@/features/portfolio/i18n/en.json";
 import portfolioHi from "@/features/portfolio/i18n/hi.json";
 import feedbackEn from "@/features/feedback/i18n/en.json";
 import feedbackHi from "@/features/feedback/i18n/hi.json";
+import legalEn from "@/features/legal/i18n/en.json";
+import legalHi from "@/features/legal/i18n/hi.json";
 
 /**
  * Message registry: app-level shared text (common, layout, errors, validation) plus one namespace per feature.
@@ -66,6 +68,7 @@ const en = {
   reviews: reviewsEn,
   portfolio: portfolioEn,
   feedback: feedbackEn,
+  legal: legalEn,
 };
 
 const hi: typeof en = {
@@ -89,6 +92,7 @@ const hi: typeof en = {
   reviews: reviewsHi,
   portfolio: portfolioHi,
   feedback: feedbackHi,
+  legal: legalHi,
 };
 
 export type Messages = typeof en;
