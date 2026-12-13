@@ -113,18 +113,37 @@ public sealed class ReferralRepository(DbSession session) : IReferralRepository
         }, ct);
     }
 
-    public async Task<(int Invited, int Qualified, long CreditPaise, long CashPaise)> GetStatsAsync(Guid userId, CancellationToken ct)
+    public async Task<(int Invited, int Qualified, long CreditPaise, long CreditAvailablePaise, long CashPaise)> GetStatsAsync(Guid userId,
+        CancellationToken ct)
     {
         var row = (await QueryAsync<StatsRow>("""
             SELECT (SELECT count(*)::int FROM referrals WHERE referrer_id = @UserId AND status <> 'cancelled') AS Invited,
                    (SELECT count(*)::int FROM referrals WHERE referrer_id = @UserId AND status = 'qualified') AS Qualified,
                    (SELECT COALESCE(sum(amount_paise), 0)::bigint FROM referral_rewards
                     WHERE user_id = @UserId AND kind = 'booking_credit' AND status <> 'cancelled') AS CreditPaise,
+                   (SELECT COALESCE(sum(amount_paise - used_paise), 0)::bigint FROM referral_rewards
+                    WHERE user_id = @UserId AND kind = 'booking_credit' AND status = 'earned') AS CreditAvailablePaise,
                    (SELECT COALESCE(sum(amount_paise), 0)::bigint FROM referral_rewards
                     WHERE user_id = @UserId AND kind = 'cash' AND status <> 'cancelled') AS CashPaise
             """, new { UserId = userId }, ct).ConfigureAwait(false))[0];
-        return (row.Invited, row.Qualified, row.CreditPaise, row.CashPaise);
+        return (row.Invited, row.Qualified, row.CreditPaise, row.CreditAvailablePaise, row.CashPaise);
     }
+
+    public async Task<IReadOnlyList<(Guid Id, long RemainingPaise)>> LockAvailableCreditAsync(Guid userId, CancellationToken ct) =>
+        (await QueryAsync<CreditRow>("""
+            SELECT id AS Id, amount_paise - used_paise AS RemainingPaise FROM referral_rewards
+            WHERE user_id = @UserId AND kind = 'booking_credit' AND status = 'earned' AND used_paise < amount_paise
+            ORDER BY created_at, id
+            FOR UPDATE
+            """, new { UserId = userId }, ct).ConfigureAwait(false)).Select(r => (r.Id, r.RemainingPaise)).ToList();
+
+    public Task UseCreditAsync(Guid rewardId, Guid bookingId, long amountPaise, DateTimeOffset now, CancellationToken ct) =>
+        ExecuteAsync("""
+            UPDATE referral_rewards SET used_paise = used_paise + @Amount,
+                   status = CASE WHEN used_paise + @Amount >= amount_paise THEN 'used' ELSE status END
+            WHERE id = @RewardId AND status = 'earned';
+            INSERT INTO booking_credit_uses (booking_id, reward_id, amount_paise, created_at) VALUES (@BookingId, @RewardId, @Amount, @Now);
+            """, new { RewardId = rewardId, BookingId = bookingId, Amount = amountPaise, Now = now.ToUniversalTime() }, ct);
 
     public async Task<PagedResult<AdminReferral>> GetReferralsAsync(string? status, string? search, PageRequest page, CancellationToken ct)
     {
@@ -171,7 +190,7 @@ public sealed class ReferralRepository(DbSession session) : IReferralRepository
                    (SELECT count(*) FROM referrals WHERE status = 'qualified') AS Qualified,
                    COALESCE((SELECT sum(amount_paise) FROM referral_rewards WHERE kind = 'cash' AND status = 'earned'), 0)::bigint AS CashToPayPaise,
                    (SELECT count(*) FROM referral_rewards WHERE kind = 'cash' AND status = 'earned') AS CashToPayCount,
-                   COALESCE((SELECT sum(amount_paise) FROM referral_rewards WHERE kind = 'booking_credit' AND status = 'earned'), 0)::bigint
+                   COALESCE((SELECT sum(amount_paise - used_paise) FROM referral_rewards WHERE kind = 'booking_credit' AND status = 'earned'), 0)::bigint
                      AS CreditOutstandingPaise
             """, new { }, ct).ConfigureAwait(false))[0];
 
@@ -238,6 +257,7 @@ public sealed class ReferralRepository(DbSession session) : IReferralRepository
         public int Invited { get; set; }
         public int Qualified { get; set; }
         public long CreditPaise { get; set; }
+        public long CreditAvailablePaise { get; set; }
         public long CashPaise { get; set; }
     }
 
@@ -287,5 +307,11 @@ public sealed class ReferralRepository(DbSession session) : IReferralRepository
         public string Status { get; set; } = "";
         public DateTime? SettledAt { get; set; }
         public string? Note { get; set; }
+    }
+
+    private sealed class CreditRow
+    {
+        public Guid Id { get; set; }
+        public long RemainingPaise { get; set; }
     }
 }

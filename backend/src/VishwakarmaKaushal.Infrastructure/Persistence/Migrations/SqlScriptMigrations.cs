@@ -112,3 +112,6 @@ public sealed class M0032AppFeedback() : SqlScriptMigration("0032_app_feedback.s
 
 [Migration(2026121302, "Bookings: welcome offer kept on the booking and its discount at completion")]
 public sealed class M0033BookingOffers() : SqlScriptMigration("0033_booking_offers.sql");
+
+[Migration(2026121303, "Referral booking credit used on bookings")]
+public sealed class M0034BookingCredit() : SqlScriptMigration("0034_booking_credit.sql");

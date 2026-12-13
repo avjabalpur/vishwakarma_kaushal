@@ -201,6 +201,9 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
             """, new { Id = bookingId, ProviderId = providerId, Visit = visitChargePaise, Total = totalPaise, Discount = offerDiscountPaise, Now = now },
             ct);
 
+    public Task SetCreditAsync(Guid bookingId, long creditPaise, CancellationToken ct) =>
+        ExecuteAsync("UPDATE bookings SET credit_paise = @Credit WHERE id = @Id", new { Id = bookingId, Credit = creditPaise }, ct);
+
     public async Task<IReadOnlyList<OfferTerms>> GetUsableOffersAsync(Guid customerId, Guid categoryId, Guid cityId, DateTimeOffset now,
         CancellationToken ct) =>
         (await QueryAsync<OfferTermsRow>($"""
@@ -416,7 +419,8 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
                    b.created_at AS CreatedAt, b.confirmed_at AS ConfirmedAt, b.started_at AS StartedAt, b.completed_at AS CompletedAt,
                    o.name_en AS OfferNameEn, o.name_hi AS OfferNameHi, o.discount_kind AS OfferDiscountKind, o.percent_off AS OfferPercentOff,
                    o.flat_off_paise AS OfferFlatOffPaise, o.max_discount_paise AS OfferMaxDiscountPaise,
-                   o.min_booking_paise AS OfferMinBookingPaise, b.offer_discount_paise AS OfferDiscountPaise
+                   o.min_booking_paise AS OfferMinBookingPaise, b.offer_discount_paise AS OfferDiscountPaise,
+                   b.credit_paise AS CreditPaise
             FROM bookings b
             JOIN providers p ON p.id = b.provider_id
             JOIN users pu ON pu.id = p.user_id
@@ -472,7 +476,8 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
             DbTime.ToOffset(r.CreatedAt), DbTime.ToOffset(r.ConfirmedAt), DbTime.ToOffset(r.StartedAt), DbTime.ToOffset(r.CompletedAt),
             DbTime.ToOffset(r.ExpiredAt), proposals, quotations, photos, updates, payments, paid,
             r.OfferNameEn is null ? null : new BookingOffer(r.OfferNameEn, r.OfferNameHi, r.OfferDiscountKind ?? "", r.OfferPercentOff,
-                r.OfferFlatOffPaise, r.OfferMaxDiscountPaise, r.OfferMinBookingPaise ?? 0, r.OfferDiscountPaise));
+                r.OfferFlatOffPaise, r.OfferMaxDiscountPaise, r.OfferMinBookingPaise ?? 0, r.OfferDiscountPaise),
+            r.CreditPaise);
         return (detail, r.CustomerId, r.ProviderUserId);
     }
 
@@ -696,6 +701,7 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
         public long? OfferMaxDiscountPaise { get; set; }
         public long? OfferMinBookingPaise { get; set; }
         public long? OfferDiscountPaise { get; set; }
+        public long? CreditPaise { get; set; }
     }
 
     private sealed class OfferTermsRow

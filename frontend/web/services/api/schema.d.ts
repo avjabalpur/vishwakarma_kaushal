@@ -3921,7 +3921,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Welcome offers the signed-in customer can use now (applied by the booking flow). */
+        /** Welcome offers the signed-in customer can use now (a new booking keeps the best usable one). */
         get: {
             parameters: {
                 query?: never;
@@ -5805,6 +5805,8 @@ export interface components {
             /** Format: int64 */
             paidPaise: number | string;
             offer?: null | components["schemas"]["BookingOffer"];
+            /** Format: int64 */
+            creditPaise?: null | number | string;
             reviews?: null | components["schemas"]["BookingReviewState"];
             fullSlots?: null | string[];
             /** Format: int32 */
@@ -6162,6 +6164,8 @@ export interface components {
             qualified: number | string;
             /** Format: int64 */
             creditEarnedPaise: number | string;
+            /** Format: int64 */
+            creditAvailablePaise: number | string;
             /** Format: int64 */
             cashEarnedPaise: number | string;
             offers: components["schemas"]["ReferralOffer"][];

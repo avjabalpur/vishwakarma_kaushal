@@ -14,7 +14,7 @@ public sealed class ReferralQueries(IReferralRepository referrals)
             .Where(r => r.IsActive && r.ReferrerType == party)
             .Select(r => new ReferralOffer(r.ReferredType, r.ReferrerReward, r.ReferrerAmountPaise, r.ReferredReward, r.ReferredAmountPaise))
             .ToList();
-        return new MyReferral(code, party, stats.Invited, stats.Qualified, stats.CreditPaise, stats.CashPaise, offers);
+        return new MyReferral(code, party, stats.Invited, stats.Qualified, stats.CreditPaise, stats.CreditAvailablePaise, stats.CashPaise, offers);
     }
 
     public Task<IReadOnlyList<ReferralRule>> GetRulesAsync(CancellationToken ct) => referrals.GetRulesAsync(ct);

@@ -330,7 +330,8 @@
     "allPast": "All past bookings",
     "offerDiscount": "Welcome offer ({name})",
     "payable": "Amount payable",
-    "offerNote": "The welcome offer discount is paid to the professional by Vishwakarma Kaushal."
+    "offerNote": "Vishwakarma Kaushal pays the professional the discount and credit shown above.",
+    "credit": "Referral booking credit"
   },
   "offer": {
     "title": "Welcome offer: {name}",
@@ -344,6 +345,7 @@
     "discount": "Welcome offer discount",
     "youPay": "You pay the professional",
     "customerPays": "Customer pays you",
-    "platformPays": "The platform pays you the welcome offer discount."
+    "credit": "Referral booking credit",
+    "platformPaysBoth": "The platform pays you the discount and credit shown above."
   }
 }

@@ -1,6 +1,7 @@
 using VishwakarmaKaushal.Application.Common;
 using VishwakarmaKaushal.Application.Common.Abstractions;
 using VishwakarmaKaushal.Application.Providers.Abstractions;
+using VishwakarmaKaushal.Application.Referrals;
 using VishwakarmaKaushal.Application.Settings;
 using VishwakarmaKaushal.Domain.Bookings;
 using VishwakarmaKaushal.Domain.Common;
@@ -19,6 +20,7 @@ public sealed class ProviderBookings(
     IAppSettings settings,
     IProviderRepository providers,
     IFileStorage files,
+    ReferralLifecycle referrals,
     INotificationWriter notifications,
     IUnitOfWork unitOfWork,
     ICurrentUser currentUser,
@@ -204,9 +206,16 @@ public sealed class ProviderBookings(
         var offer = await bookings.GetBookingOfferAsync(bookingId, ct).ConfigureAwait(false);
         var discount = offer?.DiscountOn(charges.TotalPaise);
         await bookings.CompleteAsync(bookingId, providerId, charges.VisitChargePaise, charges.TotalPaise, discount, now, ct).ConfigureAwait(false);
+
+        // Referral booking credit the customer already has pays what is left; then a pending customer referral
+        // qualifies on this first completed booking (its credit is used from the next booking on).
+        var credit = await referrals.UseBookingCreditAsync(booking.CustomerId, bookingId, charges.TotalPaise - (discount ?? 0), now, ct)
+            .ConfigureAwait(false);
+        if (credit > 0) await bookings.SetCreditAsync(bookingId, credit, ct).ConfigureAwait(false);
+        await referrals.QualifyAsync(booking.CustomerId, ReferralParties.Customer, currentUser.RequireUserId(), now, ct).ConfigureAwait(false);
         await bookings.AddEventAsync(bookingId, booking.Status, BookingStatus.Completed, currentUser.RequireUserId(), null, now, ct)
             .ConfigureAwait(false);
-        await notifications.AddAsync(booking.CustomerId, "booking.completed", new { bookingId, code = booking.Code, discountPaise = discount ?? 0 }, ct)
+        await notifications.AddAsync(booking.CustomerId, "booking.completed", new { bookingId, code = booking.Code, discountPaise = discount ?? 0, creditPaise = credit }, ct)
             .ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
         return Result.Success();

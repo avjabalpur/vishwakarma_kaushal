@@ -148,6 +148,7 @@ public sealed record BookingDetail(
     IReadOnlyList<BookingPayment> Payments,
     long PaidPaise,
     BookingOffer? Offer = null,
+    long? CreditPaise = null,
     BookingReviewState? Reviews = null,
     IReadOnlyList<string>? FullSlots = null,
     int? OngoingJobs = null);
@@ -356,6 +357,9 @@ public interface IBookingRepository
 
     Task CompleteAsync(Guid bookingId, Guid providerId, long visitChargePaise, long totalPaise, long? offerDiscountPaise, DateTimeOffset now,
         CancellationToken ct);
+
+    /// <summary>Keeps the referral booking credit used on a completed booking.</summary>
+    Task SetCreditAsync(Guid bookingId, long creditPaise, CancellationToken ct);
 
     /// <summary>
     /// Welcome offers the customer can use on a new booking of this service in this city now: active, started, not

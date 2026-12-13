@@ -50,7 +50,7 @@ import {
 } from "./booking-actions";
 import { BookingStatusBadge, toBookingStatus } from "./booking-status-badge";
 import { ListedPrice } from "./listed-price";
-import { offerDiscountPaise, payablePaise } from "../lib/offer";
+import { creditPaise, offerDiscountPaise, payablePaise } from "../lib/offer";
 import { BookingOfferNote } from "./booking-offer-note";
 
 function Section({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
@@ -332,17 +332,25 @@ export async function BookingDetailView({
               <dt>{t("detail.total")}</dt>
               <dd>{money(booking.totalPaise)}</dd>
             </div>
-            {offerDiscountPaise(booking) > 0 && (
+            {offerDiscountPaise(booking) + creditPaise(booking) > 0 && (
               <>
-                <div className="flex justify-between gap-3">
-                  <dt className="text-muted-foreground">{t("offer.discount")}</dt>
-                  <dd>−{money(offerDiscountPaise(booking))}</dd>
-                </div>
+                {offerDiscountPaise(booking) > 0 && (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-muted-foreground">{t("offer.discount")}</dt>
+                    <dd>−{money(offerDiscountPaise(booking))}</dd>
+                  </div>
+                )}
+                {creditPaise(booking) > 0 && (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-muted-foreground">{t("offer.credit")}</dt>
+                    <dd>−{money(creditPaise(booking))}</dd>
+                  </div>
+                )}
                 <div className="flex justify-between gap-3 text-base font-semibold">
                   <dt>{isCustomer ? t("offer.youPay") : t("offer.customerPays")}</dt>
                   <dd>{money(payablePaise(Number(booking.totalPaise), booking))}</dd>
                 </div>
-                {!isCustomer && <p className="text-muted-foreground">{t("offer.platformPays")}</p>}
+                {!isCustomer && <p className="text-muted-foreground">{t("offer.platformPaysBoth")}</p>}
               </>
             )}
           </dl>

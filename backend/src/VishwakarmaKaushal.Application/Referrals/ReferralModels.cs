@@ -75,6 +75,7 @@ public sealed record MyReferral(
     int Invited,
     int Qualified,
     long CreditEarnedPaise,
+    long CreditAvailablePaise,
     long CashEarnedPaise,
     IReadOnlyList<ReferralOffer> Offers);
 
@@ -157,7 +158,13 @@ public interface IReferralRepository
 
     Task UpdateRuleAsync(string referrerType, string referredType, ReferralRuleInput input, Guid adminId, CancellationToken ct);
 
-    Task<(int Invited, int Qualified, long CreditPaise, long CashPaise)> GetStatsAsync(Guid userId, CancellationToken ct);
+    Task<(int Invited, int Qualified, long CreditPaise, long CreditAvailablePaise, long CashPaise)> GetStatsAsync(Guid userId, CancellationToken ct);
+
+    /// <summary>The user's earned booking credit with something left, oldest first, locked for this transaction.</summary>
+    Task<IReadOnlyList<(Guid Id, long RemainingPaise)>> LockAvailableCreditAsync(Guid userId, CancellationToken ct);
+
+    /// <summary>Uses part of a credit on a booking; the reward becomes 'used' when nothing is left.</summary>
+    Task UseCreditAsync(Guid rewardId, Guid bookingId, long amountPaise, DateTimeOffset now, CancellationToken ct);
 
     Task<PagedResult<AdminReferral>> GetReferralsAsync(string? status, string? search, PageRequest page, CancellationToken ct);
 

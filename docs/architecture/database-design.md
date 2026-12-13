@@ -1006,9 +1006,15 @@ rows: customer/provider inviting customer/provider), `referral_rewards` (one row
   sends it (or a typed code) with `POST /auth/otp/verify` as `referralCode`. It counts only when that sign-in creates
   the account; unknown codes and one's own code are ignored, and sign-in never fails because of them.
 - **Qualifying:** the referral stays `pending` until the new user qualifies: approval as a professional (in
-  `VerificationReview.DecideAsync`), or a first completed booking as a customer (`ReferralLifecycle.QualifyAsync`,
-  to be called by the booking flow). The rule is chosen by what each side is at that moment, and its amounts are
-  copied into `referral_rewards`.
+  `VerificationReview.DecideAsync`), or a first completed booking as a customer (`ProviderBookings.CompleteAsync`
+  calls `ReferralLifecycle.QualifyAsync`). Whichever comes first qualifies the referral. The rule is chosen by what
+  each side is at that moment, and its amounts are copied into `referral_rewards`.
+- **Using booking credit** (migration 0034, decision 2026-12-13): when a booking is completed, the customer's earned
+  credit (oldest first) pays what is left after any welcome-offer discount. A credit can be used in parts:
+  `referral_rewards.used_paise` grows and the reward becomes `used` when nothing is left; each use is a row in
+  `booking_credit_uses`, and the booking keeps the sum in `bookings.credit_paise`. Credit earned by a completion is
+  used from the next booking on. The customer pays the professional `total_paise - offer_discount_paise -
+  credit_paise`; the platform owes the professional the rest. Cancelling a partly used credit cancels what is left.
 - **Anti-abuse:** one referral per new account; no self-referral; an optional monthly limit per referrer per rule
   (India time); admins can cancel a pending referral or an earned reward, with a reason.
 - **Welcome offers:** percent (optional maximum) or flat discount on a new customer's first 1-10 bookings, with an
@@ -1253,6 +1259,7 @@ Plain SQL files in `backend/database/migrations/`, embedded into the API and app
 | `0031_provider_portfolio.sql` | Portfolio: `portfolio_projects` (published/hidden by admins), `work_photos.project_id` |
 | `0032_app_feedback.sql` | Feedback about the platform: `app_feedback`, permissions `feedback.create` / `feedback.manage`, setting `feedback.daily_limit` |
 | `0033_booking_offers.sql` | `bookings.offer_id` and `offer_discount_paise`: the welcome offer kept on a booking and its discount at completion |
+| `0034_booking_credit.sql` | `referral_rewards.used_paise`, `booking_credit_uses`, `bookings.credit_paise`: referral booking credit used on completed bookings |
 
 Rules:
 - **Never edit an applied migration**; add a new one.

@@ -29,7 +29,8 @@
       "qualified": "Rewarded",
       "credit": "Booking credit",
       "cash": "Cash rewards"
-    }
+    },
+    "creditAvailable": "You have {amount} booking credit left. It is used automatically when your next booking is completed."
   },
   "admin": {
     "title": "Referrals",
