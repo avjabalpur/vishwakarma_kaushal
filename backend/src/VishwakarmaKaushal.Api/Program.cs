@@ -96,6 +96,7 @@ api.MapCustomerEndpoints();
 api.MapBookingEndpoints();
 api.MapReviewEndpoints();
 api.MapFeedbackEndpoints();
+api.MapComplaintEndpoints();
 
 await app.RunAsync();
 

@@ -44,6 +44,7 @@
     "booking_reviewed_by_customer": "The customer rated your work. See their review.",
     "booking_reviewed_by_provider": "The professional rated you after your booking.",
     "feedback_replied": "We answered your feedback. See our answer.",
-    "feedback_status_changed": "There is an update on your feedback."
+    "feedback_status_changed": "There is an update on your feedback.",
+    "complaint_updated": "Our team updated your report about a booking."
   }
 }

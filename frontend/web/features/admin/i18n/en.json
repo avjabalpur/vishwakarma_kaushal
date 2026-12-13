@@ -18,7 +18,8 @@
     "offers": "Welcome offers",
     "reviews": "Reviews",
     "feedback": "Feedback",
-    "bookings": "Bookings"
+    "bookings": "Bookings",
+    "complaints": "Complaints"
   },
   "gate": {
     "title": "Admin access required",

@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Container } from "@/components/shared/container";
 import { BookingDetailView, getBooking } from "@/features/bookings/server";
+import { BookingComplaints } from "@/features/complaints/server";
 
 type Props = PageProps<"/[locale]/customer/bookings/[id]">;
 
@@ -29,5 +30,11 @@ async function Booking({ params }: Pick<Props, "params">) {
   const { id } = await params;
   const booking = await getBooking(id);
   if (!booking || booking.viewer !== "customer") notFound();
-  return <BookingDetailView booking={booking} viewer="customer" />;
+  return (
+    <>
+      <BookingDetailView booking={booking} viewer="customer" />
+      {/* Problems can be reported once the professional has accepted. */}
+      {booking.confirmedAt && <BookingComplaints bookingId={booking.id} />}
+    </>
+  );
 }

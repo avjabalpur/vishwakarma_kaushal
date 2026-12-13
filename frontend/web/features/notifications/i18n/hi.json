@@ -44,6 +44,7 @@
     "booking_reviewed_by_customer": "ग्राहक ने आपके काम को रेटिंग दी। उनकी समीक्षा देखें।",
     "booking_reviewed_by_provider": "बुकिंग के बाद पेशेवर ने आपको रेटिंग दी।",
     "feedback_replied": "हमने आपके सुझाव का जवाब दिया। हमारा जवाब देखें।",
-    "feedback_status_changed": "आपके सुझाव पर नई जानकारी है।"
+    "feedback_status_changed": "आपके सुझाव पर नई जानकारी है।",
+    "complaint_updated": "हमारी टीम ने बुकिंग के बारे में आपकी शिकायत अपडेट की।"
   }
 }

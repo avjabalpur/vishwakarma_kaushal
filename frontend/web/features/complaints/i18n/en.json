@@ -1,0 +1,45 @@
+{
+  "title": "Report a problem",
+  "help": "Something went wrong with this booking? Tell our team. Only our team reads it; we may contact you or the professional.",
+  "openNote": "Our team is looking into your report. You will get a notification when there is an answer.",
+  "answer": "Our team's answer",
+  "reasons": {
+    "no_show": "Professional did not come",
+    "poor_quality": "Poor quality of work",
+    "overcharging": "Charged more than agreed",
+    "behaviour": "Rude or unprofessional behaviour",
+    "safety": "Safety concern",
+    "other": "Something else"
+  },
+  "status": {
+    "open": "Received",
+    "in_review": "Being looked into",
+    "resolved": "Resolved",
+    "rejected": "Closed without action"
+  },
+  "form": {
+    "open": "Report a problem",
+    "reasonLabel": "What went wrong?",
+    "choose": "Choose one",
+    "descriptionLabel": "What happened",
+    "descriptionHint": "Up to 2000 characters. Include dates and amounts if they matter.",
+    "send": "Send report",
+    "cancel": "Cancel"
+  },
+  "admin": {
+    "title": "Complaints",
+    "description": "Problems customers reported with a booking. Take one into review, then resolve or close it with a note the customer sees.",
+    "empty": "No complaints here.",
+    "customer": "Customer",
+    "professional": "Professional",
+    "assigned": "Being handled by {name}",
+    "closedBy": "Closed by {name} · {date}",
+    "respond": "Respond",
+    "statusLabel": "New status",
+    "noteLabel": "Note for the customer",
+    "noteRequired": "Needed to resolve or close. Up to 1000 characters.",
+    "noteOptional": "Optional. Up to 1000 characters.",
+    "save": "Save",
+    "cancel": "Cancel"
+  }
+}

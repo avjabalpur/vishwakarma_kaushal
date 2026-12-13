@@ -38,6 +38,7 @@ const MESSAGE_KEYS = {
   "booking.payment_disputed": "booking_payment_disputed",
   "booking.reviewed_by_customer": "booking_reviewed_by_customer",
   "booking.reviewed_by_provider": "booking_reviewed_by_provider",
+  "complaint.updated": "complaint_updated",
   "feedback.replied": "feedback_replied",
   "feedback.status_changed": "feedback_status_changed",
 } as const;
@@ -87,6 +88,11 @@ function hrefFor(type: KnownType, data: Record<string, unknown>): string {
     return typeof data.bookingId === "string"
       ? bookingPath(viewer, data.bookingId)
       : bookingPath(viewer, "").slice(0, -1);
+  }
+  if (type === "complaint.updated") {
+    return typeof data.bookingId === "string"
+      ? bookingPath("customer", data.bookingId)
+      : "/customer/bookings";
   }
   if (type.startsWith("feedback.")) return feedbackPath(data.source);
   if (type === "provider.photo_removed") return "/provider/profile";

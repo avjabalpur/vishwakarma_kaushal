@@ -18,7 +18,8 @@
     "offers": "स्वागत ऑफ़र",
     "reviews": "समीक्षाएँ",
     "feedback": "सुझाव",
-    "bookings": "बुकिंग"
+    "bookings": "बुकिंग",
+    "complaints": "शिकायतें"
   },
   "gate": {
     "title": "एडमिन अनुमति आवश्यक है",

@@ -118,3 +118,6 @@ public sealed class M0034BookingCredit() : SqlScriptMigration("0034_booking_cred
 
 [Migration(2026121304, "Admin bookings: permission and list indexes")]
 public sealed class M0035AdminBookings() : SqlScriptMigration("0035_admin_bookings.sql");
+
+[Migration(2026121305, "Complaints about bookings: one open per booking, admin list index")]
+public sealed class M0036BookingComplaints() : SqlScriptMigration("0036_booking_complaints.sql");

@@ -5352,6 +5352,147 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bookings/{bookingId}/complaints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in customer's complaints about this booking with the team's answer, newest first. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    bookingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BookingComplaint"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** The booking's customer reports a problem, once the professional has accepted. One open complaint per booking. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    bookingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RaiseComplaintRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/complaints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Complaints about bookings, newest first, 20 per page. status: open, in_review, resolved or rejected. */
+        get: {
+            parameters: {
+                query?: {
+                    status?: string;
+                    page?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfAdminComplaint"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/complaints/{id}/respond": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Moves a complaint to in_review (assigned to you), or resolves or rejects it with a note. The customer is notified. Audited. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RespondToComplaintRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5471,6 +5612,30 @@ export interface components {
             nameEn: string;
             nameHi: string;
             hindiReviewed: boolean;
+        };
+        AdminComplaint: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            bookingId: string;
+            bookingCode: string;
+            bookingStatus: string;
+            serviceNameEn: string;
+            serviceNameHi: string;
+            reason: string;
+            description: string;
+            status: string;
+            customerName: null | string;
+            customerPhone: string;
+            providerName: null | string;
+            providerPhone: string;
+            assignedToName: null | string;
+            resolutionNote: null | string;
+            resolvedByName: null | string;
+            /** Format: date-time */
+            resolvedAt: null | string;
+            /** Format: date-time */
+            createdAt: string;
         };
         AdminEvidenceType: {
             /** Format: uuid */
@@ -5923,6 +6088,18 @@ export interface components {
             /** Format: date */
             date: string;
             note: null | string;
+        };
+        BookingComplaint: {
+            /** Format: uuid */
+            id: string;
+            reason: string;
+            description: string;
+            status: string;
+            resolutionNote: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            resolvedAt: null | string;
         };
         BookingDetail: {
             /** Format: uuid */
@@ -6440,6 +6617,15 @@ export interface components {
             /** Format: int64 */
             totalCount: number | string;
         };
+        PagedResultOfAdminComplaint: {
+            items: components["schemas"]["AdminComplaint"][];
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            pageSize: number | string;
+            /** Format: int64 */
+            totalCount: number | string;
+        };
         PagedResultOfAdminFeedback: {
             items: components["schemas"]["AdminFeedback"][];
             /** Format: int32 */
@@ -6818,6 +7004,10 @@ export interface components {
             /** Format: date */
             expectedFinishDate?: null | string;
         };
+        RaiseComplaintRequest: {
+            reason: null | string;
+            description: null | string;
+        };
         ReferralOffer: {
             referredType: string;
             referrerReward: string;
@@ -6889,6 +7079,10 @@ export interface components {
         ResetSettingRequest: {
             /** Format: int32 */
             version: number | string;
+        };
+        RespondToComplaintRequest: {
+            status: null | string;
+            note: null | string;
         };
         RespondToFeedbackRequest: {
             status: null | string;

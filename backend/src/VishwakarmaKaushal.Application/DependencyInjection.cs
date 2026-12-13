@@ -59,6 +59,7 @@ public static class DependencyInjection
         services.AddScoped<Feedback.FeedbackSubmission>();
         services.AddScoped<Feedback.FeedbackManagement>();
         services.AddScoped<Bookings.AdminBookings>();
+        services.AddScoped<Complaints.BookingComplaints>();
         return services;
     }
 }

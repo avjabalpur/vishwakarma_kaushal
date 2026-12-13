@@ -847,6 +847,7 @@ CREATE INDEX ix_complaints_booking ON complaints (booking_id);
 - Reviews are **two-way** (decision 2026-12-09): after a `completed` booking its customer rates the professional and its professional rates the customer, once each (API rule, plus `ux_reviews_booking_author`), within `booking.review_window_days` (admin setting, default 30) of completion. A review cannot be edited.
 - Adding, hiding or restoring a review recalculates, in the same transaction, `providers.rating_avg / rating_count` (customers' published reviews) and `users.customer_rating_avg / customer_rating_count` (professionals' published reviews).
 - Customers' reviews of a professional are public with the customer's first name only. A professional's review of a customer is seen by that customer and admins; other professionals see only the customer's average on a booking.
+- **Complaints** (migration 0036, decision 2026-12-13): the booking's customer reports a problem once the professional has accepted (`bookings.confirmed_at` set), with a reason and a description (up to 2000). One open complaint (`open` or `in_review`) per booking at a time (`ux_complaints_open_booking`); another can follow once it is closed. No time limit is set (policy not decided). Admins (`marketplace.complaint.manage`) move it to `in_review` (assigned to them), or `resolved` / `rejected` with a note (up to 1000) the customer sees. The customer is notified (`complaint.updated`) and every change is audited (`entity_type` `complaint`). The professional is not notified automatically, because a complaint can be about safety; the team contacts them and can cancel the booking from the admin bookings page.
 
 ### 9.1 Feedback about the platform (migration 0032, decision 2026-12-13)
 
@@ -1261,6 +1262,7 @@ Plain SQL files in `backend/database/migrations/`, embedded into the API and app
 | `0033_booking_offers.sql` | `bookings.offer_id` and `offer_discount_paise`: the welcome offer kept on a booking and its discount at completion |
 | `0034_booking_credit.sql` | `referral_rewards.used_paise`, `booking_credit_uses`, `bookings.credit_paise`: referral booking credit used on completed bookings |
 | `0035_admin_bookings.sql` | Permission `marketplace.booking.manage` (admin: every booking, cancel an open one) and list indexes `ix_bookings_created`, `ix_bookings_status_created` |
+| `0036_booking_complaints.sql` | Complaints about bookings: one open per booking (`ux_complaints_open_booking`), admin list index, resolution note limit |
 
 Rules:
 - **Never edit an applied migration**; add a new one.
