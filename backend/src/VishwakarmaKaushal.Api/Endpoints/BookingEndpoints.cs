@@ -216,6 +216,32 @@ internal static class BookingEndpoints
         bookings.MapGet("/{id:guid}/photos/{fileId:guid}", OpenPhotoAsync)
             .WithSummary("A photo of the booking, for its customer and professional only.");
 
+        // Admins: every booking, with contacts and history; cancel an open one.
+        var admin = api.MapGroup("/admin/bookings").WithTags("Admin").RequirePermission(Permissions.BookingManage);
+
+        admin.MapGet("", (string? status, string? search, int? page, AdminBookings b, CancellationToken ct) => b.ListAsync(status, search, page, ct))
+            .WithSummary("Every booking, newest first, 20 per page. status: requested, confirmed, in_progress, completed, declined, "
+                + "cancelled or expired. search: booking code, phone number (last digits) or part of a name.");
+
+        admin.MapGet("/{id:guid}", async Task<Results<Ok<AdminBookingView>, ProblemHttpResult>> (Guid id, AdminBookings b, HttpContext http,
+                CancellationToken ct) => Respond(await b.GetAsync(id, ct), http))
+            .WithSummary("One booking with both sides' contacts, the full address and its status history (never the completion code).");
+
+        admin.MapGet("/{id:guid}/photos/{fileId:guid}", async Task<Results<FileStreamHttpResult, ProblemHttpResult>> (Guid id, Guid fileId,
+                AdminBookings b, HttpContext http, CancellationToken ct) =>
+            {
+                var result = await b.OpenPhotoAsync(id, fileId, ct);
+                if (result.IsFailure) return result.Error!.ToProblem(http);
+                http.Response.Headers.CacheControl = "private, max-age=3600";
+                http.Response.Headers.XContentTypeOptions = "nosniff";
+                return TypedResults.File(result.Value.Content, result.Value.ContentType);
+            })
+            .WithSummary("A photo of the booking.");
+
+        admin.MapPost("/{id:guid}/cancel", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, BookingReasonRequest b,
+                AdminBookings m, HttpContext http, CancellationToken ct) => NoContentOr(await m.CancelAsync(id, b.Reason, ct), http))
+            .WithSummary("Cancels a requested, confirmed or in-progress booking. Both sides are notified with the reason. Audited.");
+
         return api;
     }
 

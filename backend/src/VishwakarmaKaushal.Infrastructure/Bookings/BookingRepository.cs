@@ -201,6 +201,60 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
             """, new { Id = bookingId, ProviderId = providerId, Visit = visitChargePaise, Total = totalPaise, Discount = offerDiscountPaise, Now = now },
             ct);
 
+    public async Task<PagedResult<AdminBookingListItem>> ListForAdminAsync(string? status, string? search, PageRequest page, CancellationToken ct)
+    {
+        var digits = search is null ? "" : new string(search.Where(char.IsAsciiDigit).ToArray());
+        var rows = await QueryAsync<AdminListRow>("""
+            SELECT b.id AS Id, b.code AS Code, b.status AS Status, COALESCE(en.name, c.slug) AS ServiceNameEn,
+                   COALESCE(hi.name, en.name, c.slug) AS ServiceNameHi, cu.display_name AS CustomerName, cu.phone_e164 AS CustomerPhone,
+                   p.id AS ProviderId, COALESCE(p.business_name, pu.display_name) AS ProviderName, pu.phone_e164 AS ProviderPhone,
+                   b.scheduled_date AS ScheduledDate, b.time_slot AS TimeSlot, b.city AS City, b.total_paise AS TotalPaise,
+                   b.created_at AS CreatedAt, count(*) OVER () AS Total
+            FROM bookings b
+            JOIN providers p ON p.id = b.provider_id
+            JOIN users pu ON pu.id = p.user_id
+            JOIN users cu ON cu.id = b.customer_id
+            JOIN categories c ON c.id = b.category_id
+            LEFT JOIN category_translations en ON en.category_id = c.id AND en.locale = 'en'
+            LEFT JOIN category_translations hi ON hi.category_id = c.id AND hi.locale = 'hi'
+            WHERE (@Status::text IS NULL OR b.status = @Status)
+              AND (@Search::text IS NULL
+                   OR b.code = upper(@Search)
+                   OR (@Phone::text IS NOT NULL AND (cu.phone_e164 LIKE @Phone OR pu.phone_e164 LIKE @Phone))
+                   OR cu.display_name ILIKE @Name OR pu.display_name ILIKE @Name OR p.business_name ILIKE @Name)
+            ORDER BY b.created_at DESC
+            OFFSET @Skip LIMIT @Take
+            """, new
+        {
+            Status = status,
+            Search = search,
+            Phone = digits.Length >= 4 ? "%" + digits : null,
+            Name = search is null ? null : "%" + EscapeLike(search) + "%",
+            page.Skip,
+            Take = page.PageSize,
+        }, ct).ConfigureAwait(false);
+
+        var items = rows.Select(r => new AdminBookingListItem(r.Id, r.Code, r.Status, r.ServiceNameEn, r.ServiceNameHi, r.CustomerName, r.CustomerPhone,
+            r.ProviderId, r.ProviderName, r.ProviderPhone, DateOnly.FromDateTime(r.ScheduledDate), r.TimeSlot, r.City, r.TotalPaise,
+            DbTime.ToOffset(r.CreatedAt))).ToList();
+        return new PagedResult<AdminBookingListItem>(items, page.Page, page.PageSize, rows.Count == 0 ? 0 : rows[0].Total);
+    }
+
+    public async Task<IReadOnlyList<AdminBookingEvent>> GetEventsAsync(Guid bookingId, Guid customerId, Guid providerUserId, CancellationToken ct) =>
+        (await QueryAsync<EventRow>("""
+            SELECT e.from_status AS FromStatus, e.to_status AS ToStatus, e.actor_user_id AS ActorId, u.display_name AS ActorName,
+                   e.note AS Note, e.created_at AS CreatedAt
+            FROM booking_events e LEFT JOIN users u ON u.id = e.actor_user_id
+            WHERE e.booking_id = @Id
+            ORDER BY e.created_at, e.id
+            """, new { Id = bookingId }, ct).ConfigureAwait(false))
+        .Select(r => new AdminBookingEvent(r.FromStatus, r.ToStatus,
+            r.ActorId == customerId ? "customer" : r.ActorId == providerUserId ? "provider" : "admin",
+            r.ActorName, r.Note, DbTime.ToOffset(r.CreatedAt))).ToList();
+
+    private static string EscapeLike(string value) =>
+        value.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal);
+
     public Task SetCreditAsync(Guid bookingId, long creditPaise, CancellationToken ct) =>
         ExecuteAsync("UPDATE bookings SET credit_paise = @Credit WHERE id = @Id", new { Id = bookingId, Credit = creditPaise }, ct);
 
@@ -702,6 +756,36 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
         public long? OfferMinBookingPaise { get; set; }
         public long? OfferDiscountPaise { get; set; }
         public long? CreditPaise { get; set; }
+    }
+
+    private sealed class AdminListRow
+    {
+        public Guid Id { get; set; }
+        public string Code { get; set; } = "";
+        public string Status { get; set; } = "";
+        public string ServiceNameEn { get; set; } = "";
+        public string ServiceNameHi { get; set; } = "";
+        public string? CustomerName { get; set; }
+        public string CustomerPhone { get; set; } = "";
+        public Guid ProviderId { get; set; }
+        public string? ProviderName { get; set; }
+        public string ProviderPhone { get; set; } = "";
+        public DateTime ScheduledDate { get; set; }
+        public string? TimeSlot { get; set; }
+        public string City { get; set; } = "";
+        public long? TotalPaise { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public long Total { get; set; }
+    }
+
+    private sealed class EventRow
+    {
+        public string? FromStatus { get; set; }
+        public string ToStatus { get; set; } = "";
+        public Guid? ActorId { get; set; }
+        public string? ActorName { get; set; }
+        public string? Note { get; set; }
+        public DateTime CreatedAt { get; set; }
     }
 
     private sealed class OfferTermsRow

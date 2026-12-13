@@ -17,7 +17,8 @@
     "referrals": "Referrals",
     "offers": "Welcome offers",
     "reviews": "Reviews",
-    "feedback": "Feedback"
+    "feedback": "Feedback",
+    "bookings": "Bookings"
   },
   "gate": {
     "title": "Admin access required",

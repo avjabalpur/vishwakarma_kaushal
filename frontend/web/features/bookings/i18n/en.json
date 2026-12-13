@@ -347,5 +347,51 @@
     "customerPays": "Customer pays you",
     "credit": "Referral booking credit",
     "platformPaysBoth": "The platform pays you the discount and credit shown above."
+  },
+  "admin": {
+    "title": "Bookings",
+    "description": "Every booking on the platform. Search, open one to see both sides and its history, and cancel it when needed.",
+    "detailTitle": "Booking",
+    "searchLabel": "Search",
+    "searchHint": "Booking code, phone number or name",
+    "statusLabel": "Status",
+    "empty": "No bookings match.",
+    "created": "Booked {date}",
+    "customer": "Customer",
+    "professional": "Professional",
+    "total": "Total",
+    "unnamed": "No name",
+    "back": "All bookings",
+    "service": "Service",
+    "serviceName": "Service",
+    "when": "When",
+    "where": "Where",
+    "note": "Customer's note",
+    "people": "Customer and professional",
+    "money": "Money",
+    "agreed": "Agreed price",
+    "notAgreed": "Not agreed yet",
+    "offer": "Welcome offer ({name})",
+    "offerPending": "Worked out at completion",
+    "payable": "Customer pays the professional",
+    "payments": "Payments recorded",
+    "quotations": "Quotations",
+    "photos": "Photos",
+    "photoAlt": "Photo {number}",
+    "history": "History",
+    "actors": {
+      "customer": "Customer: {name}",
+      "provider": "Professional: {name}",
+      "admin": "Team: {name}"
+    },
+    "cancel": {
+      "title": "Cancel this booking",
+      "help": "Use this when a booking cannot go ahead, for example after a complaint. Both sides are told, with your reason. Payments between them are not changed.",
+      "open": "Cancel booking",
+      "reasonLabel": "Reason",
+      "reasonHint": "5 to 500 characters. The customer and the professional will see it.",
+      "confirm": "Cancel booking",
+      "keep": "Keep booking"
+    }
   }
 }

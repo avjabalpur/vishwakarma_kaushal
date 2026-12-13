@@ -210,7 +210,7 @@ Initial permissions (seeded in `0002`):
 |---|:-:|:-:|:-:|
 | `marketplace.request.create`, `marketplace.booking.create`, `marketplace.review.create`, `marketplace.complaint.create` | ✅ | | |
 | `provider.profile.manage`, `verification.apply`, `marketplace.quotation.create`, `marketplace.booking.fulfil` | | ✅ | |
-| `verification.review`, `verification.documents.view`, `provider.suspend`, `catalog.manage`, `marketplace.review.moderate`, `marketplace.complaint.manage`, `users.view`, `users.roles.manage`, `audit.view` | | | ✅ |
+| `verification.review`, `verification.documents.view`, `provider.suspend`, `catalog.manage`, `marketplace.review.moderate`, `marketplace.complaint.manage`, `marketplace.booking.manage`, `users.view`, `users.roles.manage`, `audit.view` | | | ✅ |
 
 | Change | What it takes |
 |---|---|
@@ -1260,6 +1260,7 @@ Plain SQL files in `backend/database/migrations/`, embedded into the API and app
 | `0032_app_feedback.sql` | Feedback about the platform: `app_feedback`, permissions `feedback.create` / `feedback.manage`, setting `feedback.daily_limit` |
 | `0033_booking_offers.sql` | `bookings.offer_id` and `offer_discount_paise`: the welcome offer kept on a booking and its discount at completion |
 | `0034_booking_credit.sql` | `referral_rewards.used_paise`, `booking_credit_uses`, `bookings.credit_paise`: referral booking credit used on completed bookings |
+| `0035_admin_bookings.sql` | Permission `marketplace.booking.manage` (admin: every booking, cancel an open one) and list indexes `ix_bookings_created`, `ix_bookings_status_created` |
 
 Rules:
 - **Never edit an applied migration**; add a new one.

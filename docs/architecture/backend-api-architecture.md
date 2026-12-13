@@ -824,6 +824,7 @@ All modules below are in scope for the current build (decision 2026-12-05). Only
 | **Notifications** | `GET /me/notifications`, `POST /me/notifications/{id}/read` (in-app only) |
 | **Announcements** | `GET /announcements?surface&regionId` (public); `GET/POST/PUT /admin/announcements` |
 | **Referrals** | `GET /me/referral`; `GET /admin/referral-rules`, `PUT /admin/referral-rules/{referrerType}/{referredType}`, `GET /admin/referrals`, `GET /admin/referrals/summary`, `POST /admin/referrals/{id}/cancel`, `POST /admin/referral-rewards/{id}/settle` |
+| **Admin bookings** | `GET /admin/bookings` (status, search: code, phone digits or name), `GET /admin/bookings/{id}` (both contacts, full address, status history; never the completion code), `GET /admin/bookings/{id}/photos/{fileId}`, `POST /admin/bookings/{id}/cancel` (reason 5-500; both sides notified with `booking.cancelled_by_admin`; audited `booking.cancelled`), all with `marketplace.booking.manage` |
 | **Offers** | `GET/POST /admin/offers`, `PUT /admin/offers/{id}` (welcome offers; a new booking keeps the best usable one, discount set at completion) |
 | **Promotions** | `POST /promo-links/{code}/scan` (public); `GET/POST /admin/promo-links`, `PUT /admin/promo-links/{id}`, `GET /admin/promo-links/{id}/scans` |
 | *Deferred:* SMS/WhatsApp/push, chat | *later* |

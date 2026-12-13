@@ -24,6 +24,7 @@ const MESSAGE_KEYS = {
   "booking.time_declined": "booking_time_declined",
   "booking.cancelled_by_customer": "booking_cancelled_by_customer",
   "booking.cancelled_by_provider": "booking_cancelled_by_provider",
+  "booking.cancelled_by_admin": "booking_cancelled_by_admin",
   "booking.started": "booking_started",
   "booking.quotation_sent": "booking_quotation_sent",
   "booking.quotation_accepted": "booking_quotation_accepted",
@@ -41,7 +42,10 @@ const MESSAGE_KEYS = {
   "feedback.status_changed": "feedback_status_changed",
 } as const;
 
-/** Booking notifications that go to the professional; every other booking notification goes to the customer. */
+/**
+ * Booking notifications that go to the professional; every other booking notification goes to the customer, unless
+ * its data says viewer "provider" (sent to both sides, such as an admin cancellation).
+ */
 const FOR_PROVIDER = new Set<string>([
   "booking.requested",
   "booking.request_expired",
@@ -79,7 +83,7 @@ export function notificationContent(item: NotificationItem): NotificationContent
 
 function hrefFor(type: KnownType, data: Record<string, unknown>): string {
   if (type.startsWith("booking.")) {
-    const viewer = FOR_PROVIDER.has(type) ? "provider" : "customer";
+    const viewer = FOR_PROVIDER.has(type) || data.viewer === "provider" ? "provider" : "customer";
     return typeof data.bookingId === "string"
       ? bookingPath(viewer, data.bookingId)
       : bookingPath(viewer, "").slice(0, -1);

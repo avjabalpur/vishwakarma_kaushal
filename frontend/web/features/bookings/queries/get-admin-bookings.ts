@@ -1,0 +1,44 @@
+import "server-only";
+import { getServerApi } from "@/services/api/server-client";
+import type { AdminBookingListItem, AdminBookingView } from "../types/booking";
+
+export type AdminBookingFilters = { status?: string; search?: string; page?: number };
+export type AdminBookingPage = {
+  items: AdminBookingListItem[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+};
+
+/** Every booking for admins, newest first; null without permission or when the API is unavailable. */
+export async function getAdminBookings(filters: AdminBookingFilters): Promise<AdminBookingPage | null> {
+  try {
+    const { data } = await (
+      await getServerApi()
+    ).GET("/api/v1/admin/bookings", {
+      params: { query: { status: filters.status, search: filters.search, page: filters.page } },
+    });
+    return data
+      ? {
+          items: data.items,
+          page: Number(data.page),
+          pageSize: Number(data.pageSize),
+          totalCount: Number(data.totalCount),
+        }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** One booking with contacts and history for admins; null when not found, without permission, or on API errors. */
+export async function getAdminBooking(id: string): Promise<AdminBookingView | null> {
+  try {
+    const { data } = await (
+      await getServerApi()
+    ).GET("/api/v1/admin/bookings/{id}", { params: { path: { id } } });
+    return data ?? null;
+  } catch {
+    return null;
+  }
+}

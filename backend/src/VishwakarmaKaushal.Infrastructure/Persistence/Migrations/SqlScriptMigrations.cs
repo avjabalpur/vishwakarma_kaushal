@@ -115,3 +115,6 @@ public sealed class M0033BookingOffers() : SqlScriptMigration("0033_booking_offe
 
 [Migration(2026121303, "Referral booking credit used on bookings")]
 public sealed class M0034BookingCredit() : SqlScriptMigration("0034_booking_credit.sql");
+
+[Migration(2026121304, "Admin bookings: permission and list indexes")]
+public sealed class M0035AdminBookings() : SqlScriptMigration("0035_admin_bookings.sql");

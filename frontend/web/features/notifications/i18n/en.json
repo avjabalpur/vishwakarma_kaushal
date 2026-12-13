@@ -29,6 +29,7 @@
     "booking_time_declined": "The customer did not accept the time you suggested.",
     "booking_cancelled_by_customer": "A customer cancelled their booking.",
     "booking_cancelled_by_provider": "The professional cancelled your booking.",
+    "booking_cancelled_by_admin": "Our team cancelled a booking.",
     "booking_started": "The professional has started the work.",
     "booking_quotation_sent": "The professional sent the price for the work. Please accept or decline it.",
     "booking_quotation_accepted": "The customer accepted your price.",

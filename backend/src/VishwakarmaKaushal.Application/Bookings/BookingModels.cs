@@ -174,6 +174,33 @@ public sealed record OfferTerms(Guid Id, string DiscountKind, int? PercentOff, l
         OfferDiscount.Calculate(DiscountKind, PercentOff, FlatOffPaise, MaxDiscountPaise, MinBookingPaise, totalPaise);
 }
 
+/// <summary>One booking in the admin list, with both sides' names and phone numbers.</summary>
+public sealed record AdminBookingListItem(
+    Guid Id,
+    string Code,
+    string Status,
+    string ServiceNameEn,
+    string ServiceNameHi,
+    string? CustomerName,
+    string CustomerPhone,
+    Guid ProviderId,
+    string? ProviderName,
+    string ProviderPhone,
+    DateOnly ScheduledDate,
+    string? TimeSlot,
+    string City,
+    long? TotalPaise,
+    DateTimeOffset CreatedAt);
+
+/// <summary>A status change in a booking's history. Actor: customer, provider or admin (anyone else).</summary>
+public sealed record AdminBookingEvent(string? FromStatus, string ToStatus, string Actor, string? ActorName, string? Note, DateTimeOffset CreatedAt);
+
+/// <summary>
+/// A booking as an admin sees it: everything both sides see, with both phone numbers and the full address (never the
+/// completion code), and its status history.
+/// </summary>
+public sealed record AdminBookingView(BookingDetail Booking, IReadOnlyList<AdminBookingEvent> Events);
+
 /// <summary>A professional's service the customer may book right now, with its price copied onto the booking.</summary>
 public sealed record BookableService(
     Guid ProviderId,
@@ -222,6 +249,9 @@ public sealed record NewBooking(
 public static class BookingErrors
 {
     public static readonly Error NotFound = Error.NotFound("booking.not_found", "Booking not found.");
+
+    public static readonly Error AdminReasonRequired = Error.Validation(
+        "booking.admin_reason_required", "Give a reason of 5 to 500 characters; both sides will see it.");
 
     public static readonly Error ServiceUnavailable = Error.Validation(
         "booking.service_unavailable",
@@ -357,6 +387,15 @@ public interface IBookingRepository
 
     Task CompleteAsync(Guid bookingId, Guid providerId, long visitChargePaise, long totalPaise, long? offerDiscountPaise, DateTimeOffset now,
         CancellationToken ct);
+
+    /// <summary>
+    /// Every booking, newest first. Status filters when given; search matches the booking code, a phone number (last
+    /// digits) or part of the customer's, professional's or business name.
+    /// </summary>
+    Task<PagedResult<AdminBookingListItem>> ListForAdminAsync(string? status, string? search, PageRequest page, CancellationToken ct);
+
+    /// <summary>A booking's status changes, oldest first, with who made each.</summary>
+    Task<IReadOnlyList<AdminBookingEvent>> GetEventsAsync(Guid bookingId, Guid customerId, Guid providerUserId, CancellationToken ct);
 
     /// <summary>Keeps the referral booking credit used on a completed booking.</summary>
     Task SetCreditAsync(Guid bookingId, long creditPaise, CancellationToken ct);

@@ -4941,6 +4941,161 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every booking, newest first, 20 per page. status: requested, confirmed, in_progress, completed, declined, cancelled or expired. search: booking code, phone number (last digits) or part of a name. */
+        get: {
+            parameters: {
+                query?: {
+                    status?: string;
+                    search?: string;
+                    page?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfAdminBookingListItem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bookings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One booking with both sides' contacts, the full address and its status history (never the completion code). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminBookingView"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bookings/{id}/photos/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A photo of the booking. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    fileId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bookings/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancels a requested, confirmed or in-progress booking. Both sides are notified with the reason. Audited. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BookingReasonRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/reviews": {
         parameters: {
             query?: never;
@@ -5267,6 +5422,41 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
             updatedByName: null | string;
+        };
+        AdminBookingEvent: {
+            fromStatus: null | string;
+            toStatus: string;
+            actor: string;
+            actorName: null | string;
+            note: null | string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AdminBookingListItem: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            status: string;
+            serviceNameEn: string;
+            serviceNameHi: string;
+            customerName: null | string;
+            customerPhone: string;
+            /** Format: uuid */
+            providerId: string;
+            providerName: null | string;
+            providerPhone: string;
+            /** Format: date */
+            scheduledDate: string;
+            timeSlot: null | string;
+            city: string;
+            /** Format: int64 */
+            totalPaise: null | number | string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AdminBookingView: {
+            booking: components["schemas"]["BookingDetail"];
+            events: components["schemas"]["AdminBookingEvent"][];
         };
         AdminCategory: {
             /** Format: uuid */
@@ -6240,6 +6430,15 @@ export interface components {
             expiresInSeconds: number | string;
             /** Format: int32 */
             resendAfterSeconds: number | string;
+        };
+        PagedResultOfAdminBookingListItem: {
+            items: components["schemas"]["AdminBookingListItem"][];
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            pageSize: number | string;
+            /** Format: int64 */
+            totalCount: number | string;
         };
         PagedResultOfAdminFeedback: {
             items: components["schemas"]["AdminFeedback"][];
