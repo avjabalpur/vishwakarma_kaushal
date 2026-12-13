@@ -5804,6 +5804,7 @@ export interface components {
             payments: components["schemas"]["BookingPayment"][];
             /** Format: int64 */
             paidPaise: number | string;
+            offer?: null | components["schemas"]["BookingOffer"];
             reviews?: null | components["schemas"]["BookingReviewState"];
             fullSlots?: null | string[];
             /** Format: int32 */
@@ -5831,6 +5832,21 @@ export interface components {
             expectedFinishDate: null | string;
             /** Format: date-time */
             createdAt: string;
+        };
+        BookingOffer: {
+            nameEn: string;
+            nameHi: null | string;
+            discountKind: string;
+            /** Format: int32 */
+            percentOff: null | number | string;
+            /** Format: int64 */
+            flatOffPaise: null | number | string;
+            /** Format: int64 */
+            maxDiscountPaise: null | number | string;
+            /** Format: int64 */
+            minBookingPaise: number | string;
+            /** Format: int64 */
+            discountPaise: null | number | string;
         };
         BookingPayment: {
             /** Format: uuid */

@@ -200,10 +200,14 @@ public sealed class ProviderBookings(
             return replace ? BookingErrors.CodeReplaced : BookingErrors.WrongCode;
         }
 
-        await bookings.CompleteAsync(bookingId, providerId, charges.VisitChargePaise, charges.TotalPaise, now, ct).ConfigureAwait(false);
+        // A welcome offer on the booking is worked out on the final total; the platform pays the discount.
+        var offer = await bookings.GetBookingOfferAsync(bookingId, ct).ConfigureAwait(false);
+        var discount = offer?.DiscountOn(charges.TotalPaise);
+        await bookings.CompleteAsync(bookingId, providerId, charges.VisitChargePaise, charges.TotalPaise, discount, now, ct).ConfigureAwait(false);
         await bookings.AddEventAsync(bookingId, booking.Status, BookingStatus.Completed, currentUser.RequireUserId(), null, now, ct)
             .ConfigureAwait(false);
-        await notifications.AddAsync(booking.CustomerId, "booking.completed", new { bookingId, code = booking.Code }, ct).ConfigureAwait(false);
+        await notifications.AddAsync(booking.CustomerId, "booking.completed", new { bookingId, code = booking.Code, discountPaise = discount ?? 0 }, ct)
+            .ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
         return Result.Success();
     }

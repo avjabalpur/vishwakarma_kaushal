@@ -131,7 +131,7 @@
     "offers": {
       "title": "Welcome offers",
       "description": "Discounts on a new customer's first bookings. The platform pays the discount.",
-      "notice": "Offers are saved now and apply once customers can book through the website. Until then, no customer sees them.",
+      "notice": "When a customer books, the best offer they can use for that service and city is kept on the booking. The discount is worked out on the final amount at completion; the customer pays the rest and the platform pays the discount to the professional. Switching an offer off does not remove it from bookings already made.",
       "new": "New offer",
       "newTitle": "New welcome offer",
       "empty": "No welcome offers yet.",

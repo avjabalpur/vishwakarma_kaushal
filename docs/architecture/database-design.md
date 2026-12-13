@@ -1012,8 +1012,15 @@ rows: customer/provider inviting customer/provider), `referral_rewards` (one row
 - **Anti-abuse:** one referral per new account; no self-referral; an optional monthly limit per referrer per rule
   (India time); admins can cancel a pending referral or an earned reward, with a reason.
 - **Welcome offers:** percent (optional maximum) or flat discount on a new customer's first 1-10 bookings, with an
-  optional minimum booking, days after sign-up, service or trade, city and dates. They are stored now and applied by
-  the booking flow, which will also add the discount to the booking and record each use.
+  optional minimum booking, days after sign-up, service or trade, city and dates.
+- **Offers on bookings** (migration 0033, decision 2026-12-13): a new booking keeps (`bookings.offer_id`) the usable offer
+  that gives the most on the listed price. Usable = active, started, not ended, within the days after sign-up, for
+  every service or this service or its trade, for every city or the booking's city, and used on fewer than
+  `first_bookings` of the customer's bookings (cancelled, declined and expired bookings, and completed ones with no
+  discount, do not count). At completion the discount is worked out on the final total and stored in
+  `bookings.offer_discount_paise` (0 below the minimum). The customer pays the professional `total_paise -
+  offer_discount_paise`; the platform owes the professional the discount. Switching an offer off later does not remove
+  it from bookings already made.
 - **API:** `GET /me/referral`; admin `GET /admin/referral-rules`, `PUT /admin/referral-rules/{referrerType}/{referredType}`,
   `GET /admin/referrals`, `GET /admin/referrals/summary`, `POST /admin/referrals/{id}/cancel`,
   `POST /admin/referral-rewards/{id}/settle`, `GET/POST /admin/offers`, `PUT /admin/offers/{id}`, all with
@@ -1245,6 +1252,7 @@ Plain SQL files in `backend/database/migrations/`, embedded into the API and app
 | `0030_booking_schedule.sql` | 2-hour slots: `bookings.preferred_slots`, `time_slot` set on confirmation, `respond_by`, `expired` status; `providers.slot_capacity`, `provider_blocked_dates`, `booking_time_proposals`, setting `booking.response_hours`; `booking_events.actor_user_id` nullable (system) |
 | `0031_provider_portfolio.sql` | Portfolio: `portfolio_projects` (published/hidden by admins), `work_photos.project_id` |
 | `0032_app_feedback.sql` | Feedback about the platform: `app_feedback`, permissions `feedback.create` / `feedback.manage`, setting `feedback.daily_limit` |
+| `0033_booking_offers.sql` | `bookings.offer_id` and `offer_discount_paise`: the welcome offer kept on a booking and its discount at completion |
 
 Rules:
 - **Never edit an applied migration**; add a new one.

@@ -9,8 +9,9 @@ public static class DiscountKinds
 }
 
 /// <summary>
-/// A welcome offer: a discount on a new customer's first bookings, paid by the platform. Set up now; the booking flow
-/// applies it. Optional limits: one service or trade, one city, days after sign-up, a minimum booking amount.
+/// A welcome offer: a discount on a new customer's first bookings, paid by the platform. A new booking keeps the best
+/// usable offer and the discount is worked out on the final total at completion. Optional limits: one service or
+/// trade, one city, days after sign-up, a minimum booking amount.
 /// </summary>
 public sealed record AdminOffer(
     Guid Id,

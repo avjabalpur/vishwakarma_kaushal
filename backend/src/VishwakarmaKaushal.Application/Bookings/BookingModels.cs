@@ -1,5 +1,6 @@
 using VishwakarmaKaushal.Application.Common;
 using VishwakarmaKaushal.Application.Reviews;
+using VishwakarmaKaushal.Domain.Bookings;
 using VishwakarmaKaushal.Domain.Common;
 
 namespace VishwakarmaKaushal.Application.Bookings;
@@ -146,9 +147,31 @@ public sealed record BookingDetail(
     IReadOnlyList<BookingUpdate> Updates,
     IReadOnlyList<BookingPayment> Payments,
     long PaidPaise,
+    BookingOffer? Offer = null,
     BookingReviewState? Reviews = null,
     IReadOnlyList<string>? FullSlots = null,
     int? OngoingJobs = null);
+
+/// <summary>
+/// The welcome offer kept on a booking and its terms. DiscountPaise: set at completion (0 when the total was below
+/// the minimum); the customer pays the total less this, and the platform pays it to the professional.
+/// </summary>
+public sealed record BookingOffer(
+    string NameEn,
+    string? NameHi,
+    string DiscountKind,
+    int? PercentOff,
+    long? FlatOffPaise,
+    long? MaxDiscountPaise,
+    long MinBookingPaise,
+    long? DiscountPaise);
+
+/// <summary>A welcome offer's discount terms.</summary>
+public sealed record OfferTerms(Guid Id, string DiscountKind, int? PercentOff, long? FlatOffPaise, long? MaxDiscountPaise, long MinBookingPaise)
+{
+    public long DiscountOn(long totalPaise) =>
+        OfferDiscount.Calculate(DiscountKind, PercentOff, FlatOffPaise, MaxDiscountPaise, MinBookingPaise, totalPaise);
+}
 
 /// <summary>A professional's service the customer may book right now, with its price copied onto the booking.</summary>
 public sealed record BookableService(
@@ -192,7 +215,8 @@ public sealed record NewBooking(
     IReadOnlyList<string> PreferredSlots,
     DateTimeOffset RespondBy,
     string? Note,
-    DateTimeOffset Now);
+    DateTimeOffset Now,
+    Guid? OfferId = null);
 
 public static class BookingErrors
 {
@@ -330,7 +354,18 @@ public interface IBookingRepository
 
     Task StartAsync(Guid bookingId, DateTimeOffset now, CancellationToken ct);
 
-    Task CompleteAsync(Guid bookingId, Guid providerId, long visitChargePaise, long totalPaise, DateTimeOffset now, CancellationToken ct);
+    Task CompleteAsync(Guid bookingId, Guid providerId, long visitChargePaise, long totalPaise, long? offerDiscountPaise, DateTimeOffset now,
+        CancellationToken ct);
+
+    /// <summary>
+    /// Welcome offers the customer can use on a new booking of this service in this city now: active, started, not
+    /// ended, within the days after sign-up, for every service or this service (or its trade), for every city or this
+    /// one, and still under the first-N-bookings limit.
+    /// </summary>
+    Task<IReadOnlyList<OfferTerms>> GetUsableOffersAsync(Guid customerId, Guid categoryId, Guid cityId, DateTimeOffset now, CancellationToken ct);
+
+    /// <summary>The terms of the welcome offer kept on a booking; null when it has none.</summary>
+    Task<OfferTerms?> GetBookingOfferAsync(Guid bookingId, CancellationToken ct);
 
     /// <summary>Counts a wrong completion code; when <paramref name="newCode"/> is set the code is replaced and the count reset.</summary>
     Task RecordWrongCodeAsync(Guid bookingId, string? newCode, CancellationToken ct);

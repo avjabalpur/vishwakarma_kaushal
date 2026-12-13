@@ -60,6 +60,8 @@ public sealed class CustomerBookings(
         var responseHours = (int)await settings.GetInt64Async(AppSettingKeys.BookingResponseHours, ct).ConfigureAwait(false);
         var respondBy = BookingTime.RespondBy(now, responseHours, input.ScheduledDate, slots[^1]);
         var isPerVisit = service.PricingType == PricingTypes.PerVisit;
+        var agreed = BookingPricing.InitialAgreedAmount(service.PricingType, service.PriceMinPaise);
+        var offer = await BestOfferAsync(customerId, service, cityId.Value, agreed, now, ct).ConfigureAwait(false);
         var booking = new NewBooking(
             Guid.CreateVersion7(now),
             ShortCodes.New(),
@@ -68,12 +70,13 @@ public sealed class CustomerBookings(
             input.ProviderServiceId,
             service,
             isPerVisit ? service.PriceMinPaise : null,
-            BookingPricing.InitialAgreedAmount(service.PricingType, service.PriceMinPaise),
+            agreed,
             input.ScheduledDate,
             slots,
             respondBy,
             note,
-            now);
+            now,
+            offer?.Id);
 
         await using (var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false))
         {
@@ -85,6 +88,22 @@ public sealed class CustomerBookings(
         }
 
         return booking.Id;
+    }
+
+    /// <summary>
+    /// The welcome offer to keep on a new booking: of the offers the customer can use for this service and city, the one
+    /// giving the most on the listed price (the final total is not known yet); the newest when they are equal.
+    /// </summary>
+    private async Task<OfferTerms?> BestOfferAsync(Guid customerId, BookableService service, Guid cityId, long? agreedPaise,
+        DateTimeOffset now, CancellationToken ct)
+    {
+        var offers = await bookings.GetUsableOffersAsync(customerId, service.CategoryId, cityId, now, ct).ConfigureAwait(false);
+        var estimate = agreedPaise ?? service.PriceMaxPaise ?? service.PriceMinPaise ?? 0;
+        return offers.Select((offer, index) => (offer, index))
+            .OrderByDescending(o => o.offer.DiscountOn(estimate))
+            .ThenBy(o => o.index)
+            .Select(o => o.offer)
+            .FirstOrDefault();
     }
 
     public Task<PagedResult<BookingListItem>> ListAsync(bool active, int? page, CancellationToken ct) =>

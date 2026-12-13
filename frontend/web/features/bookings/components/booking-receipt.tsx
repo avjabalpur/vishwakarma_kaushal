@@ -8,6 +8,7 @@ import { formatDate, formatDateTime } from "@/lib/format-date";
 import { formatPaise } from "@/lib/format-money";
 import { formatIndianPhone } from "@/lib/format-phone";
 import { formatBookingDate } from "../lib/dates";
+import { offerDiscountPaise, payablePaise } from "../lib/offer";
 import { bookingPath } from "../lib/paths";
 import { toTimeSlot, type BookingDetail } from "../types/booking";
 import { PrintButton } from "./print-button";
@@ -25,7 +26,12 @@ export async function BookingReceipt({ booking }: { booking: BookingDetail }) {
   const money = (paise: number | string | null | undefined) => formatPaise(Number(paise ?? 0), locale);
   const total = Number(booking.totalPaise ?? 0);
   const paid = Number(booking.paidPaise);
-  const balance = Math.max(0, total - paid);
+  const discount = offerDiscountPaise(booking);
+  const payable = payablePaise(total, booking);
+  const balance = Math.max(0, payable - paid);
+  const offerName = booking.offer
+    ? ((locale === "hi" ? booking.offer.nameHi : null) ?? booking.offer.nameEn)
+    : null;
   const confirmed = booking.payments.filter((p) => p.status === "confirmed");
   const slot = toTimeSlot(booking.timeSlot);
   const serviceName = locale === "hi" ? booking.serviceNameHi : booking.serviceNameEn;
@@ -108,7 +114,14 @@ export async function BookingReceipt({ booking }: { booking: BookingDetail }) {
               />
             )}
             <Line label={t("total")} value={money(total)} strong />
+            {discount > 0 && (
+              <>
+                <Line label={t("offerDiscount", { name: offerName ?? "" })} value={`−${money(discount)}`} />
+                <Line label={t("payable")} value={money(payable)} strong />
+              </>
+            )}
           </dl>
+          {discount > 0 && <p className="text-xs text-muted-foreground">{t("offerNote")}</p>}
         </section>
 
         <section aria-labelledby="receipt-payments" className="flex flex-col gap-2">

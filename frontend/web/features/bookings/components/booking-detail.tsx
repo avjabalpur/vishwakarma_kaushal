@@ -50,6 +50,8 @@ import {
 } from "./booking-actions";
 import { BookingStatusBadge, toBookingStatus } from "./booking-status-badge";
 import { ListedPrice } from "./listed-price";
+import { offerDiscountPaise, payablePaise } from "../lib/offer";
+import { BookingOfferNote } from "./booking-offer-note";
 
 function Section({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
   return (
@@ -91,9 +93,10 @@ export async function BookingDetailView({
       ? "extra"
       : null;
   const overdue = worksOn && booking.expectedFinishDate != null && booking.expectedFinishDate < indiaDate(0);
+  // What the customer pays the professional: after completion the total less any welcome-offer discount.
   const expectedTotal =
     status === "completed" && booking.totalPaise != null
-      ? Number(booking.totalPaise)
+      ? payablePaise(Number(booking.totalPaise), booking)
       : priceAgreed
         ? Number(booking.agreedAmountPaise) + expectedVisitCharge(booking)
         : null;
@@ -329,8 +332,22 @@ export async function BookingDetailView({
               <dt>{t("detail.total")}</dt>
               <dd>{money(booking.totalPaise)}</dd>
             </div>
+            {offerDiscountPaise(booking) > 0 && (
+              <>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted-foreground">{t("offer.discount")}</dt>
+                  <dd>−{money(offerDiscountPaise(booking))}</dd>
+                </div>
+                <div className="flex justify-between gap-3 text-base font-semibold">
+                  <dt>{isCustomer ? t("offer.youPay") : t("offer.customerPays")}</dt>
+                  <dd>{money(payablePaise(Number(booking.totalPaise), booking))}</dd>
+                </div>
+                {!isCustomer && <p className="text-muted-foreground">{t("offer.platformPays")}</p>}
+              </>
+            )}
           </dl>
         )}
+        <BookingOfferNote booking={booking} />
         {isCustomer && status === "completed" && booking.totalPaise != null && (
           <Link
             href={receiptPath(booking.id)}

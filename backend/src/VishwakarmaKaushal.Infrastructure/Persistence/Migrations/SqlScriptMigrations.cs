@@ -109,3 +109,6 @@ public sealed class M0031ProviderPortfolio() : SqlScriptMigration("0031_provider
 
 [Migration(2026121301, "App feedback: feedback, suggestions and complaints about the platform, answered by admins")]
 public sealed class M0032AppFeedback() : SqlScriptMigration("0032_app_feedback.sql");
+
+[Migration(2026121302, "Bookings: welcome offer kept on the booking and its discount at completion")]
+public sealed class M0033BookingOffers() : SqlScriptMigration("0033_booking_offers.sql");

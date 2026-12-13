@@ -149,3 +149,27 @@ public static class BookingPricing
         return agreedAmountPaise is { } agreed ? new BookingCharges(agreed, 0, agreed) : null;
     }
 }
+
+/// <summary>
+/// The discount a welcome offer gives on a booking's final total: a percent (rounded down, at most the cap when there
+/// is one) or a flat amount, never more than the total, and nothing when the total is below the offer's minimum.
+/// </summary>
+public static class OfferDiscount
+{
+    public const string Percent = "percent";
+    public const string Flat = "flat";
+
+    public static long Calculate(string discountKind, int? percentOff, long? flatOffPaise, long? maxDiscountPaise, long minBookingPaise,
+        long totalPaise)
+    {
+        if (totalPaise <= 0 || totalPaise < minBookingPaise) return 0;
+        var discount = discountKind switch
+        {
+            Percent when percentOff is { } percent => totalPaise * percent / 100,
+            Flat when flatOffPaise is { } flat => flat,
+            _ => 0,
+        };
+        if (discountKind == Percent && maxDiscountPaise is { } cap) discount = Math.Min(discount, cap);
+        return Math.Clamp(discount, 0, totalPaise);
+    }
+}

@@ -327,6 +327,23 @@
     "openFor": "Receipt for booking {code}",
     "recentTitle": "Receipts",
     "recentEmpty": "Receipts of your completed bookings will appear here.",
-    "allPast": "All past bookings"
+    "allPast": "All past bookings",
+    "offerDiscount": "Welcome offer ({name})",
+    "payable": "Amount payable",
+    "offerNote": "The welcome offer discount is paid to the professional by Vishwakarma Kaushal."
+  },
+  "offer": {
+    "title": "Welcome offer: {name}",
+    "percent": "{percent}% off",
+    "percentMax": "{percent}% off, up to {max}",
+    "flat": "{amount} off",
+    "min": "on bookings of {amount} or more",
+    "pending": "The discount is worked out on the final amount when the work is completed. The platform pays it, not the professional.",
+    "applied": "Discount of {amount} applied to the final amount.",
+    "notApplied": "The final amount was below the offer's minimum, so no discount applied.",
+    "discount": "Welcome offer discount",
+    "youPay": "You pay the professional",
+    "customerPays": "Customer pays you",
+    "platformPays": "The platform pays you the welcome offer discount."
   }
 }
