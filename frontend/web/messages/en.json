@@ -70,6 +70,7 @@
   "errors": {
     "generic": "Something went wrong. Please try again.",
     "network": "Could not reach the server. Check your connection and try again.",
+    "rate_limited": "Too many attempts. Please wait a minute and try again.",
     "phone": {
       "required": "Enter your mobile number.",
       "invalid": "Enter a valid 10-digit Indian mobile number."

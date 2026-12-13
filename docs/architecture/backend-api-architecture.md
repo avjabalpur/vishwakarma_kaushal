@@ -596,6 +596,7 @@ sequenceDiagram
 OTP rules:
 - OTPs are stored **hashed**, are single-use, expire in minutes, and are **never logged**.
 - Strict rate limits on OTP request and verify (per phone number and per IP) protect against SMS-cost abuse and brute force.
+- A refused request gets Problem Details with `errorCode` `rate_limited` and a `Retry-After` header (seconds). Behind a reverse proxy or load balancer, list it in `ReverseProxy:KnownProxies` (IP addresses) or `ReverseProxy:KnownNetworks` (CIDR) so `X-Forwarded-For` gives the real client address; `UseForwardedHeaders` runs first. Forwarded headers from anyone else are ignored, so clients cannot change their rate-limit partition (only loopback is trusted by default).
 - **Current setup (decision 2026-12-05): fixed OTP `010101`, no SMS.** `FixedOtpCodeGenerator` always produces `010101` and `NoOpOtpSender` sends nothing. In fixed mode, verify accepts `010101` directly (decision 2026-12-06): no prior request, no expiry and not single use, so local sign-in never fails with `auth.otp_expired`. With `Generator=Random` the full path applies (hashed challenge, 5-minute expiry, single use, attempt limits), so switching to real SMS or WhatsApp later only changes configuration.
 - **Production guard:** with a fixed code, anyone who knows it can sign in as any phone number. The API therefore **refuses to start** when `ASPNETCORE_ENVIRONMENT=Production` and `Otp:Generator=Fixed`. Development and staging work normally.
 

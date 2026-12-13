@@ -226,6 +226,8 @@ SELECT c.id, v.locale, v.name, v.is_reviewed FROM categories c JOIN (VALUES
   ('furniture-repair', 'hi', 'फ़र्नीचर मरम्मत', false),
   ('doors-windows-wood', 'en', 'Wooden doors & windows', true),
   ('doors-windows-wood', 'hi', 'लकड़ी के दरवाज़े और खिड़कियाँ', false),
+  ('Door repair', 'en', 'Door repair', true),
+  ('Door repair', 'hi', 'दरवाज़ा मरम्मत', false),
   ('modular-kitchen', 'en', 'Modular kitchen', true),
   ('modular-kitchen', 'hi', 'मॉड्यूलर किचन', false),
   ('wardrobe-cupboard', 'en', 'Wardrobes & cupboards', true),
