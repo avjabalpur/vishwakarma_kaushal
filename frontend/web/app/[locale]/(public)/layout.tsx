@@ -9,22 +9,27 @@ import { NotificationBell } from "@/features/notifications/server";
 export default function PublicLayout({ children }: LayoutProps<"/[locale]">) {
   return (
     <>
-      <Suspense>
-        <SiteAnnouncement />
-      </Suspense>
-      <SiteHeader
-        account={
-          <div className="flex items-center gap-1">
-            <NotificationBell href="/customer/notifications" />
-            <UserMenu />
-          </div>
-        }
-        accountFallback={<UserMenuSkeleton />}
-      />
+      {/* Site chrome is left out when printing (e.g. a booking receipt). */}
+      <div className="contents print:hidden">
+        <Suspense>
+          <SiteAnnouncement />
+        </Suspense>
+        <SiteHeader
+          account={
+            <div className="flex items-center gap-1">
+              <NotificationBell href="/customer/notifications" />
+              <UserMenu />
+            </div>
+          }
+          accountFallback={<UserMenuSkeleton />}
+        />
+      </div>
       <main id="main" className="flex flex-1 flex-col">
         {children}
       </main>
-      <SiteFooter />
+      <div className="contents print:hidden">
+        <SiteFooter />
+      </div>
     </>
   );
 }

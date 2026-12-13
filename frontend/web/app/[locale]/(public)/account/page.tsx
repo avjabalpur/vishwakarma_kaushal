@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Container } from "@/components/shared/container";
 import { AccountSummary } from "@/features/auth";
+import { RecentReceipts } from "@/features/bookings/server";
 import { MyReferral } from "@/features/referrals/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,6 +23,13 @@ export default async function AccountPage() {
         }
       >
         <AccountSummary />
+      </Suspense>
+      <Suspense
+        fallback={
+          <div className="h-40 animate-pulse rounded-(--radius-card) bg-border/60" aria-hidden="true" />
+        }
+      >
+        <RecentReceipts />
       </Suspense>
       <Suspense>
         <MyReferral />

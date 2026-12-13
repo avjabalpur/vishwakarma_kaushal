@@ -1,19 +1,33 @@
-import { ShieldCheck } from "lucide-react";
+import {
+  Bell,
+  CalendarCheck,
+  ChevronRight,
+  MessageSquareText,
+  Pencil,
+  ReceiptIndianRupee,
+  Settings,
+  ShieldCheck,
+} from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
+import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { redirect } from "@/i18n/navigation";
+import { localizedName } from "@/features/catalog";
+import { getRegions } from "@/features/catalog/server";
+import { Link, redirect } from "@/i18n/navigation";
 import { formatIndianPhone } from "@/lib/format-phone";
 import { CUSTOMER_ONBOARDING_PATH, LOGIN_PATH } from "../config/routes";
 import { getCurrentUser } from "../queries/get-current-user";
 import { SignOutButton } from "./sign-out-button";
 
-const knownRoles = ["customer", "provider", "admin"] as const;
+const extraRoles = ["provider", "admin"] as const;
 
-/** The signed-in user's account overview. Reads the session, so render inside <Suspense>. */
+/** The signed-in user's profile and the places they use most. Reads the session, so render inside <Suspense>. */
 export async function AccountSummary() {
-  const [user, t, locale] = await Promise.all([
+  const [user, regions, t, locale] = await Promise.all([
     getCurrentUser(),
+    getRegions("customers"),
     getTranslations("auth.account"),
     getLocale(),
   ]);
@@ -26,46 +40,131 @@ export async function AccountSummary() {
     return null;
   }
 
+  const city = regions.find((r) => r.id === user.homeRegionId);
+  const name = user.displayName ?? formatIndianPhone(user.phone);
+  const initials = name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("");
+  const roles = extraRoles.filter((role) => user.roles.includes(role));
+
   return (
     <div className="flex flex-col gap-6">
-      <Card className="flex flex-col gap-5 p-6">
-        <div>
-          <p className="text-sm text-muted-foreground">{t("welcome")}</p>
-          <p className="text-xl font-bold">{user.displayName ?? formatIndianPhone(user.phone)}</p>
+      <Card className="flex flex-col gap-5 p-5 sm:p-6">
+        <div className="flex flex-wrap items-center gap-4">
+          <span
+            aria-hidden="true"
+            className="grid size-14 shrink-0 place-items-center rounded-full bg-primary text-lg font-bold text-primary-foreground"
+          >
+            {initials}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm text-muted-foreground">{t("welcome")}</p>
+            <p className="truncate text-xl font-bold">{name}</p>
+            {roles.length > 0 && (
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {roles.map((role) => (
+                  <Badge key={role} variant={role === "admin" ? "accent" : "neutral"}>
+                    {role === "admin" && <ShieldCheck className="size-3" aria-hidden="true" />}
+                    {t(`role.${role}`)}
+                  </Badge>
+                ))}
+              </div>
+            )}
+          </div>
+          <Link href="/account/settings" className={buttonVariants({ variant: "outline" })}>
+            <Pencil aria-hidden="true" />
+            {t("editProfile")}
+          </Link>
         </div>
-        <dl className="grid gap-4 sm:grid-cols-3">
+        <dl className="grid gap-4 border-t border-border pt-4 sm:grid-cols-3">
           <div>
             <dt className="text-sm text-muted-foreground">{t("phone")}</dt>
             <dd className="font-semibold">{formatIndianPhone(user.phone)}</dd>
           </div>
           <div>
-            <dt className="text-sm text-muted-foreground">{t("roles")}</dt>
-            <dd className="mt-1 flex flex-wrap gap-1.5">
-              {user.roles.map((role) => (
-                <Badge key={role} variant={role === "admin" ? "accent" : "neutral"}>
-                  {role === "admin" && <ShieldCheck className="size-3" aria-hidden="true" />}
-                  {(knownRoles as readonly string[]).includes(role)
-                    ? t(`role.${role as (typeof knownRoles)[number]}`)
-                    : role}
-                </Badge>
-              ))}
-            </dd>
+            <dt className="text-sm text-muted-foreground">{t("city")}</dt>
+            <dd className="font-semibold">{city ? localizedName(city, locale) : t("cityNotSet")}</dd>
           </div>
           <div>
-            <dt className="text-sm text-muted-foreground">{t("permissions")}</dt>
-            <dd className="font-semibold">{user.permissions.length}</dd>
+            <dt className="text-sm text-muted-foreground">{t("language")}</dt>
+            <dd className="font-semibold">{user.preferredLocale === "hi" ? "हिन्दी" : "English"}</dd>
           </div>
         </dl>
       </Card>
 
-      <Card className="flex flex-col gap-2 p-6">
-        <h2 className="text-lg font-bold">{t("nextSteps")}</h2>
-        <p className="text-muted-foreground">{t("nextStepsText")}</p>
-      </Card>
+      <nav aria-label={t("shortcuts")}>
+        <ul className="grid gap-3 sm:grid-cols-2">
+          <Shortcut
+            href="/customer/bookings"
+            icon={<CalendarCheck />}
+            title={t("links.bookings")}
+            text={t("links.bookingsText")}
+          />
+          <Shortcut
+            href={{ pathname: "/customer/bookings", query: { past: "true" } }}
+            icon={<ReceiptIndianRupee />}
+            title={t("links.receipts")}
+            text={t("links.receiptsText")}
+          />
+          <Shortcut
+            href="/customer/notifications"
+            icon={<Bell />}
+            title={t("links.notifications")}
+            text={t("links.notificationsText")}
+          />
+          <Shortcut
+            href="/account/feedback"
+            icon={<MessageSquareText />}
+            title={t("links.feedback")}
+            text={t("links.feedbackText")}
+          />
+          <Shortcut
+            href="/account/settings"
+            icon={<Settings />}
+            title={t("links.settings")}
+            text={t("links.settingsText")}
+          />
+        </ul>
+      </nav>
 
       <div className="flex flex-wrap gap-3">
         <SignOutButton variant="outline" />
       </div>
     </div>
+  );
+}
+
+function Shortcut({
+  href,
+  icon,
+  title,
+  text,
+}: {
+  href: string | { pathname: string; query: Record<string, string> };
+  icon: ReactNode;
+  title: string;
+  text: string;
+}) {
+  return (
+    <li>
+      <Link
+        href={href}
+        className="flex h-full items-center gap-3 rounded-(--radius-card) border border-border bg-surface p-4 transition-colors hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      >
+        <span
+          aria-hidden="true"
+          className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary [&>svg]:size-5"
+        >
+          {icon}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">{title}</span>
+          <span className="block text-sm text-muted-foreground">{text}</span>
+        </span>
+        <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      </Link>
+    </li>
   );
 }

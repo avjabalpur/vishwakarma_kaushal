@@ -23,15 +23,28 @@
     "title": "My account",
     "welcome": "Welcome",
     "phone": "Mobile number",
-    "roles": "Roles",
-    "permissions": "Permissions",
-    "nextSteps": "What's next",
-    "nextStepsText": "Book trusted Vishwakarma professionals near you. Are you a skilled professional? Register from the account menu.",
     "signOutEverywhere": "Sign out of all devices",
     "role": {
       "customer": "Customer",
       "provider": "Professional",
       "admin": "Administrator"
+    },
+    "editProfile": "Edit profile",
+    "city": "City",
+    "cityNotSet": "Not chosen yet",
+    "language": "Language",
+    "shortcuts": "Your account",
+    "links": {
+      "bookings": "My bookings",
+      "bookingsText": "Requests, upcoming and ongoing work.",
+      "receipts": "Receipts",
+      "receiptsText": "Download receipts of completed bookings.",
+      "notifications": "Notifications",
+      "notificationsText": "Updates on your bookings.",
+      "feedback": "Feedback & suggestions",
+      "feedbackText": "Tell us how to make the app better.",
+      "settings": "Settings",
+      "settingsText": "Name, language and sign-out on all devices."
     }
   },
   "settings": {

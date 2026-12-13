@@ -29,6 +29,7 @@ import { formatIndianPhone } from "@/lib/format-phone";
 import { bookingPhotoUrl } from "../lib/booking-photos";
 import { formatBookingDate, indiaDate } from "../lib/dates";
 import { CUSTOMER_BOOKINGS_PATH, PROVIDER_BOOKINGS_PATH } from "../lib/paths";
+import { receiptPath } from "../lib/receipt";
 import type { BookingDetail, BookingQuotation, BookingViewer } from "../types/booking";
 import { MAX_PHOTOS_PER_KIND, toTimeSlot } from "../types/booking";
 import {
@@ -329,6 +330,15 @@ export async function BookingDetailView({
               <dd>{money(booking.totalPaise)}</dd>
             </div>
           </dl>
+        )}
+        {isCustomer && status === "completed" && booking.totalPaise != null && (
+          <Link
+            href={receiptPath(booking.id)}
+            className={`${buttonVariants({ variant: "outline" })} self-start`}
+          >
+            <ReceiptIndianRupee aria-hidden="true" />
+            {t("receipt.open")}
+          </Link>
         )}
       </Section>
 

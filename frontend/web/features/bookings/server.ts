@@ -5,3 +5,5 @@ export { BookingList } from "./components/booking-list";
 export { BookingDetailView } from "./components/booking-detail";
 export { ProviderSchedule } from "./components/provider-schedule";
 export { getBooking } from "./queries/get-booking";
+export { BookingReceipt } from "./components/booking-receipt";
+export { RecentReceipts } from "./components/recent-receipts";
