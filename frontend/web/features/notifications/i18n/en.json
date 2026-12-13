@@ -41,6 +41,8 @@
     "booking_payment_confirmed": "The customer confirmed a payment.",
     "booking_payment_disputed": "The customer says a payment you recorded was not made.",
     "booking_reviewed_by_customer": "The customer rated your work. See their review.",
-    "booking_reviewed_by_provider": "The professional rated you after your booking."
+    "booking_reviewed_by_provider": "The professional rated you after your booking.",
+    "feedback_replied": "We answered your feedback. See our answer.",
+    "feedback_status_changed": "There is an update on your feedback."
   }
 }

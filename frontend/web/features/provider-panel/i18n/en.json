@@ -6,7 +6,8 @@
     "services": "Services & prices",
     "notifications": "Notifications",
     "bookings": "Bookings",
-    "portfolio": "My work"
+    "portfolio": "My work",
+    "feedback": "Feedback"
   },
   "gate": {
     "notStartedTitle": "Register as a professional first",

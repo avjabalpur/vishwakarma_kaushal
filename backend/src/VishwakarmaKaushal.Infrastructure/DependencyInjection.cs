@@ -54,6 +54,7 @@ public static class DependencyInjection
         services.AddScoped<Application.Bookings.IBookingScheduleRepository, Bookings.BookingScheduleRepository>();
         services.AddHostedService<BackgroundJobs.BookingExpiryJob>();
         services.AddScoped<Application.Reviews.IReviewRepository, Reviews.ReviewRepository>();
+        services.AddScoped<Application.Feedback.IFeedbackRepository, Feedback.FeedbackRepository>();
         services.AddOptions<Storage.StorageOptions>().BindConfiguration(Storage.StorageOptions.SectionName);
         services.AddSingleton<IFileStorage, Storage.LocalFileStorage>();
 

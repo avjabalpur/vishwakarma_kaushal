@@ -41,6 +41,8 @@
     "booking_payment_confirmed": "ग्राहक ने भुगतान की पुष्टि की।",
     "booking_payment_disputed": "ग्राहक के अनुसार आपका दर्ज किया भुगतान नहीं हुआ।",
     "booking_reviewed_by_customer": "ग्राहक ने आपके काम को रेटिंग दी। उनकी समीक्षा देखें।",
-    "booking_reviewed_by_provider": "बुकिंग के बाद पेशेवर ने आपको रेटिंग दी।"
+    "booking_reviewed_by_provider": "बुकिंग के बाद पेशेवर ने आपको रेटिंग दी।",
+    "feedback_replied": "हमने आपके सुझाव का जवाब दिया। हमारा जवाब देखें।",
+    "feedback_status_changed": "आपके सुझाव पर नई जानकारी है।"
   }
 }

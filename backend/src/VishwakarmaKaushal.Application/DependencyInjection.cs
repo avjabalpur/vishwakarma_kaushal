@@ -56,6 +56,8 @@ public static class DependencyInjection
         services.AddScoped<Reviews.BookingReviewing>();
         services.AddScoped<Reviews.ReviewQueries>();
         services.AddScoped<Reviews.ReviewModeration>();
+        services.AddScoped<Feedback.FeedbackSubmission>();
+        services.AddScoped<Feedback.FeedbackManagement>();
         return services;
     }
 }

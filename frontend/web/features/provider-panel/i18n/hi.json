@@ -6,7 +6,8 @@
     "services": "सेवाएँ और दाम",
     "notifications": "सूचनाएँ",
     "bookings": "बुकिंग",
-    "portfolio": "मेरा काम"
+    "portfolio": "मेरा काम",
+    "feedback": "सुझाव"
   },
   "gate": {
     "notStartedTitle": "पहले प्रोफ़ेशनल के रूप में रजिस्टर करें",

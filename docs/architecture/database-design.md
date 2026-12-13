@@ -848,6 +848,30 @@ CREATE INDEX ix_complaints_booking ON complaints (booking_id);
 - Adding, hiding or restoring a review recalculates, in the same transaction, `providers.rating_avg / rating_count` (customers' published reviews) and `users.customer_rating_avg / customer_rating_count` (professionals' published reviews).
 - Customers' reviews of a professional are public with the customer's first name only. A professional's review of a customer is seen by that customer and admins; other professionals see only the customer's average on a booking.
 
+### 9.1 Feedback about the platform (migration 0032, decision 2026-12-13)
+
+Signed-in customers and professionals send feedback, suggestions and complaints about the platform itself, not about one booking (those stay in `complaints`). Admins set the status and answer; the sender sees the answer and is notified (`feedback.replied` or `feedback.status_changed`). Every admin change is audited (`entity_type` `app_feedback`). The admin setting `feedback.daily_limit` (default 5) caps messages per person in 24 hours.
+
+```sql
+CREATE TABLE app_feedback (
+  id           uuid PRIMARY KEY DEFAULT uuidv7(),
+  user_id      uuid NOT NULL REFERENCES users (id),
+  kind         text NOT NULL CHECK (kind IN ('feedback', 'suggestion', 'complaint')),
+  message      text NOT NULL CHECK (char_length(message) BETWEEN 1 AND 2000),
+  source       text NOT NULL CHECK (source IN ('website', 'provider_panel')),   -- where the answer links back to
+  status       text NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'in_review', 'resolved', 'closed')),
+  admin_reply  text, replied_by uuid REFERENCES users (id), replied_at timestamptz,  -- latest answer, seen by the sender
+  updated_by   uuid REFERENCES users (id),
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  updated_at   timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX ix_app_feedback_user ON app_feedback (user_id, created_at DESC);
+CREATE INDEX ix_app_feedback_created ON app_feedback (created_at DESC);
+CREATE INDEX ix_app_feedback_queue ON app_feedback (created_at DESC) WHERE status IN ('open', 'in_review');
+```
+
+Permissions: `feedback.create` (customer, provider), `feedback.manage` (admin).
+
 ---
 
 ## 10. `notification`: in-app notifications
@@ -1220,6 +1244,7 @@ Plain SQL files in `backend/database/migrations/`, embedded into the API and app
 | `0029_booking_reviews.sql` | Two-way reviews: `reviews.author` (one per side per booking), moderation columns, `users.customer_rating_avg / customer_rating_count`, setting `booking.review_window_days` |
 | `0030_booking_schedule.sql` | 2-hour slots: `bookings.preferred_slots`, `time_slot` set on confirmation, `respond_by`, `expired` status; `providers.slot_capacity`, `provider_blocked_dates`, `booking_time_proposals`, setting `booking.response_hours`; `booking_events.actor_user_id` nullable (system) |
 | `0031_provider_portfolio.sql` | Portfolio: `portfolio_projects` (published/hidden by admins), `work_photos.project_id` |
+| `0032_app_feedback.sql` | Feedback about the platform: `app_feedback`, permissions `feedback.create` / `feedback.manage`, setting `feedback.daily_limit` |
 
 Rules:
 - **Never edit an applied migration**; add a new one.

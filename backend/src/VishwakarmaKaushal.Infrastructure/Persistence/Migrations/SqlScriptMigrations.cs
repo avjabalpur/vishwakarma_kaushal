@@ -106,3 +106,6 @@ public sealed class M0030BookingSchedule() : SqlScriptMigration("0030_booking_sc
 
 [Migration(2026121002, "Providers: portfolio projects with work photos, hidden by admins when unsuitable")]
 public sealed class M0031ProviderPortfolio() : SqlScriptMigration("0031_provider_portfolio.sql");
+
+[Migration(2026121301, "App feedback: feedback, suggestions and complaints about the platform, answered by admins")]
+public sealed class M0032AppFeedback() : SqlScriptMigration("0032_app_feedback.sql");

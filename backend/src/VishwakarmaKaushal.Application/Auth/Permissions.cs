@@ -12,6 +12,9 @@ public static class Permissions
     public const string ReviewCreate = "marketplace.review.create";
     public const string ComplaintCreate = "marketplace.complaint.create";
 
+    // customer and provider
+    public const string FeedbackCreate = "feedback.create";
+
     // provider
     public const string ProviderProfileManage = "provider.profile.manage";
     public const string VerificationApply = "verification.apply";
@@ -36,6 +39,7 @@ public static class Permissions
     public const string AnnouncementsManage = "announcements.manage";
     public const string PromotionsManage = "promotions.manage";
     public const string ReferralsManage = "referrals.manage";
+    public const string FeedbackManage = "feedback.manage";
 
     public static IReadOnlyList<string> All { get; } =
     [
@@ -44,6 +48,6 @@ public static class Permissions
         VerificationReview, VerificationDocumentsView, ProviderSuspend, CatalogManage,
         ReviewModerate, ComplaintManage, UsersView, UsersRolesManage, UsersStatusManage, AuditView,
         SettingsView, SettingsManage, ProvidersManage, VerificationTypesManage, AnnouncementsManage,
-        PromotionsManage, ReferralsManage,
+        PromotionsManage, ReferralsManage, FeedbackCreate, FeedbackManage,
     ];
 }

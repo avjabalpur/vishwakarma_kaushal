@@ -1,0 +1,54 @@
+{
+  "metaTitle": "Feedback",
+  "title": "Feedback & suggestions",
+  "description": "Help us improve Vishwakarma Kaushal. Tell us what works, what could be better, or what went wrong.",
+  "kind": {
+    "feedback": { "label": "Feedback", "hint": "What you like or think about the app." },
+    "suggestion": { "label": "Suggestion", "hint": "An idea to make the app better." },
+    "complaint": { "label": "Complaint", "hint": "Something in the app is not working for you." }
+  },
+  "status": {
+    "open": "Received",
+    "in_review": "Being looked at",
+    "resolved": "Resolved",
+    "closed": "Closed"
+  },
+  "form": {
+    "title": "Write to us",
+    "intro": "Our team reads every message. For a problem with one booking, open that booking instead.",
+    "kindLegend": "What is it about?",
+    "message": "Your message",
+    "messageHint": "Up to 2000 characters. Please do not share OTPs or ID numbers.",
+    "submit": "Send",
+    "sent": "Thank you. We received your message and will look at it."
+  },
+  "mine": {
+    "title": "What you sent",
+    "empty": "You have not sent anything yet",
+    "emptyText": "Your messages and our answers will appear here.",
+    "noReply": "No answer yet."
+  },
+  "reply": "Our answer",
+  "repliedOn": "Answered {date}",
+  "admin": {
+    "title": "Feedback",
+    "description": "Feedback, suggestions and complaints about the platform from customers and professionals.",
+    "statusLabel": "Status",
+    "kindLabel": "Type",
+    "empty": "No feedback here",
+    "from": "From {name} · {phone}",
+    "unnamed": "No name",
+    "source": {
+      "website": "Website",
+      "provider_panel": "Professional panel"
+    },
+    "repliedBy": "Answered by {name}, {date}",
+    "respond": "Answer",
+    "update": "Change status or answer",
+    "replyLabel": "Answer (optional)",
+    "replyHint": "The sender sees this and is notified.",
+    "replyReplaces": "Replaces the earlier answer. Leave empty to keep it.",
+    "save": "Save",
+    "cancel": "Cancel"
+  }
+}

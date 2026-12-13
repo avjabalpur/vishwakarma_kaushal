@@ -1,4 +1,5 @@
 import { bookingPath } from "@/features/bookings";
+import { feedbackPath } from "@/features/feedback";
 import { PROVIDER_PORTFOLIO_PATH } from "@/features/portfolio";
 import type { NotificationItem } from "../types/notification";
 
@@ -36,6 +37,8 @@ const MESSAGE_KEYS = {
   "booking.payment_disputed": "booking_payment_disputed",
   "booking.reviewed_by_customer": "booking_reviewed_by_customer",
   "booking.reviewed_by_provider": "booking_reviewed_by_provider",
+  "feedback.replied": "feedback_replied",
+  "feedback.status_changed": "feedback_status_changed",
 } as const;
 
 /** Booking notifications that go to the professional; every other booking notification goes to the customer. */
@@ -81,6 +84,7 @@ function hrefFor(type: KnownType, data: Record<string, unknown>): string {
       ? bookingPath(viewer, data.bookingId)
       : bookingPath(viewer, "").slice(0, -1);
   }
+  if (type.startsWith("feedback.")) return feedbackPath(data.source);
   if (type === "provider.photo_removed") return "/provider/profile";
   if (type.startsWith("provider.portfolio_")) return PROVIDER_PORTFOLIO_PATH;
   if (type.startsWith("provider.") || type === "verification.approved") return "/provider";

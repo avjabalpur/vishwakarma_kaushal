@@ -8,6 +8,7 @@ import {
   Globe,
   Hammer,
   LogOut,
+  MessageSquareText,
   Settings,
   ShieldCheck,
 } from "lucide-react";
@@ -196,6 +197,7 @@ export function UserMenuDropdown({
             {link("/account", <CircleUserRound />, t("account"))}
             {!inPanel && link("/customer/bookings", <CalendarCheck />, t("myBookings"))}
             {link("/account/settings", <Settings />, inPanel ? t("accountSettings") : t("settings"))}
+            {!inPanel && link("/account/feedback", <MessageSquareText />, t("feedback"))}
           </div>
 
           {(showAdminPanel && currentPanel !== "admin") || currentPanel !== "provider" ? (

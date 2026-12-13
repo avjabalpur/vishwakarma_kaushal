@@ -15,4 +15,5 @@ public static class AppSettingKeys
     public const string BookingResponseHours = "booking.response_hours";
     public const string SupportPhone = "support.phone";
     public const string SupportEmail = "support.email";
+    public const string FeedbackDailyLimit = "feedback.daily_limit";
 }

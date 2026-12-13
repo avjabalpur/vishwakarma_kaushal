@@ -16,7 +16,8 @@
     "cityServices": "Services by city",
     "referrals": "Referrals",
     "offers": "Welcome offers",
-    "reviews": "Reviews"
+    "reviews": "Reviews",
+    "feedback": "Feedback"
   },
   "gate": {
     "title": "Admin access required",

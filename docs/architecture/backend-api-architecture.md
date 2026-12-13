@@ -819,6 +819,7 @@ All modules below are in scope for the current build (decision 2026-12-05). Only
 | **Service requests & quotations** | `POST /service-requests`, `GET /service-requests/mine`, `GET /provider/requests` (open near me), `POST /service-requests/{id}/quotations`, `POST /quotations/{id}/accept` |
 | **Bookings** | `POST /bookings` (direct), `GET /bookings/mine`, `POST /bookings/{id}/confirm`, `…/decline`, `…/start`, `…/complete`, `…/cancel` |
 | **Reviews & complaints** | `POST /bookings/{id}/review`, `POST /bookings/{id}/complaints`, admin review hiding and complaint handling |
+| **Feedback about the platform** | `POST /me/feedback` (feedback, suggestion or complaint; `feedback.create`; at most `feedback.daily_limit` per 24 hours), `GET /me/feedback` (with answers); `GET /admin/feedback?status&kind`, `POST /admin/feedback/{id}/respond` (status + optional answer; `feedback.manage`; audited, sender notified) |
 | **Notifications** | `GET /me/notifications`, `POST /me/notifications/{id}/read` (in-app only) |
 | **Announcements** | `GET /announcements?surface&regionId` (public); `GET/POST/PUT /admin/announcements` |
 | **Referrals** | `GET /me/referral`; `GET /admin/referral-rules`, `PUT /admin/referral-rules/{referrerType}/{referredType}`, `GET /admin/referrals`, `GET /admin/referrals/summary`, `POST /admin/referrals/{id}/cancel`, `POST /admin/referral-rewards/{id}/settle` |

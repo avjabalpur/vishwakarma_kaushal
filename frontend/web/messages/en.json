@@ -64,7 +64,8 @@
     "becomeProfessional": "Become a professional",
     "workspaces": "Workspaces",
     "accountSettings": "Account settings",
-    "myBookings": "My bookings"
+    "myBookings": "My bookings",
+    "feedback": "Feedback & suggestions"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -199,6 +200,13 @@
       "hide_reason_required": "Give the reason for hiding this review (up to 500 characters).",
       "already_hidden": "This review is already hidden.",
       "not_hidden": "This review is not hidden."
+    },
+    "feedback": {
+      "not_found": "Feedback not found.",
+      "invalid": "Choose feedback, suggestion or complaint and write your message (up to 2000 characters).",
+      "daily_limit": "You have sent a lot of feedback today. Please try again tomorrow.",
+      "invalid_response": "Choose a status; keep the answer under 2000 characters.",
+      "no_change": "Change the status or write an answer."
     },
     "schedule": {
       "provider_not_bookable": "This professional is not taking bookings.",

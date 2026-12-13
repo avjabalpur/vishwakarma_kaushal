@@ -1,4 +1,12 @@
-import { Bell, BriefcaseBusiness, CalendarCheck, LayoutDashboard, UserRound, Images } from "lucide-react";
+import {
+  Bell,
+  BriefcaseBusiness,
+  CalendarCheck,
+  LayoutDashboard,
+  UserRound,
+  Images,
+  MessageSquareText,
+} from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
@@ -46,6 +54,7 @@ export default async function ProviderPanelLayout({ children }: LayoutProps<"/[l
         { href: "/provider/profile", label: t("nav.profile"), icon: <UserRound /> },
         { href: "/provider/portfolio", label: t("nav.portfolio"), icon: <Images /> },
         { href: "/provider/notifications", label: t("nav.notifications"), icon: <Bell /> },
+        { href: "/provider/feedback", label: t("nav.feedback"), icon: <MessageSquareText /> },
       ]}
     >
       <Suspense fallback={<PanelPageSkeleton />}>
