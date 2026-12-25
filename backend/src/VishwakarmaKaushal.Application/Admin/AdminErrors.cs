@@ -17,6 +17,13 @@ public static class AdminErrors
     public static readonly Error VisitFeeRequestDecided = Error.Conflict(
         "admin.visit_fee_request_decided", "This request was already answered or withdrawn. Refresh the page.");
 
+    public static readonly Error InvalidVisitFeeChange = Error.Validation(
+        "admin.visit_fee_invalid",
+        "Enter a visit charge different from the current one (₹1 to ₹1,00,000, or empty for free visits; the work amount needs a visit charge) and a reason of 5 to 500 characters.");
+
+    public static readonly Error VisitFeeRequestWaiting = Error.Conflict(
+        "admin.visit_fee_request_waiting", "This professional has a visit charge request waiting. Approve or reject it in Visit charge requests first.");
+
     public static readonly Error InvalidAccountTypeChange = Error.Validation(
         "admin.account_type_invalid",
         "Choose a different account type and give a reason (5-500 characters). For a business, enter the business name (2-120 characters), "

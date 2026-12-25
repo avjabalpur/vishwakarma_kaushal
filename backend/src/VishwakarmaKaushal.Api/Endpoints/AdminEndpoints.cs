@@ -12,6 +12,9 @@ namespace VishwakarmaKaushal.Api.Endpoints;
 
 public sealed record SetUserRolesRequest(IReadOnlyList<string>? Roles);
 
+/// <summary>VisitFeePaise null: free visits. WaivedAbovePaise needs a visit charge. Reason (5-500 characters): the professional sees it.</summary>
+public sealed record VisitFeeChangeAdminRequest(long? VisitFeePaise, long? WaivedAbovePaise = null, string? Reason = null);
+
 /// <summary>Approve applies the switch; a rejection needs a reason (5-500 characters) the professional sees.</summary>
 public sealed record AccountTypeRequestDecisionRequest(bool Approve, string? Reason = null);
 
@@ -153,6 +156,13 @@ internal static class AdminEndpoints
             .RequirePermission(Permissions.ProvidersManage)
             .WithSummary("Switches a professional between individual and business (with business name, team size band and the owner's "
                 + "acceptance of responsibility). Audited; the professional is notified with the reason.");
+
+        admin.MapPut("/providers/{id:guid}/visit-fee", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, VisitFeeChangeAdminRequest b,
+                AdminProviderCommands c, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await c.ChangeVisitFeeAsync(id, b.VisitFeePaise, b.WaivedAbovePaise, b.Reason, ct), http))
+            .RequirePermission(Permissions.ProvidersManage)
+            .WithSummary("Changes a professional's visit charge directly (paise; null: free visits), with a reason they see. Refused while a "
+                + "request is waiting. Audited.");
 
         admin.MapGet("/account-type-requests", (string? status, int? page, int? pageSize, AdminQueries q, CancellationToken ct) =>
                 q.GetAccountTypeRequestsAsync(status, new PageRequest(page, pageSize), ct))

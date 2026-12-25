@@ -142,6 +142,12 @@ public interface IAdminWriteRepository
     /// <summary>The account type request locked for update; null when it does not exist.</summary>
     Task<AccountTypeRequestState?> LockAccountTypeRequestAsync(Guid requestId, CancellationToken cancellationToken);
 
+    /// <summary>The professional's visit charge, whether a visit charge request is waiting and their user, locked; null when not found.</summary>
+    Task<(long? VisitFeePaise, long? WaivedAbovePaise, bool RequestWaiting, Guid UserId)?> LockVisitFeeAsync(Guid providerId,
+        CancellationToken cancellationToken);
+
+    Task SetVisitFeeAsync(Guid providerId, long? visitFeePaise, long? waivedAbovePaise, CancellationToken cancellationToken);
+
     /// <summary>The visit charge request and the professional's current charge, locked for update; null when not found.</summary>
     Task<VisitFeeRequestState?> LockVisitFeeRequestAsync(Guid requestId, CancellationToken cancellationToken);
 

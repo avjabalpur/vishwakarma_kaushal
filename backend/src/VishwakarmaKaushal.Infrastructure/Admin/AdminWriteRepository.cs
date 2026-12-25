@@ -130,6 +130,30 @@ public sealed class AdminWriteRepository(DbSession session) : IAdminWriteReposit
             """, new { Id = requestId, Status = approved ? "approved" : "rejected", AdminId = adminId, Reason = reason, Now = now },
             cancellationToken);
 
+    public async Task<(long? VisitFeePaise, long? WaivedAbovePaise, bool RequestWaiting, Guid UserId)?> LockVisitFeeAsync(Guid providerId,
+        CancellationToken cancellationToken)
+    {
+        var rows = await QueryAsync<VisitFeeRow>("""
+            SELECT p.visit_fee_paise AS VisitFeePaise, p.visit_fee_waived_above_paise AS WaivedAbovePaise, p.user_id AS UserId,
+                   EXISTS (SELECT 1 FROM visit_fee_requests r WHERE r.provider_id = p.id AND r.status = 'pending') AS RequestWaiting
+            FROM providers p WHERE p.id = @Id AND p.deleted_at IS NULL
+            FOR UPDATE OF p
+            """, new { Id = providerId }, cancellationToken).ConfigureAwait(false);
+        return rows.Count == 0 ? null : (rows[0].VisitFeePaise, rows[0].WaivedAbovePaise, rows[0].RequestWaiting, rows[0].UserId);
+    }
+
+    public Task SetVisitFeeAsync(Guid providerId, long? visitFeePaise, long? waivedAbovePaise, CancellationToken cancellationToken) =>
+        ExecuteAsync("UPDATE providers SET visit_fee_paise = @Fee, visit_fee_waived_above_paise = @Waiver WHERE id = @Id",
+            new { Id = providerId, Fee = visitFeePaise, Waiver = waivedAbovePaise }, cancellationToken);
+
+    private sealed class VisitFeeRow
+    {
+        public long? VisitFeePaise { get; set; }
+        public long? WaivedAbovePaise { get; set; }
+        public Guid UserId { get; set; }
+        public bool RequestWaiting { get; set; }
+    }
+
     public async Task<VisitFeeRequestState?> LockVisitFeeRequestAsync(Guid requestId, CancellationToken cancellationToken) =>
         (await QueryAsync<VisitFeeStateRow>("""
             SELECT r.id AS Id, r.provider_id AS ProviderId, p.user_id AS ProviderUserId, r.visit_fee_paise AS VisitFeePaise,

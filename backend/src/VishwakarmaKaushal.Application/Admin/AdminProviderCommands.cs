@@ -188,6 +188,37 @@ public sealed class AdminProviderCommands(
         return Result.Success();
     }
 
+    /// <summary>
+    /// Changes a professional's visit charge directly (null: free visits), with a reason the professional sees. Refused
+    /// while they have a request waiting (answer it instead). New bookings use the new charge; booked ones keep theirs.
+    /// Audited with the old and new charge.
+    /// </summary>
+    public async Task<Result> ChangeVisitFeeAsync(Guid providerId, long? visitFeePaise, long? waivedAbovePaise, string? reason,
+        CancellationToken ct)
+    {
+        var adminId = currentUser.RequireUserId();
+        var text = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+        if (!VisitFee.IsValid(visitFeePaise, waivedAbovePaise) || text is not { Length: >= 5 and <= 500 }) return AdminErrors.InvalidVisitFeeChange;
+
+        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        var current = await repository.LockVisitFeeAsync(providerId, ct).ConfigureAwait(false);
+        if (current is null) return AdminErrors.ProviderNotFound;
+        if (current.Value.RequestWaiting) return AdminErrors.VisitFeeRequestWaiting;
+        if (current.Value.VisitFeePaise == visitFeePaise && current.Value.WaivedAbovePaise == waivedAbovePaise) return AdminErrors.InvalidVisitFeeChange;
+
+        await repository.SetVisitFeeAsync(providerId, visitFeePaise, waivedAbovePaise, ct).ConfigureAwait(false);
+        await notifications.AddAsync(current.Value.UserId, "provider.visit_fee_changed",
+            new { visitFeePaise, waivedAbovePaise, reason = text }, ct).ConfigureAwait(false);
+        await audit.WriteAsync(new AuditEntry(adminId, "admin", "provider.visit_fee_changed", "provider", providerId, new
+        {
+            reason = text,
+            from = new { visitFeePaise = current.Value.VisitFeePaise, waivedAbovePaise = current.Value.WaivedAbovePaise },
+            to = new { visitFeePaise, waivedAbovePaise },
+        }), ct).ConfigureAwait(false);
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
+        return Result.Success();
+    }
+
     public async Task<Result> ReactivateAsync(Guid providerId, CancellationToken ct)
     {
         var adminId = currentUser.RequireUserId();
