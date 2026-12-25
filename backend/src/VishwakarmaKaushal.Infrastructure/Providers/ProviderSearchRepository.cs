@@ -38,6 +38,7 @@ public sealed class ProviderSearchRepository(DbSession session) : IProviderSearc
                    p.completed_jobs_count AS CompletedJobsCount,
                    ST_Distance(p.base_location, r.center) / 1000.0 AS DistanceKm,
                    p.pm_vishwakarma_verified_at IS NOT NULL AS PmVishwakarma,
+                   p.account_type AS AccountType, p.team_size_band AS TeamSizeBand,
                    m.service_id AS ServiceId, m.name_en AS ServiceNameEn, m.name_hi AS ServiceNameHi,
                    m.pricing_type AS PricingType, m.price_min_paise AS PriceMinPaise, m.price_max_paise AS PriceMaxPaise,
                    m.unit AS Unit, m.visit_fee_waived_above_paise AS VisitFeeWaivedAbovePaise, m.provider_service_id AS ProviderServiceId,
@@ -84,6 +85,7 @@ public sealed class ProviderSearchRepository(DbSession session) : IProviderSearc
                    p.experience_years AS ExperienceYears, p.rating_avg AS RatingAvg, p.rating_count AS RatingCount,
                    p.completed_jobs_count AS CompletedJobsCount, 0::float8 AS DistanceKm,
                    p.pm_vishwakarma_verified_at IS NOT NULL AS PmVishwakarma,
+                   p.account_type AS AccountType, p.team_size_band AS TeamSizeBand,
                    s.id AS ServiceId, COALESCE(en.name, s.slug) AS ServiceNameEn, COALESCE(hi.name, en.name, s.slug) AS ServiceNameHi,
                    ps.pricing_type AS PricingType, ps.price_min_paise AS PriceMinPaise, ps.price_max_paise AS PriceMaxPaise,
                    ps.unit AS Unit, ps.visit_fee_waived_above_paise AS VisitFeeWaivedAbovePaise, ps.id AS ProviderServiceId, 1::bigint AS Total
@@ -118,10 +120,12 @@ public sealed class ProviderSearchRepository(DbSession session) : IProviderSearc
         public string? Unit { get; set; }
         public long? VisitFeeWaivedAbovePaise { get; set; }
         public Guid ProviderServiceId { get; set; }
+        public string AccountType { get; set; } = "individual";
+        public string? TeamSizeBand { get; set; }
         public long Total { get; set; }
 
         public ProviderSearchItem ToModel() => new(Id, DisplayName ?? "", BusinessName, PhotoId, ExperienceYears, RatingAvg, RatingCount,
             CompletedJobsCount, Math.Round(DistanceKm, 1), PmVishwakarma, ServiceId, ServiceNameEn, ServiceNameHi, PricingType,
-            PriceMinPaise, PriceMaxPaise, Unit, VisitFeeWaivedAbovePaise, ProviderServiceId);
+            PriceMinPaise, PriceMaxPaise, Unit, VisitFeeWaivedAbovePaise, ProviderServiceId, AccountType, TeamSizeBand);
     }
 }

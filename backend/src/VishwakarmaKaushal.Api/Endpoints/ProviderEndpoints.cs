@@ -20,7 +20,10 @@ public sealed record ProviderProfileRequest(
     double? Latitude = null,
     double? Longitude = null,
     int? ServiceRadiusKm = null,
-    IReadOnlyList<string>? Languages = null);
+    IReadOnlyList<string>? Languages = null,
+    string? AccountType = null,
+    string? TeamSizeBand = null,
+    bool AcceptBusinessTerms = false);
 
 public sealed record ProviderServiceRequest(
     Guid CategoryId, string? PricingType, long? PriceMinPaise = null, long? PriceMaxPaise = null, string? Unit = null, string? Notes = null,
@@ -59,9 +62,9 @@ internal static class ProviderEndpoints
 
         me.MapPut("/profile", async Task<Results<NoContent, ProblemHttpResult>> (ProviderProfileRequest b, ProviderOnboarding o, HttpContext http, CancellationToken ct) =>
                 NoContentOr(await o.UpdateProfileAsync(new ProfileInput(b.DisplayName, b.BusinessName, b.Bio, b.ExperienceYears, b.BaseRegionId,
-                    b.Latitude, b.Longitude, b.ServiceRadiusKm, b.Languages), ct), http))
+                    b.Latitude, b.Longitude, b.ServiceRadiusKm, b.Languages, b.AccountType, b.TeamSizeBand, b.AcceptBusinessTerms), ct), http))
             .RequirePermission(Permissions.ProviderProfileManage)
-            .WithSummary("Profile, city (or GPS point) and travel distance.");
+            .WithSummary("Profile, city (or GPS point), travel distance, and individual or business account (business name, team size band, terms).");
 
         me.MapPut("/services", async Task<Results<NoContent, ProblemHttpResult>> (SetProviderServicesRequest b, ProviderOnboarding o, HttpContext http, CancellationToken ct) =>
                 NoContentOr(await o.SetServicesAsync(b.Services?.Select(s => new ServiceInput(s.CategoryId, s.PricingType, s.PriceMinPaise,

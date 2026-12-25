@@ -3,6 +3,7 @@ using VishwakarmaKaushal.Application.Auth.Abstractions;
 using VishwakarmaKaushal.Application.Common;
 using VishwakarmaKaushal.Application.Common.Abstractions;
 using VishwakarmaKaushal.Application.Providers.Abstractions;
+using VishwakarmaKaushal.Application.Settings;
 using VishwakarmaKaushal.Domain.Common;
 using VishwakarmaKaushal.Domain.Providers;
 using VishwakarmaKaushal.Domain.Users;
@@ -18,6 +19,7 @@ public sealed partial class ProviderOnboarding(
     IProviderRepository repository,
     IFileStorage files,
     IUserAccessCache accessCache,
+    IAppSettings settings,
     IUnitOfWork unitOfWork,
     ICurrentUser currentUser,
     IClock clock)
@@ -28,10 +30,16 @@ public sealed partial class ProviderOnboarding(
     {
         var userId = currentUser.RequireUserId();
         var evidenceTypes = await repository.GetEvidenceTypesAsync(ct).ConfigureAwait(false);
+        var fees = new List<BusinessFee>();
+        foreach (var band in TeamSizeBands.Ordered)
+        {
+            fees.Add(new BusinessFee(band, await settings.GetInt64Async(AppSettingKeys.BusinessFeePaise(band), ct).ConfigureAwait(false)));
+        }
+
         var providerId = await repository.GetProviderIdAsync(userId, ct).ConfigureAwait(false);
         if (providerId is null)
         {
-            return new OnboardingState(false, null, [], null, null, null, [], evidenceTypes, new OnboardingCompletion(false, false, false, false));
+            return new OnboardingState(false, null, [], null, null, null, [], evidenceTypes, new OnboardingCompletion(false, false, false, false), fees);
         }
 
         var profile = await repository.GetProfileAsync(providerId.Value, ct).ConfigureAwait(false);
@@ -47,7 +55,7 @@ public sealed partial class ProviderOnboarding(
             Community: !string.IsNullOrWhiteSpace(community?.SubCommunity),
             Documents: evidenceTypes.Where(e => e.IsRequired).All(e => documents.Any(d => d.EvidenceTypeCode == e.Code)));
 
-        return new OnboardingState(true, profile, services, application, lastDecided, community, documents, evidenceTypes, completion);
+        return new OnboardingState(true, profile, services, application, lastDecided, community, documents, evidenceTypes, completion, fees);
     }
 
     /// <summary>Creates the provider profile and grants the provider role. The customer role stays.</summary>
@@ -121,15 +129,33 @@ public sealed partial class ProviderOnboarding(
             ? (lat, lng)
             : cityCenter.Value;
 
+        // Individual or business (docs/architecture/business-accounts.md). Left out: keep the current type. A business
+        // needs its name, a team size band and, the first time, acceptance of responsibility for its workers. The type
+        // can only change before approval.
+        var current = await repository.GetProfileAsync(providerId.Value, ct).ConfigureAwait(false);
+        var accountType = input.AccountType ?? current?.AccountType ?? AccountTypes.Individual;
+        if (!AccountTypes.All.Contains(accountType)) return ProviderErrors.InvalidProfile;
+        if (current is not null && accountType != current.AccountType && current.Status != "onboarding") return ProviderErrors.AccountTypeLocked;
+
+        var businessName = Clean(input.BusinessName);
+        var isBusiness = accountType == AccountTypes.Business;
+        if (isBusiness && (businessName is not { Length: >= 2 } || input.TeamSizeBand is null || !TeamSizeBands.All.Contains(input.TeamSizeBand)
+            || !(input.AcceptBusinessTerms || current is { AccountType: AccountTypes.Business, BusinessTermsAccepted: true })))
+        {
+            return ProviderErrors.InvalidBusiness;
+        }
+
         var clean = input with
         {
             DisplayName = name,
-            BusinessName = Clean(input.BusinessName),
+            BusinessName = businessName,
             Bio = Clean(input.Bio),
             Languages = languages,
+            AccountType = accountType,
+            TeamSizeBand = isBusiness ? input.TeamSizeBand : null,
         };
         await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
-        await repository.UpdateProfileAsync(providerId.Value, clean, point.Latitude, point.Longitude, ct).ConfigureAwait(false);
+        await repository.UpdateProfileAsync(providerId.Value, clean, point.Latitude, point.Longitude, clock.UtcNow, ct).ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
         return Result.Success();
     }

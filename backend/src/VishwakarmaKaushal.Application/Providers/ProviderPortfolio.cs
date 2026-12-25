@@ -62,7 +62,9 @@ public sealed record PublicProviderProfile(
     bool PmVishwakarma,
     bool TakingBookings,
     IReadOnlyList<PublicProviderService> Services,
-    IReadOnlyList<PortfolioProject> Projects);
+    IReadOnlyList<PortfolioProject> Projects,
+    string AccountType = "individual",
+    string? TeamSizeBand = null);
 
 /// <summary>A portfolio photo file to send back. Public: anyone may see it (cacheable).</summary>
 public sealed record PortfolioPhotoFile(Stream Content, string ContentType, bool Public);

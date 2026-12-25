@@ -113,7 +113,10 @@ public sealed record AdminProviderListItem(
     DateTimeOffset CreatedAt,
     DateTimeOffset? ApprovedAt,
     string? JoiningFeeStatus,
-    string? WelcomeKitStatus);
+    string? WelcomeKitStatus,
+    string AccountType = "individual",
+    string? TeamSizeBand = null,
+    string? BusinessName = null);
 
 /// <summary>Filters for the professionals list. FollowUp: "fee_pending" or "kit_pending" (approved, nothing recorded).</summary>
 public sealed record AdminProviderFilter(string? Search, string? Status, Guid? RegionId, Guid? CategoryId, string? FollowUp);

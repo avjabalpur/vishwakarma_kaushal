@@ -151,7 +151,26 @@ public sealed record BookingDetail(
     long? CreditPaise = null,
     BookingReviewState? Reviews = null,
     IReadOnlyList<string>? FullSlots = null,
-    int? OngoingJobs = null);
+    int? OngoingJobs = null,
+    string ProviderAccountType = "individual",
+    BookingWorker? Worker = null,
+    int? WorkerChangesLeft = null,
+    IReadOnlyList<BookingWorker>? WorkerHistory = null,
+    string? StartCode = null);
+
+/// <summary>
+/// A worker a business named for a booking (docs/architecture/business-accounts.md). Status: pending (waiting for the
+/// customer), confirmed, change_requested (the customer asked for someone else; CustomerNote is their reason) or
+/// replaced (the business named someone else). Phone is hidden once the booking has ended.
+/// </summary>
+public sealed record BookingWorker(
+    Guid Id,
+    string Name,
+    string? Phone,
+    string Status,
+    string? CustomerNote,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? RespondedAt);
 
 /// <summary>
 /// The welcome offer kept on a booking and its terms. DiscountPaise: set at completion (0 when the total was below
@@ -228,7 +247,13 @@ public sealed record BookingState(
     int CompletionAttempts,
     DateOnly ScheduledDate,
     string? TimeSlot,
-    IReadOnlyList<string> PreferredSlots);
+    IReadOnlyList<string> PreferredSlots,
+    string ProviderAccountType = "individual",
+    string? StartCode = null,
+    int StartAttempts = 0)
+{
+    public bool IsBusiness => ProviderAccountType == Domain.Providers.AccountTypes.Business;
+}
 
 public sealed record NewBooking(
     Guid Id,
@@ -325,6 +350,32 @@ public static class BookingErrors
     public static readonly Error CodeReplaced = Error.Validation(
         "booking.code_replaced", "Too many wrong codes. The customer now has a new code in their booking; ask them for it.");
 
+    public static readonly Error NotBusiness = Error.Conflict(
+        "booking.not_business", "Only business accounts name a worker for a booking.");
+
+    public static readonly Error InvalidWorker = Error.Validation(
+        "booking.worker_invalid", "Enter the worker's name (2-100 characters) and a valid mobile number.");
+
+    public static readonly Error NoWorkerWaiting = Error.Conflict(
+        "booking.no_worker_waiting", "There is no worker waiting for your answer.");
+
+    public static readonly Error WorkerChangesUsed = Error.Conflict(
+        "booking.worker_changes_used",
+        "You have already asked for someone else 3 times. Confirm this worker or cancel the booking.");
+
+    public static readonly Error InvalidWorkerNote = Error.Validation(
+        "booking.worker_note_invalid", "Keep the reason under 300 characters.");
+
+    public static readonly Error WorkerNotConfirmed = Error.Conflict(
+        "booking.worker_not_confirmed",
+        "Name the worker you are sending and wait for the customer to confirm them before starting the work.");
+
+    public static readonly Error WrongStartCode = Error.Validation(
+        "booking.wrong_start_code", "That start code is not right. Ask the customer for the 4-digit start code in their booking.");
+
+    public static readonly Error StartCodeReplaced = Error.Validation(
+        "booking.start_code_replaced", "Too many wrong start codes. The customer now has a new start code in their booking; ask them for it.");
+
     public static readonly Error InvalidPhoto = Error.Validation("booking.invalid_photo", "Upload a JPG, PNG or WebP photo up to 5 MB.");
 
     public static readonly Error TooManyPhotos = Error.Validation("booking.too_many_photos", "You can add up to 5 photos here.");
@@ -356,7 +407,8 @@ public interface IBookingRepository
     Task AddEventAsync(Guid bookingId, string? fromStatus, string toStatus, Guid? actorId, string? note, DateTimeOffset now, CancellationToken ct);
 
     /// <summary>Confirms the booking for this date and slot and withdraws a waiting suggested time.</summary>
-    Task ConfirmAsync(Guid bookingId, DateOnly date, string slot, string completionCode, DateTimeOffset now, CancellationToken ct);
+    Task ConfirmAsync(Guid bookingId, DateOnly date, string slot, string completionCode, string? startCode, DateTimeOffset now,
+        CancellationToken ct);
 
     /// <summary>Moves a confirmed booking to another date and slot.</summary>
     Task RescheduleAsync(Guid bookingId, DateOnly date, string slot, DateTimeOffset now, CancellationToken ct);
@@ -383,7 +435,20 @@ public interface IBookingRepository
 
     Task CancelAsync(Guid bookingId, string cancelledBy, string reason, DateTimeOffset now, CancellationToken ct);
 
+    /// <summary>Starts the work and clears the start code.</summary>
     Task StartAsync(Guid bookingId, DateTimeOffset now, CancellationToken ct);
+
+    /// <summary>Counts a wrong start code; when <paramref name="newCode"/> is set the code is replaced and the count reset.</summary>
+    Task RecordWrongStartCodeAsync(Guid bookingId, string? newCode, CancellationToken ct);
+
+    /// <summary>Every worker named for the booking, oldest first, with phone numbers.</summary>
+    Task<IReadOnlyList<BookingWorker>> GetWorkersAsync(Guid bookingId, CancellationToken ct);
+
+    /// <summary>Marks the pending or confirmed worker (if any) replaced and adds this one, waiting for the customer.</summary>
+    Task AssignWorkerAsync(Guid bookingId, string name, string phoneE164, Guid assignedBy, DateTimeOffset now, CancellationToken ct);
+
+    /// <summary>Confirms the pending worker, or records that the customer asked for someone else.</summary>
+    Task RespondToWorkerAsync(Guid workerId, bool confirm, string? note, DateTimeOffset now, CancellationToken ct);
 
     Task CompleteAsync(Guid bookingId, Guid providerId, long visitChargePaise, long totalPaise, long? offerDiscountPaise, DateTimeOffset now,
         CancellationToken ct);

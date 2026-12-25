@@ -29,7 +29,8 @@ public interface IProviderRepository
     /// <summary>The city's centre when it is open to professionals (onboarding or live) or is already this provider's city.</summary>
     Task<(double Latitude, double Longitude)?> GetOfferedCityCenterAsync(Guid regionId, Guid providerId, CancellationToken ct);
 
-    Task UpdateProfileAsync(Guid providerId, ProfileInput input, double latitude, double longitude, CancellationToken ct);
+    /// <summary>Saves the profile; the business terms keep their first acceptance time and are cleared for an individual.</summary>
+    Task UpdateProfileAsync(Guid providerId, ProfileInput input, double latitude, double longitude, DateTimeOffset now, CancellationToken ct);
 
     /// <summary>Ids of active services (leaf categories under an active trade) among the given ids.</summary>
     Task<IReadOnlyList<Guid>> FindActiveServiceCategoriesAsync(IReadOnlyCollection<Guid> categoryIds, CancellationToken ct);

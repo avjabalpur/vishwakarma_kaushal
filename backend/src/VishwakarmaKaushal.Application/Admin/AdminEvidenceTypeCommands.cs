@@ -15,7 +15,7 @@ public sealed record EvidenceTypeInput(
 /// </summary>
 public sealed partial class AdminEvidenceTypeCommands(IAdminWriteRepository repository, IAuditLog audit, IUnitOfWork unitOfWork, ICurrentUser currentUser, IClock clock)
 {
-    private static readonly HashSet<string> Categories = new(StringComparer.Ordinal) { "identity", "community", "skill" };
+    private static readonly HashSet<string> Categories = new(StringComparer.Ordinal) { "identity", "community", "skill", "business" };
 
     public async Task<Result<Guid>> CreateAsync(EvidenceTypeInput input, CancellationToken ct)
     {

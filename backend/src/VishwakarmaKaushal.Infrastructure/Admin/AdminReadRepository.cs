@@ -125,6 +125,7 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
                    (SELECT a.status FROM verification_applications a WHERE a.provider_id = p.id ORDER BY a.created_at DESC LIMIT 1) AS ApplicationStatus,
                    p.created_at AS CreatedAt, p.approved_at AS ApprovedAt,
                    f.status AS JoiningFeeStatus, k.status AS WelcomeKitStatus,
+                   p.account_type AS AccountType, p.team_size_band AS TeamSizeBand, p.business_name AS BusinessName,
                    count(*) OVER () AS Total
             FROM providers p
             JOIN users u ON u.id = p.user_id
@@ -133,7 +134,8 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
             LEFT JOIN provider_joining_fees f ON f.provider_id = p.id
             LEFT JOIN provider_welcome_kits k ON k.provider_id = p.id
             WHERE p.deleted_at IS NULL
-              AND (@Search IS NULL OR u.phone_e164 LIKE '%' || @Search || '%' OR u.display_name ILIKE '%' || @Search || '%')
+              AND (@Search IS NULL OR u.phone_e164 LIKE '%' || @Search || '%' OR u.display_name ILIKE '%' || @Search || '%'
+                   OR p.business_name ILIKE '%' || @Search || '%')
               AND (@Status IS NULL OR p.status = @Status)
               AND (@RegionId IS NULL OR p.base_region_id = @RegionId)
               AND (@CategoryId IS NULL OR EXISTS (
@@ -157,7 +159,7 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
         }, cancellationToken).ConfigureAwait(false);
         var items = rows.Select(r => new AdminProviderListItem(r.Id, r.UserId, r.DisplayName, r.Phone, r.Status, r.IsAvailable, r.CityNameEn,
             r.CityNameHi, r.ServiceCount, r.ApplicationStatus, DbTime.ToOffset(r.CreatedAt), DbTime.ToOffset(r.ApprovedAt), r.JoiningFeeStatus,
-            r.WelcomeKitStatus)).ToList();
+            r.WelcomeKitStatus, r.AccountType, r.TeamSizeBand, r.BusinessName)).ToList();
         return new PagedResult<AdminProviderListItem>(items, page.Page, page.PageSize, rows.Count == 0 ? 0 : rows[0].Total);
     }
 
@@ -528,6 +530,9 @@ internal sealed class ProviderListRow
     public DateTime? ApprovedAt { get; set; }
     public string? JoiningFeeStatus { get; set; }
     public string? WelcomeKitStatus { get; set; }
+    public string AccountType { get; set; } = "individual";
+    public string? TeamSizeBand { get; set; }
+    public string? BusinessName { get; set; }
     public long Total { get; set; }
 }
 

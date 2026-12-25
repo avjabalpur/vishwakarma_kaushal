@@ -42,7 +42,7 @@ public sealed class AdminBookings(
         if (found is not { } f) return BookingErrors.NotFound;
 
         var events = await bookings.GetEventsAsync(bookingId, f.CustomerId, f.ProviderUserId, ct).ConfigureAwait(false);
-        return new AdminBookingView(f.Detail with { Viewer = "admin", CompletionCode = null }, events);
+        return new AdminBookingView(BookingViews.WithWorker(f.Detail) with { Viewer = "admin", CompletionCode = null, StartCode = null }, events);
     }
 
     /// <summary>Cancels a booking that is waiting, confirmed or in progress. Both sides are told why.</summary>

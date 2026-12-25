@@ -6,6 +6,7 @@ using VishwakarmaKaushal.Application.Settings;
 using VishwakarmaKaushal.Domain.Bookings;
 using VishwakarmaKaushal.Domain.Common;
 using VishwakarmaKaushal.Domain.Providers;
+using VishwakarmaKaushal.Domain.Users;
 
 namespace VishwakarmaKaushal.Application.Bookings;
 
@@ -62,7 +63,9 @@ public sealed class ProviderBookings(
         var loads = await schedule.GetSlotLoadAsync(providerId, booking.ScheduledDate, booking.ScheduledDate, bookingId, ct).ConfigureAwait(false);
         if (loads.Where(l => l.Slot == slot).Sum(l => l.Count) >= capacity) return BookingErrors.SlotFull;
 
-        await bookings.ConfirmAsync(bookingId, booking.ScheduledDate, slot, BookingTime.NewCompletionCode(), now, ct).ConfigureAwait(false);
+        // A business also gets a start code: the customer gives it to the worker at the door.
+        var startCode = booking.IsBusiness ? BookingTime.NewCompletionCode() : null;
+        await bookings.ConfirmAsync(bookingId, booking.ScheduledDate, slot, BookingTime.NewCompletionCode(), startCode, now, ct).ConfigureAwait(false);
         await bookings.AddEventAsync(bookingId, booking.Status, BookingStatus.Confirmed, currentUser.RequireUserId(), null, now, ct)
             .ConfigureAwait(false);
         await notifications.AddAsync(booking.CustomerId, "booking.confirmed", new { bookingId, code = booking.Code }, ct).ConfigureAwait(false);
@@ -124,10 +127,75 @@ public sealed class ProviderBookings(
             (b, now) => bookings.DeclineAsync(b.Id, clean, now, ct), ct);
     }
 
-    /// <summary>The professional has arrived and starts (or inspects) the work.</summary>
-    public Task<Result> StartAsync(Guid bookingId, CancellationToken ct) =>
-        ChangeAsync(bookingId, BookingStatus.Confirmed, BookingStatus.InProgress, "booking.started", null,
-            (b, now) => bookings.StartAsync(b.Id, now, ct), ct);
+    /// <summary>
+    /// The professional has arrived and starts (or inspects) the work. A business must have a worker the customer
+    /// confirmed, and enters the customer's start code; after 5 wrong codes the customer gets a new one.
+    /// </summary>
+    public async Task<Result> StartAsync(Guid bookingId, string? code, CancellationToken ct)
+    {
+        var (providerId, error) = await OwnProviderAsync(ct).ConfigureAwait(false);
+        if (error is not null) return error;
+
+        var now = clock.UtcNow;
+        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        var booking = await bookings.LockAsync(bookingId, ct).ConfigureAwait(false);
+        if (booking is null || booking.ProviderId != providerId) return BookingErrors.NotFound;
+        if (booking.Status != BookingStatus.Confirmed) return BookingErrors.WrongStatus;
+
+        if (booking.IsBusiness)
+        {
+            var workers = await bookings.GetWorkersAsync(bookingId, ct).ConfigureAwait(false);
+            if (workers.Count == 0 || workers[^1].Status != BookingWorkers.Confirmed) return BookingErrors.WorkerNotConfirmed;
+
+            if (booking.StartCode is null || code?.Trim() != booking.StartCode)
+            {
+                var replace = booking.StartAttempts + 1 >= BookingWorkers.MaxStartCodeAttempts;
+                await bookings.RecordWrongStartCodeAsync(bookingId, replace ? BookingTime.NewCompletionCode() : null, ct).ConfigureAwait(false);
+                if (replace)
+                {
+                    await notifications.AddAsync(booking.CustomerId, "booking.start_code_replaced", new { bookingId, code = booking.Code }, ct)
+                        .ConfigureAwait(false);
+                }
+
+                await transaction.CommitAsync(ct).ConfigureAwait(false);
+                return replace ? BookingErrors.StartCodeReplaced : BookingErrors.WrongStartCode;
+            }
+        }
+
+        await bookings.StartAsync(bookingId, now, ct).ConfigureAwait(false);
+        await bookings.AddEventAsync(bookingId, booking.Status, BookingStatus.InProgress, currentUser.RequireUserId(), null, now, ct).ConfigureAwait(false);
+        await notifications.AddAsync(booking.CustomerId, "booking.started", new { bookingId, code = booking.Code, reason = (string?)null }, ct)
+            .ConfigureAwait(false);
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// A business names the worker it will send (name and mobile number). Allowed after accepting and until the work
+    /// starts; a worker already named is replaced. The customer confirms or asks for someone else.
+    /// </summary>
+    public async Task<Result> AssignWorkerAsync(Guid bookingId, string? name, string? phone, CancellationToken ct)
+    {
+        var cleanName = name?.Trim() ?? "";
+        var parsed = PhoneNumber.Parse(phone ?? "");
+        if (cleanName.Length is < 2 or > 100 || parsed.IsFailure) return BookingErrors.InvalidWorker;
+
+        var (providerId, error) = await OwnProviderAsync(ct).ConfigureAwait(false);
+        if (error is not null) return error;
+
+        var now = clock.UtcNow;
+        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        var booking = await bookings.LockAsync(bookingId, ct).ConfigureAwait(false);
+        if (booking is null || booking.ProviderId != providerId) return BookingErrors.NotFound;
+        if (!booking.IsBusiness) return BookingErrors.NotBusiness;
+        if (!BookingWorkers.AllowsAssignment(booking.Status)) return BookingErrors.WrongStatus;
+
+        await bookings.AssignWorkerAsync(bookingId, cleanName, parsed.Value.E164, currentUser.RequireUserId(), now, ct).ConfigureAwait(false);
+        await notifications.AddAsync(booking.CustomerId, "booking.worker_assigned", new { bookingId, code = booking.Code, worker = cleanName }, ct)
+            .ConfigureAwait(false);
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
+        return Result.Success();
+    }
 
     /// <summary>Cancels an accepted booking before the work starts. A reason is required; the customer is told.</summary>
     public Task<Result> CancelAsync(Guid bookingId, string? reason, CancellationToken ct)

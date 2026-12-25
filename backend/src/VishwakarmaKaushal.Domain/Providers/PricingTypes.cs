@@ -56,6 +56,14 @@ public static class ProviderErrors
         "provider.invalid_profile",
         "Check your name (2-100 characters), experience (0-80 years), travel distance (1-100 km) and city.");
 
+    public static readonly Error InvalidBusiness = Error.Validation(
+        "provider.business_invalid",
+        "For a business account, enter the business name (2-120 characters), choose your team size and accept that you are responsible for the workers you send.");
+
+    public static readonly Error AccountTypeLocked = Error.Conflict(
+        "provider.account_type_locked",
+        "Your account is already approved, so you cannot switch between individual and business here. Contact support to change it.");
+
     public static readonly Error InvalidPricing = Error.Validation(
         "provider.invalid_pricing",
         "Check the prices: enter a starting price (unless priced after inspection), a maximum not below it, and a unit for per-unit pricing.");

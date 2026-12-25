@@ -17,7 +17,10 @@ public sealed record ProviderProfileDto(
     int RatingCount,
     int CompletedJobsCount,
     string? SuspensionReason = null,
-    Guid? PhotoId = null);
+    Guid? PhotoId = null,
+    string AccountType = "individual",
+    string? TeamSizeBand = null,
+    bool BusinessTermsAccepted = false);
 
 public sealed record ProviderServiceDto(
     Guid Id,
@@ -61,7 +64,11 @@ public sealed record OnboardingState(
     CommunityDetailsDto? Community,
     IReadOnlyList<DocumentDto> Documents,
     IReadOnlyList<EvidenceTypeDto> EvidenceTypes,
-    OnboardingCompletion Completion);
+    OnboardingCompletion Completion,
+    IReadOnlyList<BusinessFee>? BusinessFees = null);
+
+/// <summary>The business fee admins set for a team size band (paise; 0 when not set). Shown only; not collected.</summary>
+public sealed record BusinessFee(string TeamSizeBand, long AmountPaise);
 
 public sealed record ProfileInput(
     string? DisplayName,
@@ -72,7 +79,10 @@ public sealed record ProfileInput(
     double? Latitude,
     double? Longitude,
     int? ServiceRadiusKm,
-    IReadOnlyList<string>? Languages);
+    IReadOnlyList<string>? Languages,
+    string? AccountType = null,
+    string? TeamSizeBand = null,
+    bool AcceptBusinessTerms = false);
 
 public sealed record ServiceInput(
     Guid CategoryId, string? PricingType, long? PriceMinPaise, long? PriceMaxPaise, string? Unit, string? Notes,

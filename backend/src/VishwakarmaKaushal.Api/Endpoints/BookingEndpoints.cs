@@ -53,6 +53,15 @@ public sealed record QuotationAnswerRequest(bool Accept);
 /// <summary>Code: the 4-digit code shown in the customer's booking.</summary>
 public sealed record CompleteBookingRequest(string? Code);
 
+/// <summary>Code: the customer's 4-digit start code; required for a business account, not used otherwise.</summary>
+public sealed record StartBookingRequest(string? Code);
+
+/// <summary>The worker a business will send: name (2-100 characters) and mobile number. Shown to the customer.</summary>
+public sealed record AssignWorkerRequest(string? Name, string? Phone);
+
+/// <summary>Confirm the worker, or (false) ask for someone else with an optional reason (up to 300 characters).</summary>
+public sealed record WorkerAnswerRequest(bool Confirm, string? Note = null);
+
 /// <summary>
 /// Bookings: a customer books one professional's service; the price is agreed in the booking (listed fixed price or
 /// the professional's quotation). Both sides open the booking at /bookings/{id}; each action checks who is asking.
@@ -160,10 +169,19 @@ internal static class BookingEndpoints
             .RequirePermission(Permissions.BookingFulfil)
             .WithSummary("Professional: cancels an accepted booking before starting (reason required).");
 
-        bookings.MapPost("/{id:guid}/start", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, ProviderBookings p, HttpContext http,
-                CancellationToken ct) => NoContentOr(await p.StartAsync(id, ct), http))
+        bookings.MapPost("/{id:guid}/start", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, [FromBody] StartBookingRequest? b,
+                ProviderBookings p, HttpContext http, CancellationToken ct) => NoContentOr(await p.StartAsync(id, b?.Code, ct), http))
             .RequirePermission(Permissions.BookingFulfil)
-            .WithSummary("Professional: has arrived and starts the visit or work.");
+            .WithSummary("Professional: has arrived and starts the visit or work. A business needs a confirmed worker and the customer's start code.");
+
+        bookings.MapPut("/{id:guid}/worker", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, AssignWorkerRequest b,
+                ProviderBookings p, HttpContext http, CancellationToken ct) => NoContentOr(await p.AssignWorkerAsync(id, b.Name, b.Phone, ct), http))
+            .RequirePermission(Permissions.BookingFulfil)
+            .WithSummary("Business: names (or replaces) the worker it will send, after accepting and before starting. The customer confirms.");
+
+        bookings.MapPost("/{id:guid}/worker/answer", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, WorkerAnswerRequest b,
+                CustomerBookings c, HttpContext http, CancellationToken ct) => NoContentOr(await c.RespondToWorkerAsync(id, b.Confirm, b.Note, ct), http))
+            .WithSummary("Customer: confirms the worker the business named, or asks for someone else (up to 3 times).");
 
         bookings.MapPost("/{id:guid}/quotation", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, QuotationRequest b,
                 ProviderBookings p, HttpContext http, CancellationToken ct) =>

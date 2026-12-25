@@ -145,7 +145,8 @@ public sealed class PortfolioRepository(DbSession session) : IPortfolioRepositor
                    COALESCE((SELECT array_agg(l.locale ORDER BY l.locale) FROM provider_languages l WHERE l.provider_id = p.id), '{}') AS Languages,
                    en.name AS CityNameEn, COALESCE(hi.name, en.name) AS CityNameHi,
                    p.rating_avg AS RatingAvg, p.rating_count AS RatingCount, p.completed_jobs_count AS CompletedJobsCount,
-                   p.pm_vishwakarma_verified_at IS NOT NULL AS PmVishwakarma, p.is_available AS TakingBookings
+                   p.pm_vishwakarma_verified_at IS NOT NULL AS PmVishwakarma, p.is_available AS TakingBookings,
+                   p.account_type AS AccountType, p.team_size_band AS TeamSizeBand
             FROM providers p
             JOIN users u ON u.id = p.user_id AND u.status = 'active'
             LEFT JOIN region_translations en ON en.region_id = p.base_region_id AND en.locale = 'en'
@@ -172,7 +173,8 @@ public sealed class PortfolioRepository(DbSession session) : IPortfolioRepositor
 
         var r = rows[0];
         return new PublicProviderProfile(r.Id, r.DisplayName, r.BusinessName, r.PhotoId, r.Bio, r.ExperienceYears, r.Languages, r.CityNameEn,
-            r.CityNameHi, r.RatingAvg, r.RatingCount, r.CompletedJobsCount, r.PmVishwakarma, r.TakingBookings, services, []);
+            r.CityNameHi, r.RatingAvg, r.RatingCount, r.CompletedJobsCount, r.PmVishwakarma, r.TakingBookings, services, [],
+            r.AccountType, r.TeamSizeBand);
     }
 
     private async Task<List<T>> QueryAsync<T>(string sql, object parameters, CancellationToken ct)
@@ -245,6 +247,8 @@ public sealed class PortfolioRepository(DbSession session) : IPortfolioRepositor
         public int CompletedJobsCount { get; set; }
         public bool PmVishwakarma { get; set; }
         public bool TakingBookings { get; set; }
+        public string AccountType { get; set; } = "individual";
+        public string? TeamSizeBand { get; set; }
     }
 
     private sealed class ServiceRow

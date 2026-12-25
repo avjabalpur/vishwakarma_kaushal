@@ -183,8 +183,8 @@ public sealed class CustomerBookings(
             await bookings.RespondToTimeProposalAsync(proposal.Id, true, now, ct).ConfigureAwait(false);
             if (booking.Status == BookingStatus.Requested)
             {
-                await bookings.ConfirmAsync(bookingId, proposal.ScheduledDate, proposal.TimeSlot, BookingTime.NewCompletionCode(), now, ct)
-                    .ConfigureAwait(false);
+                await bookings.ConfirmAsync(bookingId, proposal.ScheduledDate, proposal.TimeSlot, BookingTime.NewCompletionCode(),
+                    booking.IsBusiness ? BookingTime.NewCompletionCode() : null, now, ct).ConfigureAwait(false);
                 await bookings.AddEventAsync(bookingId, booking.Status, BookingStatus.Confirmed, customerId, "suggested time accepted", now, ct)
                     .ConfigureAwait(false);
             }
@@ -212,6 +212,35 @@ public sealed class CustomerBookings(
     }
 
     /// <summary>Confirms that a payment the professional recorded was made, or disputes it.</summary>
+    /// <summary>
+    /// Answers the worker a business named: confirm, or ask for someone else (an optional reason; up to 3 times per
+    /// booking). The business is told either way.
+    /// </summary>
+    public async Task<Result> RespondToWorkerAsync(Guid bookingId, bool confirm, string? note, CancellationToken ct)
+    {
+        var clean = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+        if (clean is { Length: > 300 }) return BookingErrors.InvalidWorkerNote;
+
+        var now = clock.UtcNow;
+        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        var booking = await bookings.LockAsync(bookingId, ct).ConfigureAwait(false);
+        if (booking is null || booking.CustomerId != currentUser.RequireUserId()) return BookingErrors.NotFound;
+        if (!BookingWorkers.AllowsAssignment(booking.Status)) return BookingErrors.WrongStatus;
+
+        var workers = await bookings.GetWorkersAsync(bookingId, ct).ConfigureAwait(false);
+        if (workers.Count == 0 || workers[^1].Status != BookingWorkers.Pending) return BookingErrors.NoWorkerWaiting;
+        if (!confirm && workers.Count(w => w.Status == BookingWorkers.ChangeRequested) >= BookingWorkers.MaxChangeRequests)
+        {
+            return BookingErrors.WorkerChangesUsed;
+        }
+
+        await bookings.RespondToWorkerAsync(workers[^1].Id, confirm, confirm ? null : clean, now, ct).ConfigureAwait(false);
+        await notifications.AddAsync(booking.ProviderUserId, confirm ? "booking.worker_confirmed" : "booking.worker_change_requested",
+            new { bookingId, code = booking.Code, worker = workers[^1].Name, reason = confirm ? null : clean }, ct).ConfigureAwait(false);
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
+        return Result.Success();
+    }
+
     public async Task<Result> RespondToPaymentAsync(Guid bookingId, Guid paymentId, bool confirm, CancellationToken ct)
     {
         var customerId = currentUser.RequireUserId();

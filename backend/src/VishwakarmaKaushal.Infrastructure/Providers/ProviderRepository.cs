@@ -19,7 +19,9 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
                p.service_radius_km AS ServiceRadiusKm, p.status AS Status, p.is_available AS IsAvailable,
                COALESCE((SELECT array_agg(l.locale ORDER BY l.locale) FROM provider_languages l WHERE l.provider_id = p.id), '{}') AS Languages,
                p.rating_avg AS RatingAvg, p.rating_count AS RatingCount, p.completed_jobs_count AS CompletedJobsCount,
-               p.suspension_reason AS SuspensionReason, p.profile_photo_file_id AS PhotoId
+               p.suspension_reason AS SuspensionReason, p.profile_photo_file_id AS PhotoId,
+               p.account_type AS AccountType, p.team_size_band AS TeamSizeBand,
+               p.business_terms_accepted_at IS NOT NULL AS BusinessTermsAccepted
         FROM providers p
         JOIN users u ON u.id = p.user_id
         """;
@@ -125,7 +127,7 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
         return rows.Count == 0 ? null : (rows[0].Latitude, rows[0].Longitude);
     }
 
-    public Task UpdateProfileAsync(Guid providerId, ProfileInput input, double latitude, double longitude, CancellationToken ct)
+    public Task UpdateProfileAsync(Guid providerId, ProfileInput input, double latitude, double longitude, DateTimeOffset now, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(input);
         return ExecuteAsync("""
@@ -133,7 +135,9 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
             UPDATE providers SET business_name = @BusinessName, bio = @Bio,
                    experience_years = @ExperienceYears, base_region_id = @BaseRegionId,
                    base_location = ST_SetSRID(ST_MakePoint(@Longitude, @Latitude), 4326)::geography,
-                   service_radius_km = @ServiceRadiusKm, version = version + 1
+                   service_radius_km = @ServiceRadiusKm, account_type = @AccountType, team_size_band = @TeamSizeBand,
+                   business_terms_accepted_at = CASE WHEN @AccountType = 'business' THEN COALESCE(business_terms_accepted_at, @Now) END,
+                   version = version + 1
             WHERE id = @Id;
             DELETE FROM provider_languages WHERE provider_id = @Id AND locale <> ALL(@Languages);
             INSERT INTO provider_languages (provider_id, locale) SELECT @Id, l FROM unnest(@Languages) AS l ON CONFLICT DO NOTHING;
@@ -149,6 +153,9 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
             Longitude = longitude,
             ServiceRadiusKm = (short)input.ServiceRadiusKm!.Value,
             Languages = (input.Languages ?? []).ToArray(),
+            input.AccountType,
+            input.TeamSizeBand,
+            Now = now,
         }, ct);
     }
 
@@ -362,9 +369,13 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
         public int CompletedJobsCount { get; set; }
         public string? SuspensionReason { get; set; }
         public Guid? PhotoId { get; set; }
+        public string AccountType { get; set; } = "individual";
+        public string? TeamSizeBand { get; set; }
+        public bool BusinessTermsAccepted { get; set; }
 
         public ProviderProfileDto ToDto() => new(Id, DisplayName, BusinessName, Bio, ExperienceYears, BaseRegionId, Latitude, Longitude,
-            ServiceRadiusKm, Status, IsAvailable, Languages, RatingAvg, RatingCount, CompletedJobsCount, SuspensionReason, PhotoId);
+            ServiceRadiusKm, Status, IsAvailable, Languages, RatingAvg, RatingCount, CompletedJobsCount, SuspensionReason, PhotoId,
+            AccountType, TeamSizeBand, BusinessTermsAccepted);
     }
 
     internal sealed class ServiceRow

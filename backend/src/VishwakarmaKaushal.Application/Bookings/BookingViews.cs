@@ -33,12 +33,17 @@ public sealed class BookingViews(
         {
             var codeVisible = f.Detail.Status is BookingStatus.Confirmed or BookingStatus.InProgress;
             var reviews = await ReviewsAsync(f.Detail, ReviewAuthors.Customer, f.CustomerId, ct).ConfigureAwait(false);
-            return f.Detail with
+            var withWorker = WithWorker(f.Detail);
+            return withWorker with
             {
                 Viewer = "customer",
                 CustomerPhone = null,
                 ProviderPhone = shares ? f.Detail.ProviderPhone : null,
                 CompletionCode = codeVisible ? f.Detail.CompletionCode : null,
+                // The start code is for the worker at the door: shown once the customer has confirmed who is coming.
+                StartCode = f.Detail.Status == BookingStatus.Confirmed && withWorker.Worker?.Status == BookingWorkers.Confirmed
+                    ? f.Detail.StartCode : null,
+                WorkerHistory = null,
                 Reviews = reviews,
             };
         }
@@ -59,7 +64,7 @@ public sealed class BookingViews(
                 ongoing = await schedule.CountOngoingJobsAsync(f.Detail.ProviderId, date, f.Detail.Id, ct).ConfigureAwait(false);
             }
 
-            return f.Detail with
+            return WithWorker(f.Detail) with
             {
                 FullSlots = fullSlots,
                 OngoingJobs = ongoing,
@@ -69,11 +74,30 @@ public sealed class BookingViews(
                 AddressLine = shares ? f.Detail.AddressLine : null,
                 Pincode = shares ? f.Detail.Pincode : null,
                 CompletionCode = null,
+                StartCode = null,
                 Reviews = reviews,
             };
         }
 
         return BookingErrors.NotFound;
+    }
+
+    /// <summary>
+    /// For a business booking: the current worker (the latest named; earlier ones were replaced or turned down) and how
+    /// many times the customer can still ask for someone else. Worker phone numbers are hidden once the booking ended.
+    /// </summary>
+    internal static BookingDetail WithWorker(BookingDetail detail)
+    {
+        if (detail.WorkerHistory is not { } history) return detail;
+        var open = BookingStatus.Active.Contains(detail.Status);
+        var shown = open ? history : history.Select(w => w with { Phone = null }).ToList();
+        var changes = history.Count(w => w.Status == BookingWorkers.ChangeRequested);
+        return detail with
+        {
+            Worker = shown.Count == 0 ? null : shown[^1],
+            WorkerChangesLeft = Math.Max(0, BookingWorkers.MaxChangeRequests - changes),
+            WorkerHistory = shown,
+        };
     }
 
     private Task<BookingReviewState> ReviewsAsync(BookingDetail detail, string viewer, Guid customerId, CancellationToken ct) =>
