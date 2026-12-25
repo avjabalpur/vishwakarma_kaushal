@@ -139,6 +139,31 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
         return new PagedResult<AdminAccountTypeRequest>(items, page.Page, page.PageSize, rows.Count == 0 ? 0 : rows[0].Total);
     }
 
+    public async Task<PagedResult<AdminVisitFeeRequest>> GetVisitFeeRequestsAsync(string? status, PageRequest page, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        var rows = await QueryAsync<VisitFeeRequestRow>("""
+            SELECT r.id AS Id, r.provider_id AS ProviderId, COALESCE(u.display_name, '') AS ProviderName, p.business_name AS BusinessName,
+                   u.phone_e164 AS Phone, p.visit_fee_paise AS CurrentVisitFeePaise, p.visit_fee_waived_above_paise AS CurrentWaivedAbovePaise,
+                   r.from_visit_fee_paise AS FromVisitFeePaise, r.from_waived_above_paise AS FromWaivedAbovePaise,
+                   r.visit_fee_paise AS VisitFeePaise, r.waived_above_paise AS WaivedAbovePaise, r.reason AS Reason, r.status AS Status,
+                   r.decision_reason AS DecisionReason, d.display_name AS DecidedByName, r.created_at AS CreatedAt, r.decided_at AS DecidedAt,
+                   count(*) OVER () AS Total
+            FROM visit_fee_requests r
+            JOIN providers p ON p.id = r.provider_id
+            JOIN users u ON u.id = p.user_id
+            LEFT JOIN users d ON d.id = r.decided_by
+            WHERE r.status = COALESCE(@Status, 'pending')
+            ORDER BY CASE WHEN COALESCE(@Status, 'pending') = 'pending' THEN r.created_at END,
+                     r.created_at DESC
+            OFFSET @Skip LIMIT @Take
+            """, new { Status = status, page.Skip, Take = page.PageSize }, cancellationToken).ConfigureAwait(false);
+        var items = rows.Select(r => new AdminVisitFeeRequest(r.Id, r.ProviderId, r.ProviderName, r.BusinessName, r.Phone, r.CurrentVisitFeePaise,
+            r.CurrentWaivedAbovePaise, r.FromVisitFeePaise, r.FromWaivedAbovePaise, r.VisitFeePaise, r.WaivedAbovePaise, r.Reason, r.Status,
+            r.DecisionReason, r.DecidedByName, DbTime.ToOffset(r.CreatedAt), DbTime.ToOffset(r.DecidedAt))).ToList();
+        return new PagedResult<AdminVisitFeeRequest>(items, page.Page, page.PageSize, rows.Count == 0 ? 0 : rows[0].Total);
+    }
+
     public async Task<PagedResult<AdminProviderListItem>> GetProvidersAsync(AdminProviderFilter filter, PageRequest page, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(filter);
@@ -619,6 +644,28 @@ internal sealed class AccountTypeRequestRow
     public string? BusinessName { get; set; }
     public string? TeamSizeBand { get; set; }
     public string? Note { get; set; }
+    public string Status { get; set; } = "";
+    public string? DecisionReason { get; set; }
+    public string? DecidedByName { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? DecidedAt { get; set; }
+    public long Total { get; set; }
+}
+
+internal sealed class VisitFeeRequestRow
+{
+    public Guid Id { get; set; }
+    public Guid ProviderId { get; set; }
+    public string ProviderName { get; set; } = "";
+    public string? BusinessName { get; set; }
+    public string Phone { get; set; } = "";
+    public long? CurrentVisitFeePaise { get; set; }
+    public long? CurrentWaivedAbovePaise { get; set; }
+    public long? FromVisitFeePaise { get; set; }
+    public long? FromWaivedAbovePaise { get; set; }
+    public long? VisitFeePaise { get; set; }
+    public long? WaivedAbovePaise { get; set; }
+    public string Reason { get; set; } = "";
     public string Status { get; set; } = "";
     public string? DecisionReason { get; set; }
     public string? DecidedByName { get; set; }

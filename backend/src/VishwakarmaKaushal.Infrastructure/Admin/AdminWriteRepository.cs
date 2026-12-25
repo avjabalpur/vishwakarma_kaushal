@@ -130,6 +130,49 @@ public sealed class AdminWriteRepository(DbSession session) : IAdminWriteReposit
             """, new { Id = requestId, Status = approved ? "approved" : "rejected", AdminId = adminId, Reason = reason, Now = now },
             cancellationToken);
 
+    public async Task<VisitFeeRequestState?> LockVisitFeeRequestAsync(Guid requestId, CancellationToken cancellationToken) =>
+        (await QueryAsync<VisitFeeStateRow>("""
+            SELECT r.id AS Id, r.provider_id AS ProviderId, p.user_id AS ProviderUserId, r.visit_fee_paise AS VisitFeePaise,
+                   r.waived_above_paise AS WaivedAbovePaise, r.status AS Status, p.visit_fee_paise AS CurrentVisitFeePaise,
+                   p.visit_fee_waived_above_paise AS CurrentWaivedAbovePaise
+            FROM visit_fee_requests r JOIN providers p ON p.id = r.provider_id
+            WHERE r.id = @Id
+            FOR UPDATE OF r, p
+            """, new { Id = requestId }, cancellationToken).ConfigureAwait(false))
+        .Select(r => new VisitFeeRequestState(r.Id, r.ProviderId, r.ProviderUserId, r.VisitFeePaise, r.WaivedAbovePaise, r.Status,
+            r.CurrentVisitFeePaise, r.CurrentWaivedAbovePaise))
+        .FirstOrDefault();
+
+    public async Task DecideVisitFeeRequestAsync(VisitFeeRequestState request, bool approved, Guid adminId, string? reason, DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (approved)
+        {
+            await ExecuteAsync("UPDATE providers SET visit_fee_paise = @Fee, visit_fee_waived_above_paise = @Waiver WHERE id = @Id",
+                new { Id = request.ProviderId, Fee = request.VisitFeePaise, Waiver = request.WaivedAbovePaise }, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        await ExecuteAsync("""
+            UPDATE visit_fee_requests SET status = @Status, decided_by = @AdminId, decided_at = @Now, decision_reason = @Reason
+            WHERE id = @Id AND status = 'pending'
+            """, new { request.Id, Status = approved ? "approved" : "rejected", AdminId = adminId, Reason = reason, Now = now },
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private sealed class VisitFeeStateRow
+    {
+        public Guid Id { get; set; }
+        public Guid ProviderId { get; set; }
+        public Guid ProviderUserId { get; set; }
+        public long? VisitFeePaise { get; set; }
+        public long? WaivedAbovePaise { get; set; }
+        public string Status { get; set; } = "";
+        public long? CurrentVisitFeePaise { get; set; }
+        public long? CurrentWaivedAbovePaise { get; set; }
+    }
+
     private sealed class RequestStateRow
     {
         public Guid Id { get; set; }

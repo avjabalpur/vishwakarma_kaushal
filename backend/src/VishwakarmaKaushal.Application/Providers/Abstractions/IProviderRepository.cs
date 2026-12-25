@@ -71,6 +71,16 @@ public interface IProviderRepository
 
     Task UpdateVisitFeeAsync(Guid providerId, long? visitFeePaise, long? waivedAbovePaise, CancellationToken ct);
 
+    /// <summary>The professional's most recent visit charge request; null when there is none.</summary>
+    Task<VisitFeeRequestDto?> GetLatestVisitFeeRequestAsync(Guid providerId, CancellationToken ct);
+
+    /// <summary>Adds a pending request, keeping the current charge it replaces (the input is already checked).</summary>
+    Task CreateVisitFeeRequestAsync(Guid providerId, long? fromVisitFeePaise, long? fromWaivedAbovePaise, VisitFeeRequestInput input,
+        DateTimeOffset now, CancellationToken ct);
+
+    /// <summary>Withdraws the pending visit charge request; false when there is none.</summary>
+    Task<bool> WithdrawVisitFeeRequestAsync(Guid providerId, CancellationToken ct);
+
     /// <summary>The professional's most recent account type request; null when there is none.</summary>
     Task<AccountTypeRequestDto?> GetLatestAccountTypeRequestAsync(Guid providerId, CancellationToken ct);
 

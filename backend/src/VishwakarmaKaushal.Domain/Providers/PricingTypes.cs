@@ -80,6 +80,23 @@ public static class ProviderErrors
     public static readonly Error NoAccountTypeRequest = Error.NotFound(
         "provider.no_account_type_request", "There is no request waiting to withdraw.");
 
+    public static readonly Error VisitFeeLocked = Error.Conflict(
+        "provider.visit_fee_locked",
+        "Your account is approved, so a change to your visit charge needs our team's approval. Send a request with the reason.");
+
+    public static readonly Error InvalidVisitFeeRequest = Error.Validation(
+        "provider.visit_fee_request_invalid",
+        "Enter a visit charge different from your current one (₹1 to ₹1,00,000, or empty for free visits; the work amount needs a visit charge) and a reason of 5 to 500 characters.");
+
+    public static readonly Error VisitFeeRequestNotNeeded = Error.Conflict(
+        "provider.visit_fee_request_not_needed", "Your account is not approved yet, so you can change the visit charge yourself.");
+
+    public static readonly Error VisitFeeRequestPending = Error.Conflict(
+        "provider.visit_fee_request_pending", "You already have a visit charge request waiting for our team. Withdraw it to send a different one.");
+
+    public static readonly Error NoVisitFeeRequest = Error.NotFound(
+        "provider.no_visit_fee_request", "There is no visit charge request waiting to withdraw.");
+
     public static readonly Error InvalidPricing = Error.Validation(
         "provider.invalid_pricing",
         "Check the prices: enter a starting price (unless priced after inspection), a maximum not below it, and a unit for per-unit pricing.");

@@ -56,8 +56,9 @@ public sealed partial class ProviderOnboarding(
             Documents: evidenceTypes.Where(e => e.IsRequired).All(e => documents.Any(d => d.EvidenceTypeCode == e.Code)));
 
         var accountTypeRequest = await repository.GetLatestAccountTypeRequestAsync(providerId.Value, ct).ConfigureAwait(false);
+        var visitFeeRequest = await repository.GetLatestVisitFeeRequestAsync(providerId.Value, ct).ConfigureAwait(false);
         return new OnboardingState(true, profile, services, application, lastDecided, community, documents, evidenceTypes, completion, fees,
-            accountTypeRequest);
+            accountTypeRequest, visitFeeRequest);
     }
 
     /// <summary>Creates the provider profile and grants the provider role. The customer role stays.</summary>
@@ -210,16 +211,62 @@ public sealed partial class ProviderOnboarding(
 
     /// <summary>
     /// Sets the visit charge for every booking (null: free visits) and the work amount above which it is not charged.
-    /// Bookings copy both when they are made, so a change never alters an existing booking.
+    /// Only before approval (the admin sees it in the application); afterwards a change is a request an admin approves
+    /// (<see cref="RequestVisitFeeAsync"/>). Bookings copy both values when made, so a change never alters a booking.
     /// </summary>
     public async Task<Result> SetVisitFeeAsync(VisitFeeInput input, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(input);
         var providerId = await RequireProviderIdAsync(ct).ConfigureAwait(false);
         if (providerId is null) return ProviderErrors.NotStarted;
+        var profile = await repository.GetProfileAsync(providerId.Value, ct).ConfigureAwait(false);
+        if (profile is null) return ProviderErrors.NotStarted;
+        if (profile.Status != "onboarding") return ProviderErrors.VisitFeeLocked;
         if (!VisitFee.IsValid(input.VisitFeePaise, input.WaivedAbovePaise)) return ProviderErrors.InvalidVisitFee;
         await repository.UpdateVisitFeeAsync(providerId.Value, input.VisitFeePaise, input.WaivedAbovePaise, ct).ConfigureAwait(false);
         return Result.Success();
+    }
+
+    /// <summary>
+    /// After approval, asks our team to change the visit charge, with the reason. One request waits at a time; an admin
+    /// approves (the new charge applies to new bookings) or rejects it with a reason.
+    /// </summary>
+    public async Task<Result> RequestVisitFeeAsync(VisitFeeRequestInput input, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        var providerId = await RequireProviderIdAsync(ct).ConfigureAwait(false);
+        if (providerId is null) return ProviderErrors.NotStarted;
+        var profile = await repository.GetProfileAsync(providerId.Value, ct).ConfigureAwait(false);
+        if (profile is null) return ProviderErrors.NotStarted;
+        if (profile.Status == "onboarding") return ProviderErrors.VisitFeeRequestNotNeeded;
+
+        var reason = Clean(input.Reason);
+        if (!VisitFee.IsValid(input.VisitFeePaise, input.WaivedAbovePaise) || reason is not { Length: >= 5 and <= 500 }
+            || (input.VisitFeePaise == profile.VisitFeePaise && input.WaivedAbovePaise == profile.VisitFeeWaivedAbovePaise))
+        {
+            return ProviderErrors.InvalidVisitFeeRequest;
+        }
+
+        if (await repository.GetLatestVisitFeeRequestAsync(providerId.Value, ct).ConfigureAwait(false) is { Status: "pending" })
+        {
+            return ProviderErrors.VisitFeeRequestPending;
+        }
+
+        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        await repository.CreateVisitFeeRequestAsync(providerId.Value, profile.VisitFeePaise, profile.VisitFeeWaivedAbovePaise,
+            input with { Reason = reason }, clock.UtcNow, ct).ConfigureAwait(false);
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
+        return Result.Success();
+    }
+
+    /// <summary>Withdraws the visit charge request still waiting for our team.</summary>
+    public async Task<Result> WithdrawVisitFeeRequestAsync(CancellationToken ct)
+    {
+        var providerId = await RequireProviderIdAsync(ct).ConfigureAwait(false);
+        if (providerId is null) return ProviderErrors.NotStarted;
+        return await repository.WithdrawVisitFeeRequestAsync(providerId.Value, ct).ConfigureAwait(false)
+            ? Result.Success()
+            : ProviderErrors.NoVisitFeeRequest;
     }
 
     public async Task<Result> SetServicesAsync(IReadOnlyList<ServiceInput>? services, CancellationToken ct)

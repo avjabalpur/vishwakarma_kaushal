@@ -67,7 +67,27 @@ public sealed record OnboardingState(
     IReadOnlyList<EvidenceTypeDto> EvidenceTypes,
     OnboardingCompletion Completion,
     IReadOnlyList<BusinessFee>? BusinessFees = null,
-    AccountTypeRequestDto? AccountTypeRequest = null);
+    AccountTypeRequestDto? AccountTypeRequest = null,
+    VisitFeeRequestDto? VisitFeeRequest = null);
+
+/// <summary>
+/// The professional's latest request to change the visit charge after approval: the charge it replaces (From*), the new
+/// one (VisitFeePaise null: free visits) and their reason. Status: pending, approved, rejected (DecisionReason) or withdrawn.
+/// </summary>
+public sealed record VisitFeeRequestDto(
+    Guid Id,
+    long? FromVisitFeePaise,
+    long? FromWaivedAbovePaise,
+    long? VisitFeePaise,
+    long? WaivedAbovePaise,
+    string Reason,
+    string Status,
+    string? DecisionReason,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? DecidedAt);
+
+/// <summary>The visit charge wanted (null: free visits), the waiver amount and why (5-500 characters).</summary>
+public sealed record VisitFeeRequestInput(long? VisitFeePaise, long? WaivedAbovePaise, string? Reason);
 
 /// <summary>
 /// The professional's latest request to switch individual ⇄ business. Status: pending (waiting for an admin), approved,

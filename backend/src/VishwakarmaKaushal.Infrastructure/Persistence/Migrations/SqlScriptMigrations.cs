@@ -130,3 +130,6 @@ public sealed class M0038AccountTypeRequests() : SqlScriptMigration("0038_accoun
 
 [Migration(2026122503, "One visit charge per professional for every booking; per-visit services become on inspection")]
 public sealed class M0039ProviderVisitCharge() : SqlScriptMigration("0039_provider_visit_charge.sql");
+
+[Migration(2026122504, "Visit charge requests: after approval a change needs an admin's approval")]
+public sealed class M0040VisitFeeRequests() : SqlScriptMigration("0040_visit_fee_requests.sql");

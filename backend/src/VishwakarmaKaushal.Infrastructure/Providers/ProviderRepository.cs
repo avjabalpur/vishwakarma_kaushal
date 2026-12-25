@@ -164,6 +164,59 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
         ExecuteAsync("UPDATE providers SET visit_fee_paise = @Fee, visit_fee_waived_above_paise = @Waiver WHERE id = @Id",
             new { Id = providerId, Fee = visitFeePaise, Waiver = waivedAbovePaise }, ct);
 
+    public async Task<VisitFeeRequestDto?> GetLatestVisitFeeRequestAsync(Guid providerId, CancellationToken ct) =>
+        (await QueryAsync<VisitFeeRequestRow>("""
+            SELECT id AS Id, from_visit_fee_paise AS FromVisitFeePaise, from_waived_above_paise AS FromWaivedAbovePaise,
+                   visit_fee_paise AS VisitFeePaise, waived_above_paise AS WaivedAbovePaise, reason AS Reason, status AS Status,
+                   decision_reason AS DecisionReason, created_at AS CreatedAt, decided_at AS DecidedAt
+            FROM visit_fee_requests WHERE provider_id = @Id ORDER BY created_at DESC LIMIT 1
+            """, new { Id = providerId }, ct).ConfigureAwait(false))
+        .Select(r => new VisitFeeRequestDto(r.Id, r.FromVisitFeePaise, r.FromWaivedAbovePaise, r.VisitFeePaise, r.WaivedAbovePaise, r.Reason,
+            r.Status, r.DecisionReason, DbTime.ToOffset(r.CreatedAt), DbTime.ToOffset(r.DecidedAt))).FirstOrDefault();
+
+    public Task CreateVisitFeeRequestAsync(Guid providerId, long? fromVisitFeePaise, long? fromWaivedAbovePaise, VisitFeeRequestInput input,
+        DateTimeOffset now, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        return ExecuteAsync("""
+            INSERT INTO visit_fee_requests (id, provider_id, from_visit_fee_paise, from_waived_above_paise, visit_fee_paise, waived_above_paise,
+                                            reason, status, created_at)
+            VALUES (@RequestId, @Id, @FromFee, @FromWaiver, @Fee, @Waiver, @Reason, 'pending', @Now)
+            """, new
+        {
+            RequestId = Guid.CreateVersion7(now),
+            Id = providerId,
+            FromFee = fromVisitFeePaise,
+            FromWaiver = fromWaivedAbovePaise,
+            Fee = input.VisitFeePaise,
+            Waiver = input.WaivedAbovePaise,
+            input.Reason,
+            Now = now,
+        }, ct);
+    }
+
+    public async Task<bool> WithdrawVisitFeeRequestAsync(Guid providerId, CancellationToken ct)
+    {
+        var connection = await session.GetConnectionAsync(ct).ConfigureAwait(false);
+        return await connection.ExecuteAsync(new CommandDefinition(
+            "UPDATE visit_fee_requests SET status = 'withdrawn' WHERE provider_id = @Id AND status = 'pending'",
+            new { Id = providerId }, session.Transaction, cancellationToken: ct)).ConfigureAwait(false) == 1;
+    }
+
+    private sealed class VisitFeeRequestRow
+    {
+        public Guid Id { get; set; }
+        public long? FromVisitFeePaise { get; set; }
+        public long? FromWaivedAbovePaise { get; set; }
+        public long? VisitFeePaise { get; set; }
+        public long? WaivedAbovePaise { get; set; }
+        public string Reason { get; set; } = "";
+        public string Status { get; set; } = "";
+        public string? DecisionReason { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public DateTime? DecidedAt { get; set; }
+    }
+
     public async Task<AccountTypeRequestDto?> GetLatestAccountTypeRequestAsync(Guid providerId, CancellationToken ct) =>
         (await QueryAsync<AccountTypeRequestRow>("""
             SELECT id AS Id, requested_type AS RequestedType, business_name AS BusinessName, team_size_band AS TeamSizeBand, note AS Note,

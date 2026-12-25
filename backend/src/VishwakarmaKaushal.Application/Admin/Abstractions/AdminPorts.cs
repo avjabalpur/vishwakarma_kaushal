@@ -43,6 +43,9 @@ public interface IAdminReadRepository
 
     /// <summary>Account type requests: waiting ones oldest first (default), or one status newest first.</summary>
     Task<PagedResult<AdminAccountTypeRequest>> GetAccountTypeRequestsAsync(string? status, PageRequest page, CancellationToken cancellationToken);
+
+    /// <summary>Visit charge requests: waiting ones oldest first (default), or one status newest first.</summary>
+    Task<PagedResult<AdminVisitFeeRequest>> GetVisitFeeRequestsAsync(string? status, PageRequest page, CancellationToken cancellationToken);
 }
 
 /// <summary>Changes made from the admin panel.</summary>
@@ -138,6 +141,13 @@ public interface IAdminWriteRepository
 
     /// <summary>The account type request locked for update; null when it does not exist.</summary>
     Task<AccountTypeRequestState?> LockAccountTypeRequestAsync(Guid requestId, CancellationToken cancellationToken);
+
+    /// <summary>The visit charge request and the professional's current charge, locked for update; null when not found.</summary>
+    Task<VisitFeeRequestState?> LockVisitFeeRequestAsync(Guid requestId, CancellationToken cancellationToken);
+
+    /// <summary>Marks a pending visit charge request approved or rejected; approving also sets the professional's charge.</summary>
+    Task DecideVisitFeeRequestAsync(VisitFeeRequestState request, bool approved, Guid adminId, string? reason, DateTimeOffset now,
+        CancellationToken cancellationToken);
 
     /// <summary>Marks a pending request approved or rejected, with who decided and the reason.</summary>
     Task DecideAccountTypeRequestAsync(Guid requestId, bool approved, Guid adminId, string? reason, DateTimeOffset now,

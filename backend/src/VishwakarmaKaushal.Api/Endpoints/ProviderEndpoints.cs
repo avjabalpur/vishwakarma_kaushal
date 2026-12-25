@@ -31,6 +31,9 @@ public sealed record ProviderServiceRequest(
 /// <summary>VisitFeePaise: the charge for every visit, null for free visits. WaivedAbovePaise: not charged when the work booked in the same visit costs more.</summary>
 public sealed record VisitFeeRequest(long? VisitFeePaise, long? WaivedAbovePaise = null);
 
+/// <summary>After approval: the visit charge wanted (null: free visits), the waiver amount and the reason (5-500 characters).</summary>
+public sealed record VisitFeeChangeRequest(long? VisitFeePaise, long? WaivedAbovePaise = null, string? Reason = null);
+
 public sealed record SetProviderServicesRequest(IReadOnlyList<ProviderServiceRequest>? Services);
 
 public sealed record AvailabilityRequest(bool IsAvailable);
@@ -87,7 +90,18 @@ internal static class ProviderEndpoints
         me.MapPut("/visit-fee", async Task<Results<NoContent, ProblemHttpResult>> (VisitFeeRequest b, ProviderOnboarding o, HttpContext http,
                 CancellationToken ct) => NoContentOr(await o.SetVisitFeeAsync(new VisitFeeInput(b.VisitFeePaise, b.WaivedAbovePaise), ct), http))
             .RequirePermission(Permissions.ProviderProfileManage)
-            .WithSummary("Sets the visit charge for every booking (null: free visits) and the work amount above which it is not charged (paise).");
+            .WithSummary("Before approval: sets the visit charge for every booking (null: free visits) and the work amount above which it is not charged (paise). After approval send a request.");
+
+        me.MapPost("/visit-fee-request", async Task<Results<NoContent, ProblemHttpResult>> (VisitFeeChangeRequest b, ProviderOnboarding o,
+                HttpContext http, CancellationToken ct) =>
+                NoContentOr(await o.RequestVisitFeeAsync(new VisitFeeRequestInput(b.VisitFeePaise, b.WaivedAbovePaise, b.Reason), ct), http))
+            .RequirePermission(Permissions.ProviderProfileManage)
+            .WithSummary("Approved professionals: asks our team to change the visit charge, with the reason. One request waits at a time.");
+
+        me.MapDelete("/visit-fee-request", async Task<Results<NoContent, ProblemHttpResult>> (ProviderOnboarding o, HttpContext http,
+                CancellationToken ct) => NoContentOr(await o.WithdrawVisitFeeRequestAsync(ct), http))
+            .RequirePermission(Permissions.ProviderProfileManage)
+            .WithSummary("Withdraws the visit charge request still waiting for our team.");
 
         me.MapPut("/services", async Task<Results<NoContent, ProblemHttpResult>> (SetProviderServicesRequest b, ProviderOnboarding o, HttpContext http, CancellationToken ct) =>
                 NoContentOr(await o.SetServicesAsync(b.Services?.Select(s => new ServiceInput(s.CategoryId, s.PricingType, s.PriceMinPaise,

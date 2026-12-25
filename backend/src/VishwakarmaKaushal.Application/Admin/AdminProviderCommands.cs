@@ -155,6 +155,39 @@ public sealed class AdminProviderCommands(
         return Result.Success();
     }
 
+    /// <summary>
+    /// Answers a professional's request to change the visit charge. Approving sets the new charge for new bookings (booked
+    /// ones keep theirs); rejecting needs a reason. The professional is notified either way and the decision is audited
+    /// with the old and new charge.
+    /// </summary>
+    public async Task<Result> DecideVisitFeeRequestAsync(Guid requestId, bool approve, string? reason, CancellationToken ct)
+    {
+        var adminId = currentUser.RequireUserId();
+        var text = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+        if (text is { Length: > 500 } || (!approve && text is not { Length: >= 5 })) return AdminErrors.AccountTypeRequestReasonRequired;
+
+        var now = clock.UtcNow;
+        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        var request = await repository.LockVisitFeeRequestAsync(requestId, ct).ConfigureAwait(false);
+        if (request is null) return AdminErrors.VisitFeeRequestNotFound;
+        if (request.Status != "pending") return AdminErrors.VisitFeeRequestDecided;
+
+        await repository.DecideVisitFeeRequestAsync(request, approve, adminId, text, now, ct).ConfigureAwait(false);
+        await notifications.AddAsync(request.ProviderUserId,
+            approve ? "provider.visit_fee_request_approved" : "provider.visit_fee_request_rejected",
+            new { visitFeePaise = request.VisitFeePaise, waivedAbovePaise = request.WaivedAbovePaise, reason = text }, ct).ConfigureAwait(false);
+        await audit.WriteAsync(new AuditEntry(adminId, "admin",
+            approve ? "provider.visit_fee_request_approved" : "provider.visit_fee_request_rejected", "provider", request.ProviderId, new
+            {
+                requestId,
+                reason = text,
+                from = new { visitFeePaise = request.CurrentVisitFeePaise, waivedAbovePaise = request.CurrentWaivedAbovePaise },
+                requested = new { visitFeePaise = request.VisitFeePaise, waivedAbovePaise = request.WaivedAbovePaise },
+            }), ct).ConfigureAwait(false);
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
+        return Result.Success();
+    }
+
     public async Task<Result> ReactivateAsync(Guid providerId, CancellationToken ct)
     {
         var adminId = currentUser.RequireUserId();

@@ -208,3 +208,31 @@ public sealed record AdminAccountTypeRequest(
 /// <summary>The fields a decision needs, read with a row lock.</summary>
 public sealed record AccountTypeRequestState(
     Guid Id, Guid ProviderId, Guid ProviderUserId, string RequestedType, string? BusinessName, string? TeamSizeBand, string Status);
+
+/// <summary>
+/// A professional's request to change the visit charge: the charge now (Current*), the one it replaced when sent (From*),
+/// the one wanted (VisitFeePaise null: free visits) and their reason. Status: pending, approved, rejected or withdrawn.
+/// </summary>
+public sealed record AdminVisitFeeRequest(
+    Guid Id,
+    Guid ProviderId,
+    string ProviderName,
+    string? BusinessName,
+    string Phone,
+    long? CurrentVisitFeePaise,
+    long? CurrentWaivedAbovePaise,
+    long? FromVisitFeePaise,
+    long? FromWaivedAbovePaise,
+    long? VisitFeePaise,
+    long? WaivedAbovePaise,
+    string Reason,
+    string Status,
+    string? DecisionReason,
+    string? DecidedByName,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? DecidedAt);
+
+/// <summary>The fields a visit charge decision needs, read with a row lock.</summary>
+public sealed record VisitFeeRequestState(
+    Guid Id, Guid ProviderId, Guid ProviderUserId, long? VisitFeePaise, long? WaivedAbovePaise, string Status, long? CurrentVisitFeePaise,
+    long? CurrentWaivedAbovePaise);

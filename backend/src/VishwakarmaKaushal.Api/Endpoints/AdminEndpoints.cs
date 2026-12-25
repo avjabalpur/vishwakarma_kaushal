@@ -165,6 +165,17 @@ internal static class AdminEndpoints
             .RequirePermission(Permissions.ProvidersManage)
             .WithSummary("Approves (the switch applies) or rejects (reason required) a professional's account type request.");
 
+        admin.MapGet("/visit-fee-requests", (string? status, int? page, int? pageSize, AdminQueries q, CancellationToken ct) =>
+                q.GetVisitFeeRequestsAsync(status, new PageRequest(page, pageSize), ct))
+            .RequirePermission(Permissions.ProvidersManage)
+            .WithSummary("Professionals' requests to change their visit charge. Default: waiting ones, oldest first; status filters.");
+
+        admin.MapPost("/visit-fee-requests/{id:guid}/decision", async Task<Results<NoContent, ProblemHttpResult>> (Guid id,
+                AccountTypeRequestDecisionRequest b, AdminProviderCommands c, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await c.DecideVisitFeeRequestAsync(id, b.Approve, b.Reason, ct), http))
+            .RequirePermission(Permissions.ProvidersManage)
+            .WithSummary("Approves (the new visit charge applies to new bookings) or rejects (reason required) a visit charge request.");
+
         admin.MapPost("/providers/{id:guid}/reactivate", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, AdminProviderCommands c, HttpContext http, CancellationToken ct) =>
                 NoContentOr(await c.ReactivateAsync(id, ct), http))
             .RequirePermission(Permissions.ProviderSuspend);
