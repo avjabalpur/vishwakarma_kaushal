@@ -1,21 +1,28 @@
 namespace VishwakarmaKaushal.Application.Common;
 
-/// <summary>Page number (1-based) and size, clamped to safe values (max 50 per page).</summary>
-public sealed record PageRequest
+/// <summary>A page number (1-based) and size, made by <see cref="PaginationPolicy.Request"/>.</summary>
+public sealed record PageRequest(int Page, int PageSize)
 {
-    public const int MaxPageSize = 50;
-
-    public PageRequest(int? page, int? pageSize)
-    {
-        Page = Math.Max(1, page ?? 1);
-        PageSize = Math.Clamp(pageSize ?? 20, 1, MaxPageSize);
-    }
-
-    public int Page { get; }
-
-    public int PageSize { get; }
-
     public int Skip => (Page - 1) * PageSize;
 }
 
 public sealed record PagedResult<T>(IReadOnlyList<T> Items, int Page, int PageSize, long TotalCount);
+
+/// <summary>
+/// How lists are paged (appsettings section <c>PaginationPolicy</c>): the page and page size used when a request gives
+/// none, and the largest page size a request may ask for.
+/// </summary>
+public sealed class PaginationPolicy
+{
+    public const string SectionName = "PaginationPolicy";
+
+    public int DefaultPage { get; set; } = 1;
+
+    public int DefaultPageSize { get; set; } = 10;
+
+    public int MaxPageSize { get; set; } = 50;
+
+    /// <summary>The page to read: missing values come from the policy; the page is at least 1 and the size 1 to MaxPageSize.</summary>
+    public PageRequest Request(int? page, int? pageSize) =>
+        new(Math.Max(1, page ?? DefaultPage), Math.Clamp(pageSize ?? DefaultPageSize, 1, MaxPageSize));
+}

@@ -83,7 +83,8 @@ internal static class BookingEndpoints
             .WithSummary("Books a professional's service (from search) at one of your saved addresses, for every time that suits you. "
                 + "The professional accepts one of them, declines, or suggests another time before the answer deadline.");
 
-        api.MapGet("/me/bookings", (bool? past, int? page, CustomerBookings c, CancellationToken ct) => c.ListAsync(past != true, page, ct))
+        api.MapGet("/me/bookings", (bool? past, int? page, int? pageSize, PaginationPolicy paging, CustomerBookings c, CancellationToken ct) =>
+                c.ListAsync(past != true, paging.Request(page, pageSize), ct))
             .WithTags("Bookings")
             .RequireAuthorization()
             .WithSummary("Your bookings as a customer: open ones (soonest first) or, with past=true, finished and cancelled ones.");
@@ -115,9 +116,9 @@ internal static class BookingEndpoints
 
         // professional
         api.MapGet("/me/provider/bookings", async Task<Results<Ok<PagedResult<BookingListItem>>, ProblemHttpResult>> (bool? past, int? page,
-                ProviderBookings p, HttpContext http, CancellationToken ct) =>
+                int? pageSize, PaginationPolicy paging, ProviderBookings p, HttpContext http, CancellationToken ct) =>
             {
-                var result = await p.ListAsync(past != true, page, ct);
+                var result = await p.ListAsync(past != true, paging.Request(page, pageSize), ct);
                 return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Error!.ToProblem(http);
             })
             .WithTags("Bookings")
@@ -237,9 +238,9 @@ internal static class BookingEndpoints
         // Admins: every booking, with contacts and history; cancel an open one.
         var admin = api.MapGroup("/admin/bookings").WithTags("Admin").RequirePermission(Permissions.BookingManage);
 
-        admin.MapGet("", (string? status, string? search, string? view, int? page, AdminBookings b, CancellationToken ct) =>
-                b.ListAsync(status, search, view, page, ct))
-            .WithSummary("Bookings, 20 per page. view: current (in progress, or due today or overdue), upcoming (later days) or past "
+        admin.MapGet("", (string? status, string? search, string? view, int? page, int? pageSize, PaginationPolicy paging,
+                AdminBookings b, CancellationToken ct) => b.ListAsync(status, search, view, paging.Request(page, pageSize), ct))
+            .WithSummary("Bookings, a page at a time. view: current (in progress, or due today or overdue), upcoming (later days) or past "
                 + "(closed), sorted by schedule; none: every booking, newest first. status: requested, confirmed, in_progress, completed, "
                 + "declined, cancelled or expired. search: booking code, phone number (last digits) or part of a name.");
 

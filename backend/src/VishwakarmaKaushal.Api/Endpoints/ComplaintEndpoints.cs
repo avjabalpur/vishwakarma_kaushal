@@ -1,3 +1,4 @@
+using VishwakarmaKaushal.Application.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 using VishwakarmaKaushal.Api.Auth;
 using VishwakarmaKaushal.Application.Auth;
@@ -31,8 +32,9 @@ internal static class ComplaintEndpoints
 
         var admin = api.MapGroup("/admin/complaints").WithTags("Admin").RequirePermission(Permissions.ComplaintManage);
 
-        admin.MapGet("", (string? status, int? page, BookingComplaints c, CancellationToken ct) => c.ListAsync(status, page, ct))
-            .WithSummary("Complaints about bookings, newest first, 20 per page. status: open, in_review, resolved or rejected.");
+        admin.MapGet("", (string? status, int? page, int? pageSize, PaginationPolicy paging, BookingComplaints c, CancellationToken ct) =>
+                c.ListAsync(status, paging.Request(page, pageSize), ct))
+            .WithSummary("Complaints about bookings, newest first, a page at a time. status: open, in_review, resolved or rejected.");
 
         admin.MapPost("/{id:guid}/respond", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, RespondToComplaintRequest b,
                 BookingComplaints c, HttpContext http, CancellationToken ct) =>

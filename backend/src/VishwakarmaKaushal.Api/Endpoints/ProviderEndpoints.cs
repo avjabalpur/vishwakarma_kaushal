@@ -159,11 +159,11 @@ internal static class ProviderEndpoints
                 NoContentOr(await p.RemoveOwnAsync(ct), http))
             .RequirePermission(Permissions.ProviderProfileManage);
 
-        api.MapGet("/providers/search", (Guid categoryId, Guid regionId, int? page, ProviderSearch search, CancellationToken ct) =>
-                search.SearchAsync(categoryId, regionId, page, ct))
+        api.MapGet("/providers/search", (Guid categoryId, Guid regionId, int? page, int? pageSize, PaginationPolicy paging, ProviderSearch search,
+                CancellationToken ct) => search.SearchAsync(categoryId, regionId, paging.Request(page, pageSize), ct))
             .WithTags("Providers")
             .AllowAnonymous()
-            .WithSummary("Approved professionals for a service or trade (categoryId) in a live city (regionId), 20 per page. "
+            .WithSummary("Approved professionals for a service or trade (categoryId) in a live city (regionId), a page at a time. "
                 + "PM Vishwakarma confirmed first, then rating and distance. Empty when the city or service is not available.");
 
         api.MapGet("/provider-services/{id:guid}", async Task<Results<Ok<ProviderSearchItem>, ProblemHttpResult>> (Guid id,

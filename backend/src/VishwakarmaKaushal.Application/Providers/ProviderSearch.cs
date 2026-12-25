@@ -1,3 +1,4 @@
+using VishwakarmaKaushal.Application.Common;
 using VishwakarmaKaushal.Domain.Common;
 
 namespace VishwakarmaKaushal.Application.Providers;
@@ -34,7 +35,7 @@ public sealed record ProviderSearchItem(
 /// CityLive: the city is open to customers. ServiceOffered: the service (or one of the trade's services) is offered in
 /// that city. Items are empty when either is false.
 /// </summary>
-public sealed record ProviderSearchResult(bool CityLive, bool ServiceOffered, int Total, IReadOnlyList<ProviderSearchItem> Items);
+public sealed record ProviderSearchResult(bool CityLive, bool ServiceOffered, int Total, IReadOnlyList<ProviderSearchItem> Items, int Page, int PageSize);
 
 public interface IProviderSearchRepository
 {
@@ -54,16 +55,13 @@ public interface IProviderSearchRepository
 /// </summary>
 public sealed class ProviderSearch(IProviderSearchRepository repository)
 {
-    public const int PageSize = 20;
-
-    public async Task<ProviderSearchResult> SearchAsync(Guid categoryId, Guid cityId, int? page, CancellationToken ct)
+    public async Task<ProviderSearchResult> SearchAsync(Guid categoryId, Guid cityId, PageRequest page, CancellationToken ct)
     {
         var (cityLive, serviceOffered) = await repository.GetAvailabilityAsync(categoryId, cityId, ct).ConfigureAwait(false);
-        if (!cityLive || !serviceOffered) return new ProviderSearchResult(cityLive, serviceOffered, 0, []);
+        if (!cityLive || !serviceOffered) return new ProviderSearchResult(cityLive, serviceOffered, 0, [], page.Page, page.PageSize);
 
-        var pageNumber = Math.Clamp(page ?? 1, 1, 500);
-        var (total, items) = await repository.SearchAsync(categoryId, cityId, (pageNumber - 1) * PageSize, PageSize, ct).ConfigureAwait(false);
-        return new ProviderSearchResult(true, true, total, items);
+        var (total, items) = await repository.SearchAsync(categoryId, cityId, page.Skip, page.PageSize, ct).ConfigureAwait(false);
+        return new ProviderSearchResult(true, true, total, items, page.Page, page.PageSize);
     }
 
     /// <summary>The professional and price shown on the booking page.</summary>

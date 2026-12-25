@@ -31,17 +31,18 @@ internal static class ReviewEndpoints
                 + "(admin setting booking.review_window_days). Published at once; the other side is told.");
 
         api.MapGet("/providers/{id:guid}/reviews", async Task<Results<Ok<PagedResult<ProviderReview>>, ProblemHttpResult>> (Guid id,
-                int? page, ReviewQueries q, HttpContext http, CancellationToken ct) => Respond(await q.ListForProviderAsync(id, page, ct), http))
+                int? page, int? pageSize, PaginationPolicy paging, ReviewQueries q, HttpContext http, CancellationToken ct) =>
+                Respond(await q.ListForProviderAsync(id, paging.Request(page, pageSize), ct), http))
             .WithTags("Providers")
             .AllowAnonymous()
-            .WithSummary("What customers said about an approved professional: published reviews, newest first, 10 per page. "
+            .WithSummary("What customers said about an approved professional: published reviews, newest first, a page at a time. "
                 + "Only the customer's first name is shown.");
 
         var admin = api.MapGroup("/admin/reviews").WithTags("Admin").RequirePermission(Permissions.ReviewModerate);
 
-        admin.MapGet("", (string? status, string? author, int? page, ReviewQueries q, CancellationToken ct) =>
-                q.ListForAdminAsync(status, author, page, ct))
-            .WithSummary("All reviews, newest first, 20 per page. status: published or hidden; author: customer or provider.");
+        admin.MapGet("", (string? status, string? author, int? page, int? pageSize, PaginationPolicy paging, ReviewQueries q,
+                CancellationToken ct) => q.ListForAdminAsync(status, author, paging.Request(page, pageSize), ct))
+            .WithSummary("All reviews, newest first, a page at a time. status: published or hidden; author: customer or provider.");
 
         admin.MapPost("/{id:guid}/hide", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, HideReviewRequest b,
                 ReviewModeration m, HttpContext http, CancellationToken ct) => NoContentOr(await m.HideAsync(id, b.Reason, ct), http))

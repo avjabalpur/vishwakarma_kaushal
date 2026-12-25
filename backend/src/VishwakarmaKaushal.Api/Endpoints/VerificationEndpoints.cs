@@ -18,8 +18,8 @@ internal static class VerificationEndpoints
     {
         var group = api.MapGroup("/admin/verification").WithTags("Admin: verification");
 
-        group.MapGet("/applications", (string? status, int? page, int? pageSize, VerificationReview r, CancellationToken ct) =>
-                r.GetQueueAsync(status, new PageRequest(page, pageSize), ct))
+        group.MapGet("/applications", (string? status, int? page, int? pageSize, PaginationPolicy paging, VerificationReview r, CancellationToken ct) =>
+                r.GetQueueAsync(status, paging.Request(page, pageSize), ct))
             .RequirePermission(Permissions.VerificationReview)
             .WithSummary("Applications waiting for a decision (oldest first), or all with the given status.");
 

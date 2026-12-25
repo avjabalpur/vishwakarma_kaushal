@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Options;
+using VishwakarmaKaushal.Application.Common;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -82,6 +84,15 @@ public static class DependencyInjection
         services.AddSingleton(new DatabaseConnectionStrings(
             Database: database,
             Migrations: string.IsNullOrWhiteSpace(migrations) ? database : migrations));
+
+        services.AddOptions<PaginationPolicy>()
+            .Bind(configuration.GetSection(PaginationPolicy.SectionName))
+            .Validate(o => o.DefaultPage >= 1, "PaginationPolicy:DefaultPage must be 1 or more.")
+            .Validate(o => o.MaxPageSize is >= 1 and <= 200, "PaginationPolicy:MaxPageSize must be 1-200.")
+            .Validate(o => o.DefaultPageSize >= 1 && o.DefaultPageSize <= o.MaxPageSize,
+                "PaginationPolicy:DefaultPageSize must be 1 to PaginationPolicy:MaxPageSize.")
+            .ValidateOnStart();
+        services.AddSingleton(sp => sp.GetRequiredService<IOptions<PaginationPolicy>>().Value);
 
         services.AddOptions<DatabaseOptions>()
             .Bind(configuration.GetSection(DatabaseOptions.SectionName))

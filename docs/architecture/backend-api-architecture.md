@@ -793,7 +793,7 @@ Rules:
 | JSON | `camelCase`, enums as strings (`"underReview"`), `null` fields omitted |
 | Dates | ISO 8601 UTC: `2026-12-05T10:30:00Z` |
 | Money | integer paise: `{ "amountPaise": 25000, "currency": "INR" }` |
-| Pagination | `?page=1&pageSize=20` (max 50), response `{ items, page, pageSize, totalCount }`. Search may move to cursor pagination later |
+| Pagination | Every list takes `?page=&pageSize=`, response `{ items, page, pageSize, totalCount }`. Missing values come from the `PaginationPolicy` appsettings section (`DefaultPage` 1, `DefaultPageSize` 10, `MaxPageSize` 50; validated at startup); a larger `pageSize` is cut to the maximum. Endpoints build the page with `PaginationPolicy.Request(page, pageSize)`, never a hardcoded size. The web loads further pages as the user scrolls. Search may move to cursor pagination later |
 | Filtering | query parameters: `?categoryId=…&lat=…&lng=…&radiusKm=10` |
 | Errors | Problem Details + `errorCode` ([section 8](#8-error-handling)) |
 | Idempotency | `Idempotency-Key` header on "create" calls that matter (e.g. bookings, payments) so a retry on a flaky network doesn't create duplicates |
