@@ -31,7 +31,7 @@ tells the customer who will come, and sends that worker only after the customer 
 | B8 | A business booking can **start only after the customer confirms the worker**, and only with a **4-digit start code** the customer gives the worker at the door. The business enters it to start. 5 wrong codes replace the code (same rule as the completion code). Individual professionals start without a code, as today. |
 | B9 | The worker can be changed (reassigned) until the work starts. After that the worker on record is fixed for the booking. Every assignment is kept as history (who was proposed, the customer's answer) and shown to admins. |
 | B10 | Customers see a **"Verified business"** badge (vs. "Verified professional") and the team size band on cards and the public page. The worker's name is shown on the booking, never on public pages. |
-| B11 | Account type can be changed only **before approval**. After approval a switch goes through an admin (not built now). |
+| B11 | The professional can change the account type only **before approval**. After approval an **admin** switches it (individual ⇄ business) from the provider's admin page: business name, team size and the admin's confirmation that the owner accepted the responsibility terms, plus a reason the professional sees. Audited (`provider.account_type_changed`, old and new values), permission `providers.manage`, notification `provider.account_type_changed`. Ratings, reviews, documents and past bookings stay. Bookings already confirmed keep the flow they started with: switching to business adds no worker step or start code to them (the start code applies only to bookings that got one); switching to individual removes the start codes of confirmed bookings. |
 | B12 | Reviews and ratings belong to the business. The worker's name stays on the booking, for the business's own use and for complaints. |
 
 ## 3. What changes for each person
@@ -127,6 +127,7 @@ ALTER TABLE bookings
 | `PUT` | `/bookings/{id}/worker` | provider (business) | `{ name, phone }` |
 | `POST` | `/bookings/{id}/worker/answer` | customer | `{ confirm, note? }` |
 | `POST` | `/bookings/{id}/start` | provider | `{ code }` (required for a business; the body stays optional for individuals) |
+| `PUT` | `/admin/providers/{id}/account-type` | admin (`providers.manage`) | `{ accountType, businessName?, teamSizeBand?, termsConfirmed, reason }` |
 
 Responses add:
 - Provider profile / onboarding: `accountType`, `teamSizeBand`; onboarding state adds `businessFeePaise` for the band.
@@ -159,7 +160,7 @@ and `booking.worker_change_requested` (business).
 - Manager logins for a business (more than one person managing the account).
 - Worker photo, and a check that the worker's phone answers (OTP to the worker).
 - Collecting the business fee (payments are deferred).
-- Admin tools to change an approved provider's account type, or flag a band that looks too small.
+- An admin flag for a team size band that looks too small for the number of jobs.
 - Different badges or ranking rules for businesses in search.
 
 ## 9. Open questions for the owner / investor

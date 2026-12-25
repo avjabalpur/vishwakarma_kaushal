@@ -1513,6 +1513,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/providers/{id}/account-type": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Switches a professional between individual and business (with business name, team size band and the owner's acceptance of responsibility). Audited; the professional is notified with the reason. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AccountTypeChangeRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/providers/{id}/reactivate": {
         parameters: {
             query?: never;
@@ -5583,6 +5623,14 @@ export interface components {
     schemas: {
         AcceptBookingRequest: {
             timeSlot: null | string;
+        };
+        AccountTypeChangeRequest: {
+            accountType: null | string;
+            businessName?: null | string;
+            teamSizeBand?: null | string;
+            /** @default false */
+            termsConfirmed: boolean;
+            reason?: null | string;
         };
         AddressDto: {
             /** Format: uuid */

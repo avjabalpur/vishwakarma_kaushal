@@ -453,6 +453,22 @@
       "none": "No PM Vishwakarma certificate or ID card uploaded.",
       "confirm": "Confirm certificate",
       "remove": "Remove confirmation"
+    },
+    "accountType": {
+      "title": "Account type",
+      "individual": "Individual professional",
+      "business": "Business: {name} · {size}",
+      "toBusiness": "Change to business account",
+      "toIndividual": "Change to individual account",
+      "businessName": "Business name",
+      "teamSize": "Team size",
+      "teamSizePlaceholder": "Choose the team size",
+      "termsConfirmed": "The owner has accepted that they are responsible for the conduct and work of every worker they send to customers.",
+      "reason": "Reason",
+      "reasonHint": "5 to 500 characters. The professional sees it, and it is kept in the audit log.",
+      "bookingsNote": "Ratings, reviews, documents and past bookings stay. Bookings already confirmed keep the way they started; new bookings follow the new account type.",
+      "confirmBusiness": "Change to business",
+      "confirmIndividual": "Change to individual"
     }
   },
   "documentTypes": {

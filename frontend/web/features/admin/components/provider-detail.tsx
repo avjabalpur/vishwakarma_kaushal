@@ -1,4 +1,4 @@
-import { ArrowLeft, Award, BadgeIndianRupee, Gift, ShieldAlert } from "lucide-react";
+import { ArrowLeft, Award, BadgeIndianRupee, Gift, ShieldAlert, Users } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { type ReactNode, Suspense } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -11,6 +11,8 @@ import { Link } from "@/i18n/navigation";
 import { formatDate, formatDateTime } from "@/lib/format-date";
 import { formatPaise } from "@/lib/format-money";
 import { formatIndianPhone } from "@/lib/format-phone";
+import { isTeamSizeBand } from "@/lib/team-size";
+import { AccountTypeChange } from "./account-type-change";
 import { applicationStatusVariant } from "../lib/application-status";
 import { providerStatusVariant } from "../lib/provider-status";
 import { getAdminProvider } from "../queries/admin-queries";
@@ -189,6 +191,27 @@ export async function ProviderDetail({ id }: { id: string }) {
               <ProviderStatusActions providerId={account.providerId} status={profile.status} />
             ) : (
               <p className="text-sm text-muted-foreground">{t("noPermission")}</p>
+            )}
+          </Section>
+
+          <Section title={t("accountType.title")} icon={<Users />}>
+            <p className="mb-3 text-sm">
+              {profile.accountType === "business"
+                ? t("accountType.business", {
+                    name: profile.businessName ?? "—",
+                    size: isTeamSizeBand(profile.teamSizeBand)
+                      ? tCommon(`teamSize.${profile.teamSizeBand}`)
+                      : "—",
+                  })
+                : t("accountType.individual")}
+            </p>
+            {can("providers.manage") && (
+              <AccountTypeChange
+                key={profile.accountType}
+                providerId={account.providerId}
+                accountType={profile.accountType}
+                businessName={profile.businessName ?? null}
+              />
             )}
           </Section>
 
