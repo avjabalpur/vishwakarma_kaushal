@@ -1269,6 +1269,7 @@ Plain SQL files in `backend/database/migrations/`, embedded into the API and app
 | `0038_account_type_requests.sql` | `account_type_requests`: approved professionals ask to switch individual/business; one waiting per professional (`ux_account_type_requests_pending`) |
 | `0039_provider_visit_charge.sql` | One visit charge per professional (`providers.visit_fee_paise`, `visit_fee_waived_above_paise`) for every booking; per-visit services become on inspection; drops `provider_services.visit_fee_waived_above_paise` and `ck_bookings_visit_fee` |
 | `0040_visit_fee_requests.sql` | `visit_fee_requests`: after approval a visit charge change waits for an admin; keeps the charge it replaced and the reason; one waiting per professional (`ux_visit_fee_requests_pending`) |
+| `0041_admin_booking_views.sql` | Partial indexes for the admin booking views: open bookings by schedule (`ix_bookings_open_schedule`), closed ones by schedule, newest first (`ix_bookings_closed_schedule`) |
 
 Rules:
 - **Never edit an applied migration**; add a new one.

@@ -12,6 +12,7 @@ import { formatBookingDate } from "../lib/dates";
 import { creditPaise, offerDiscountPaise, payablePaise } from "../lib/offer";
 import { ADMIN_BOOKINGS_PATH } from "../lib/paths";
 import { BOOKING_STATUSES, toTimeSlot, type AdminBookingView } from "../types/booking";
+import { AdminBookingTracker } from "./admin-booking-tracker";
 import { AdminCancelBooking } from "./admin-cancel-booking";
 import { BookingStatusBadge } from "./booking-status-badge";
 import { BookingWorkerSection } from "./booking-worker";
@@ -67,6 +68,8 @@ export async function AdminBookingDetail({ view }: { view: AdminBookingView }) {
           {booking.reason}
         </p>
       )}
+
+      <AdminBookingTracker view={view} />
 
       <div className="grid gap-5 md:grid-cols-2">
         <Block title={t("service")}>

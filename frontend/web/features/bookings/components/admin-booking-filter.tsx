@@ -11,7 +11,14 @@ import { ADMIN_BOOKINGS_PATH } from "../lib/paths";
 import { BOOKING_STATUSES } from "../types/booking";
 
 /** Search and status for the admin booking list. Kept in the URL, so a filtered list can be shared. */
-export function AdminBookingFilter({ initial }: { initial: { search?: string; status?: string } }) {
+export function AdminBookingFilter({
+  view,
+  initial,
+}: {
+  /** The list view (tab) to keep while searching; "current" is the default and stays out of the URL. */
+  view: string;
+  initial: { search?: string; status?: string };
+}) {
   const t = useTranslations("bookings.admin");
   const tStatus = useTranslations("bookings.status");
   const tCommon = useTranslations("common");
@@ -22,6 +29,7 @@ export function AdminBookingFilter({ initial }: { initial: { search?: string; st
   function submit(event: FormEvent) {
     event.preventDefault();
     const query: Record<string, string> = {};
+    if (view !== "current") query.view = view;
     if (search.trim()) query.search = search.trim();
     if (status) query.status = status;
     router.push({ pathname: ADMIN_BOOKINGS_PATH, query });

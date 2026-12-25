@@ -5422,12 +5422,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Every booking, newest first, 20 per page. status: requested, confirmed, in_progress, completed, declined, cancelled or expired. search: booking code, phone number (last digits) or part of a name. */
+        /** Bookings, 20 per page. view: current (in progress, or due today or overdue), upcoming (later days) or past (closed), sorted by schedule; none: every booking, newest first. status: requested, confirmed, in_progress, completed, declined, cancelled or expired. search: booking code, phone number (last digits) or part of a name. */
         get: {
             parameters: {
                 query?: {
                     status?: string;
                     search?: string;
+                    view?: string;
                     page?: number | string;
                 };
                 header?: never;
@@ -5443,6 +5444,42 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["PagedResultOfAdminBookingListItem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bookings/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many bookings are current, upcoming, past and overdue (India's date). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminBookingCounts"];
                     };
                 };
             };
@@ -6094,6 +6131,16 @@ export interface components {
             updatedAt: string;
             updatedByName: null | string;
         };
+        AdminBookingCounts: {
+            /** Format: int32 */
+            current: number | string;
+            /** Format: int32 */
+            upcoming: number | string;
+            /** Format: int32 */
+            past: number | string;
+            /** Format: int32 */
+            overdue: number | string;
+        };
         AdminBookingEvent: {
             fromStatus: null | string;
             toStatus: string;
@@ -6124,6 +6171,8 @@ export interface components {
             totalPaise: null | number | string;
             /** Format: date-time */
             createdAt: string;
+            /** @default false */
+            overdue: boolean;
         };
         AdminBookingView: {
             booking: components["schemas"]["BookingDetail"];

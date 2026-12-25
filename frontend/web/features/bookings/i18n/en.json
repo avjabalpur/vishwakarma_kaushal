@@ -347,7 +347,7 @@
   },
   "admin": {
     "title": "Bookings",
-    "description": "Every booking on the platform. Search, open one to see both sides and its history, and cancel it when needed.",
+    "description": "Every booking on the platform: what is happening now, what is coming up and what is finished. Open one to track it, see both sides and cancel it when needed.",
     "detailTitle": "Booking",
     "searchLabel": "Search",
     "searchHint": "Booking code, phone number or name",
@@ -389,6 +389,45 @@
       "reasonHint": "5 to 500 characters. The customer and the professional will see it.",
       "confirm": "Cancel booking",
       "keep": "Keep booking"
+    },
+    "overdue": "Overdue",
+    "views": {
+      "label": "Which bookings",
+      "current": "Current",
+      "upcoming": "Upcoming",
+      "past": "Past",
+      "all": "All",
+      "overdueNote": "{count, plural, one {# booking is} other {# bookings are}} overdue: the day has passed and the work has not started. See Current."
+    },
+    "tracker": {
+      "title": "Progress",
+      "steps": {
+        "booked": "Booked",
+        "accepted": "Accepted by the professional",
+        "worker": "Worker confirmed by the customer",
+        "workerNamed": "Worker {name} confirmed",
+        "started": "Work started",
+        "completed": "Completed"
+      },
+      "states": {
+        "done": "done",
+        "current": "now",
+        "todo": "not yet",
+        "ended": "ended"
+      },
+      "now": {
+        "label": "Now:",
+        "requested": "Waiting for the professional to accept or decline, by {time}.",
+        "workerMissing": "Waiting for the business to name the worker who will come.",
+        "workerPending": "Waiting for the customer to confirm {name}.",
+        "workerChange": "The customer asked for someone else. Waiting for the business to name another worker.",
+        "confirmed": "Scheduled for {when}. Waiting for the work to start.",
+        "quotationWaiting": "Work started. Waiting for the customer to answer the quotation.",
+        "priceMissing": "Work started. Waiting for the professional to send the price.",
+        "inProgress": "Work in progress. The professional finishes it with the customer's code.",
+        "completed": "Finished. Total {total}.",
+        "overdue": "Overdue: it was due {when} and the work has not started. Contact the professional or the customer."
+      }
     }
   },
   "worker": {
