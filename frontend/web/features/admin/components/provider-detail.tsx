@@ -14,6 +14,7 @@ import { formatPaise } from "@/lib/format-money";
 import { formatIndianPhone } from "@/lib/format-phone";
 import { isTeamSizeBand } from "@/lib/team-size";
 import { AccountTypeChange } from "./account-type-change";
+import { VisitFeeChange } from "./visit-fee-change";
 import { applicationStatusVariant } from "../lib/application-status";
 import { providerStatusVariant } from "../lib/provider-status";
 import { getAdminProvider } from "../queries/admin-queries";
@@ -132,6 +133,14 @@ export async function ProviderDetail({ id }: { id: string }) {
               visitFeePaise={profile.visitFeePaise}
               visitFeeWaivedAbovePaise={profile.visitFeeWaivedAbovePaise}
             />
+            {can("providers.manage") && (
+              <VisitFeeChange
+                key={`${profile.visitFeePaise ?? "free"}-${profile.visitFeeWaivedAbovePaise ?? ""}`}
+                providerId={account.providerId}
+                visitFeePaise={profile.visitFeePaise}
+                waivedAbovePaise={profile.visitFeeWaivedAbovePaise}
+              />
+            )}
             {detail.services.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t("noServices")}</p>
             ) : (

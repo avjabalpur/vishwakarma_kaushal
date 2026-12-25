@@ -203,4 +203,8 @@ The investor asked for the visit charge to be set once per professional, not per
   `POST`/`DELETE /me/provider/visit-fee-request` (latest in `GET /me/provider/onboarding` as `visitFeeRequest`),
   `GET /admin/visit-fee-requests?status=`, `POST /admin/visit-fee-requests/{id}/decision` `{ approve, reason? }`
   (permission `providers.manage`).
+- Admins can also **change the charge directly** on the professional's admin page (Services section): new charge (or
+  free), waiver amount and a reason the professional sees; notified and audited as `provider.visit_fee_changed` with
+  the old and new charge. Refused while the professional has a request waiting (answer it instead):
+  `PUT /admin/providers/{id}/visit-fee` `{ visitFeePaise, waivedAbovePaise?, reason }`.
 

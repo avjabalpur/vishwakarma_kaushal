@@ -470,6 +470,16 @@
       "bookingsNote": "Ratings, reviews, documents and past bookings stay. Bookings already confirmed keep the way they started; new bookings follow the new account type.",
       "confirmBusiness": "Change to business",
       "confirmIndividual": "Change to individual"
+    },
+    "visitFee": {
+      "change": "Change visit charge",
+      "fee": "Visit charge (₹)",
+      "feeHint": "Leave empty for free visits.",
+      "waivedAbove": "No visit charge if the work costs more than (₹, optional)",
+      "reason": "Reason",
+      "reasonHint": "5 to 500 characters. The professional sees it, and it is kept in the audit log.",
+      "bookingsNote": "New bookings use the new charge; bookings already made keep theirs. If the professional has a request waiting, answer it in Visit charge requests instead.",
+      "save": "Save visit charge"
     }
   },
   "documentTypes": {

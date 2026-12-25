@@ -1553,6 +1553,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/providers/{id}/visit-fee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Changes a professional's visit charge directly (paise; null: free visits), with a reason they see. Refused while a request is waiting. Audited. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VisitFeeChangeAdminRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/account-type-requests": {
         parameters: {
             query?: never;
@@ -7754,6 +7794,13 @@ export interface components {
             phone: null | string;
             code: null | string;
             referralCode?: null | string;
+        };
+        VisitFeeChangeAdminRequest: {
+            /** Format: int64 */
+            visitFeePaise: null | number | string;
+            /** Format: int64 */
+            waivedAbovePaise?: null | number | string;
+            reason?: null | string;
         };
         VisitFeeChangeRequest: {
             /** Format: int64 */

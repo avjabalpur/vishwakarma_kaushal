@@ -126,7 +126,9 @@
       "account_type_request_decided": "This request was already answered or withdrawn. Refresh the page.",
       "account_type_request_reason": "Give a reason of 5 to 500 characters for a rejection.",
       "visit_fee_request_not_found": "Request not found.",
-      "visit_fee_request_decided": "This request was already answered or withdrawn. Refresh the page."
+      "visit_fee_request_decided": "This request was already answered or withdrawn. Refresh the page.",
+      "visit_fee_invalid": "Enter a visit charge different from the current one (₹1 to ₹1,00,000, or empty for free visits) and a reason of 5 to 500 characters.",
+      "visit_fee_request_waiting": "This professional has a visit charge request waiting. Approve or reject it in Visit charge requests first."
     },
     "forbidden": "You don't have permission to do this.",
     "provider": {

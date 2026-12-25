@@ -16,6 +16,7 @@ const MESSAGE_KEYS = {
   "provider.portfolio_restored": "provider_portfolio_restored",
   "provider.account_type_changed": "provider_account_type_changed",
   "provider.visit_fee_moved": "provider_visit_fee_moved",
+  "provider.visit_fee_changed": "provider_visit_fee_changed",
   "provider.visit_fee_request_approved": "provider_visit_fee_request_approved",
   "provider.visit_fee_request_rejected": "provider_visit_fee_request_rejected",
   "provider.account_type_request_approved": "provider_account_type_request_approved",
