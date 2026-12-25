@@ -22,18 +22,20 @@ public sealed class AdminQueries(IAdminReadRepository repository, IProviderRepos
     }
 
     /// <summary>Account type requests; status: pending (default), approved, rejected or withdrawn.</summary>
-    public Task<PagedResult<AdminAccountTypeRequest>> GetAccountTypeRequestsAsync(string? status, PageRequest page, CancellationToken ct) =>
-        repository.GetAccountTypeRequestsAsync(Clean(status), page, ct);
+    public Task<PagedResult<AdminAccountTypeRequest>> GetAccountTypeRequestsAsync(string? status, ListQuery list, PageRequest page,
+        CancellationToken ct) =>
+        repository.GetAccountTypeRequestsAsync(Clean(status), list, page, ct);
 
     /// <summary>Visit charge requests; status: pending (default), approved, rejected or withdrawn.</summary>
-    public Task<PagedResult<AdminVisitFeeRequest>> GetVisitFeeRequestsAsync(string? status, PageRequest page, CancellationToken ct) =>
-        repository.GetVisitFeeRequestsAsync(Clean(status), page, ct);
+    public Task<PagedResult<AdminVisitFeeRequest>> GetVisitFeeRequestsAsync(string? status, ListQuery list, PageRequest page,
+        CancellationToken ct) =>
+        repository.GetVisitFeeRequestsAsync(Clean(status), list, page, ct);
 
-    public Task<PagedResult<AdminProviderListItem>> GetProvidersAsync(AdminProviderFilter filter, PageRequest page, CancellationToken ct)
+    public Task<PagedResult<AdminProviderListItem>> GetProvidersAsync(AdminProviderFilter filter, ListQuery list, PageRequest page,
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(filter);
-        return repository.GetProvidersAsync(
-            filter with { Search = Clean(filter.Search), Status = Clean(filter.Status), FollowUp = Clean(filter.FollowUp) }, page, ct);
+        return repository.GetProvidersAsync(filter with { Status = Clean(filter.Status), FollowUp = Clean(filter.FollowUp) }, list, page, ct);
     }
 
     /// <summary>Everything an admin needs about one professional: account, profile, services, applications, fee and kit.</summary>
@@ -57,8 +59,9 @@ public sealed class AdminQueries(IAdminReadRepository repository, IProviderRepos
 
     public Task<IReadOnlyList<AdminEvidenceType>> GetEvidenceTypesAsync(CancellationToken ct) => repository.GetEvidenceTypesAsync(ct);
 
-    public Task<PagedResult<AdminUserListItem>> GetUsersAsync(string? search, string? role, string? status, PageRequest page, CancellationToken ct) =>
-        repository.GetUsersAsync(Clean(search), Clean(role), Clean(status), page, ct);
+    public Task<PagedResult<AdminUserListItem>> GetUsersAsync(string? role, string? status, ListQuery list, PageRequest page,
+        CancellationToken ct) =>
+        repository.GetUsersAsync(Clean(role), Clean(status), list, page, ct);
 
     public async Task<Result<AdminUserDetail>> GetUserAsync(Guid userId, CancellationToken ct) =>
         await repository.GetUserAsync(userId, ct).ConfigureAwait(false) is { } user ? user : AdminErrors.UserNotFound;
@@ -74,8 +77,8 @@ public sealed class AdminQueries(IAdminReadRepository repository, IProviderRepos
     public async Task<Result<AdminRegionServices>> GetRegionServicesAsync(Guid cityId, CancellationToken ct) =>
         await repository.GetRegionServicesAsync(cityId, ct).ConfigureAwait(false) is { } services ? services : AdminErrors.RegionNotFound;
 
-    public Task<PagedResult<AuditLogItem>> GetAuditLogAsync(string? entityType, PageRequest page, CancellationToken ct) =>
-        repository.GetAuditLogAsync(Clean(entityType), page, ct);
+    public Task<PagedResult<AuditLogItem>> GetAuditLogAsync(string? entityType, ListQuery list, PageRequest page, CancellationToken ct) =>
+        repository.GetAuditLogAsync(Clean(entityType), list, page, ct);
 
     private static string? Clean(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim()[..Math.Min(value.Trim().Length, 80)];

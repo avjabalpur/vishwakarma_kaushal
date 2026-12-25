@@ -25,18 +25,15 @@ public sealed class AdminBookings(
         BookingStatus.Declined, BookingStatus.Cancelled, BookingStatus.Expired,
     ];
 
-    /// <summary>20 per page. A status other than a known one means all; search is trimmed and ignored when empty.</summary>
-    public Task<PagedResult<AdminBookingListItem>> ListAsync(string? status, string? search, string? view, PageRequest page, CancellationToken ct)
-    {
-        var text = search?.Trim();
-        return bookings.ListForAdminAsync(
+    /// <summary>A status other than a known one means all; the list query holds the search and sort.</summary>
+    public Task<PagedResult<AdminBookingListItem>> ListAsync(string? status, string? view, ListQuery list, PageRequest page, CancellationToken ct) =>
+        bookings.ListForAdminAsync(
             status is not null && Statuses.Contains(status) ? status : null,
-            string.IsNullOrEmpty(text) ? null : text[..Math.Min(text.Length, 100)],
             view is not null && AdminBookingViews.All.Contains(view) ? view : null,
             BookingTime.TodayInIndia(clock.UtcNow),
+            list,
             page,
             ct);
-    }
 
     /// <summary>How many bookings are current, upcoming, past and overdue today (India's date).</summary>
     public Task<AdminBookingCounts> CountsAsync(CancellationToken ct) => bookings.CountForAdminAsync(BookingTime.TodayInIndia(clock.UtcNow), ct);

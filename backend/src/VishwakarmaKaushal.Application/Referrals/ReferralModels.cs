@@ -166,7 +166,7 @@ public interface IReferralRepository
     /// <summary>Uses part of a credit on a booking; the reward becomes 'used' when nothing is left.</summary>
     Task UseCreditAsync(Guid rewardId, Guid bookingId, long amountPaise, DateTimeOffset now, CancellationToken ct);
 
-    Task<PagedResult<AdminReferral>> GetReferralsAsync(string? status, string? search, PageRequest page, CancellationToken ct);
+    Task<PagedResult<AdminReferral>> GetReferralsAsync(string? status, ListQuery list, PageRequest page, CancellationToken ct);
 
     Task<ReferralSummary> GetSummaryAsync(CancellationToken ct);
 

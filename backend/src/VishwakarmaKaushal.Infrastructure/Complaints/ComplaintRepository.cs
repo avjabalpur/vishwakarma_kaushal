@@ -1,6 +1,7 @@
 using Dapper;
 using VishwakarmaKaushal.Application.Common;
 using VishwakarmaKaushal.Application.Complaints;
+using VishwakarmaKaushal.Infrastructure.Common;
 using VishwakarmaKaushal.Infrastructure.Persistence;
 
 namespace VishwakarmaKaushal.Infrastructure.Complaints;
@@ -36,10 +37,18 @@ public sealed class ComplaintRepository(DbSession session) : IComplaintRepositor
         .Select(r => new BookingComplaint(r.Id, r.Reason, r.Description, r.Status, r.ResolutionNote, DbTime.ToOffset(r.CreatedAt),
             DbTime.ToOffset(r.ResolvedAt))).ToList();
 
-    public async Task<PagedResult<AdminComplaint>> ListForAdminAsync(string? status, PageRequest page, CancellationToken ct)
+    private static readonly Dictionary<string, string> AdminColumns = new()
     {
+        ["createdAt"] = "x.created_at",
+        ["resolvedAt"] = "x.resolved_at",
+        ["code"] = "b.code",
+    };
+
+    public async Task<PagedResult<AdminComplaint>> ListForAdminAsync(string? status, ListQuery list, PageRequest page, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(list);
         ArgumentNullException.ThrowIfNull(page);
-        var rows = await QueryAsync<Row>("""
+        var rows = await QueryAsync<Row>($$"""
             SELECT x.id AS Id, x.booking_id AS BookingId, b.code AS BookingCode, b.status AS BookingStatus,
                    COALESCE(en.name, c.slug) AS ServiceNameEn, COALESCE(hi.name, en.name, c.slug) AS ServiceNameHi,
                    x.reason AS Reason, x.description AS Description, x.status AS Status,
@@ -59,9 +68,12 @@ public sealed class ComplaintRepository(DbSession session) : IComplaintRepositor
             LEFT JOIN users au ON au.id = x.assigned_to
             LEFT JOIN users ru ON ru.id = x.resolved_by
             WHERE (@Status::text IS NULL OR x.status = @Status)
-            ORDER BY x.created_at DESC
+              AND (@Search::text IS NULL OR b.code = upper(@Code) OR x.description ILIKE @Search
+                   OR cu.display_name ILIKE @Search OR pu.display_name ILIKE @Search OR p.business_name ILIKE @Search
+                   OR cu.phone_e164 LIKE @Digits OR pu.phone_e164 LIKE @Digits)
+            ORDER BY {{SqlSort.OrderBy(list.Sort, AdminColumns, "x.created_at DESC, x.id", "x.id")}}
             OFFSET @Skip LIMIT @Take
-            """, new { Status = status, page.Skip, Take = page.PageSize }, ct).ConfigureAwait(false);
+            """, new { Status = status, Search = SqlSort.Contains(list.Search), Digits = SqlSort.Digits(list.Search), Code = list.Search, page.Skip, Take = page.PageSize }, ct).ConfigureAwait(false);
 
         var items = rows.Select(r => new AdminComplaint(r.Id, r.BookingId, r.BookingCode, r.BookingStatus, r.ServiceNameEn, r.ServiceNameHi,
             r.Reason, r.Description, r.Status, r.CustomerName, r.CustomerPhone, r.ProviderName, r.ProviderPhone, r.AssignedToName,

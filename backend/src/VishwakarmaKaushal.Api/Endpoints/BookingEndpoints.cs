@@ -238,11 +238,13 @@ internal static class BookingEndpoints
         // Admins: every booking, with contacts and history; cancel an open one.
         var admin = api.MapGroup("/admin/bookings").WithTags("Admin").RequirePermission(Permissions.BookingManage);
 
-        admin.MapGet("", (string? status, string? search, string? view, int? page, int? pageSize, PaginationPolicy paging,
-                AdminBookings b, CancellationToken ct) => b.ListAsync(status, search, view, paging.Request(page, pageSize), ct))
+        admin.MapGet("", (string? status, string? search, string? view, string? sort, string? dir, int? page, int? pageSize,
+                PaginationPolicy paging, AdminBookings b, CancellationToken ct) =>
+                b.ListAsync(status, view, ListSorts.Bookings.Query(search, sort, dir), paging.Request(page, pageSize), ct))
             .WithSummary("Bookings, a page at a time. view: current (in progress, or due today or overdue), upcoming (later days) or past "
                 + "(closed), sorted by schedule; none: every booking, newest first. status: requested, confirmed, in_progress, completed, "
-                + "declined, cancelled or expired. search: booking code, phone number (last digits) or part of a name.");
+                + "declined, cancelled or expired. search: booking code, phone number (last digits) or part of a name. sort (replaces the view's order): scheduled, "
+                + "createdAt, total or code; dir: asc or desc.");
 
         admin.MapGet("/counts", (AdminBookings b, CancellationToken ct) => b.CountsAsync(ct))
             .WithSummary("How many bookings are current, upcoming, past and overdue (India's date).");

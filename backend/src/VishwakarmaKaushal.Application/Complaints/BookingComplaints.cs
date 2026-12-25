@@ -45,9 +45,9 @@ public sealed class BookingComplaints(
     public Task<IReadOnlyList<BookingComplaint>> ListMineAsync(Guid bookingId, CancellationToken ct) =>
         complaints.ListForBookingAsync(bookingId, currentUser.RequireUserId(), ct);
 
-    /// <summary>Admin queue, 20 per page, newest first. A status other than a known one means all.</summary>
-    public Task<PagedResult<AdminComplaint>> ListAsync(string? status, PageRequest page, CancellationToken ct) =>
-        complaints.ListForAdminAsync(status is not null && ComplaintStatuses.All.Contains(status) ? status : null, page, ct);
+    /// <summary>Admin queue, newest first unless sorted. A status other than a known one means all.</summary>
+    public Task<PagedResult<AdminComplaint>> ListAsync(string? status, ListQuery list, PageRequest page, CancellationToken ct) =>
+        complaints.ListForAdminAsync(status is not null && ComplaintStatuses.All.Contains(status) ? status : null, list, page, ct);
 
     /// <summary>in_review (note optional), resolved or rejected (note required, shown to the customer).</summary>
     public async Task<Result> RespondAsync(Guid id, ComplaintResponseInput input, CancellationToken ct)

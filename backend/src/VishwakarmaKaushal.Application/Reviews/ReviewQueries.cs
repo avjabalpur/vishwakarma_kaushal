@@ -13,10 +13,11 @@ public sealed class ReviewQueries(IReviewRepository reviews)
     }
 
     /// <summary>Admin list. Status: published or hidden; author: customer or provider; anything else means all.</summary>
-    public Task<PagedResult<AdminReview>> ListForAdminAsync(string? status, string? author, PageRequest page, CancellationToken ct) =>
+    public Task<PagedResult<AdminReview>> ListForAdminAsync(string? status, string? author, ListQuery list, PageRequest page, CancellationToken ct) =>
         reviews.ListForAdminAsync(
             status is not null && ReviewStatuses.All.Contains(status) ? status : null,
             author is not null && ReviewAuthors.All.Contains(author) ? author : null,
+            list,
             page,
             ct);
 }

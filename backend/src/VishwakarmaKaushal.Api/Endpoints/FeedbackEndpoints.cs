@@ -37,10 +37,12 @@ internal static class FeedbackEndpoints
 
         var admin = api.MapGroup("/admin/feedback").WithTags("Admin").RequirePermission(Permissions.FeedbackManage);
 
-        admin.MapGet("", (string? status, string? kind, int? page, int? pageSize, PaginationPolicy paging, FeedbackManagement m,
-                CancellationToken ct) => m.ListAsync(status, kind, paging.Request(page, pageSize), ct))
+        admin.MapGet("", (string? status, string? kind, string? search, string? sort, string? dir, int? page, int? pageSize,
+                PaginationPolicy paging, FeedbackManagement m, CancellationToken ct) =>
+                m.ListAsync(status, kind, ListSorts.Feedback.Query(search, sort, dir), paging.Request(page, pageSize), ct))
             .WithSummary("All feedback, newest first, a page at a time. status: open, in_review, resolved or closed; "
-                + "kind: feedback, suggestion or complaint.");
+                + "kind: feedback, suggestion or complaint. search: the message, or the sender's name or phone; sort: createdAt or repliedAt; "
+                + "dir: asc or desc.");
 
         admin.MapPost("/{id:guid}/respond", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, RespondToFeedbackRequest b,
                 FeedbackManagement m, HttpContext http, CancellationToken ct) =>

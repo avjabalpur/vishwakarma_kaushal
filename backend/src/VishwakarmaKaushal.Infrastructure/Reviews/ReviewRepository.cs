@@ -1,6 +1,7 @@
 using Dapper;
 using VishwakarmaKaushal.Application.Common;
 using VishwakarmaKaushal.Application.Reviews;
+using VishwakarmaKaushal.Infrastructure.Common;
 using VishwakarmaKaushal.Infrastructure.Persistence;
 
 namespace VishwakarmaKaushal.Infrastructure.Reviews;
@@ -108,10 +109,17 @@ public sealed class ReviewRepository(DbSession session) : IReviewRepository
         return new PagedResult<ProviderReview>(items, page.Page, page.PageSize, rows.Count == 0 ? 0 : rows[0].Total);
     }
 
-    public async Task<PagedResult<AdminReview>> ListForAdminAsync(string? status, string? author, PageRequest page, CancellationToken ct)
+    private static readonly Dictionary<string, string> AdminColumns = new()
     {
+        ["createdAt"] = "r.created_at",
+        ["rating"] = "r.rating",
+    };
+
+    public async Task<PagedResult<AdminReview>> ListForAdminAsync(string? status, string? author, ListQuery list, PageRequest page, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(list);
         ArgumentNullException.ThrowIfNull(page);
-        var rows = await QueryAsync<AdminReviewRow>("""
+        var rows = await QueryAsync<AdminReviewRow>($$"""
             SELECT r.id AS Id, r.booking_id AS BookingId, b.code AS BookingCode, r.author AS Author, r.rating::int AS Rating,
                    r.comment AS Comment, r.status AS Status, r.hidden_reason AS HiddenReason, r.hidden_at AS HiddenAt,
                    COALESCE(hu.display_name, hu.phone_e164) AS HiddenByName, cu.display_name AS CustomerName,
@@ -128,9 +136,11 @@ public sealed class ReviewRepository(DbSession session) : IReviewRepository
             LEFT JOIN category_translations en ON en.category_id = c.id AND en.locale = 'en'
             LEFT JOIN category_translations hi ON hi.category_id = c.id AND hi.locale = 'hi'
             WHERE (@Status::text IS NULL OR r.status = @Status) AND (@Author::text IS NULL OR r.author = @Author)
-            ORDER BY r.created_at DESC
+              AND (@Search::text IS NULL OR r.comment ILIKE @Search OR b.code = upper(@Code) OR cu.display_name ILIKE @Search
+                   OR pu.display_name ILIKE @Search OR p.business_name ILIKE @Search)
+            ORDER BY {{SqlSort.OrderBy(list.Sort, AdminColumns, "r.created_at DESC, r.id", "r.id")}}
             OFFSET @Skip LIMIT @Take
-            """, new { Status = status, Author = author, page.Skip, Take = page.PageSize }, ct).ConfigureAwait(false);
+            """, new { Status = status, Author = author, Search = SqlSort.Contains(list.Search), Code = list.Search, page.Skip, Take = page.PageSize }, ct).ConfigureAwait(false);
 
         var items = rows.Select(r => new AdminReview(r.Id, r.BookingId, r.BookingCode, r.Author, r.Rating, r.Comment, r.Status, r.HiddenReason,
             DbTime.ToOffset(r.HiddenAt), r.HiddenByName, r.CustomerName, r.ProviderId, r.ProviderName, r.ServiceNameEn, r.ServiceNameHi,

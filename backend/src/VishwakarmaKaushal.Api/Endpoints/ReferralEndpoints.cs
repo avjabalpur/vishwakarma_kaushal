@@ -46,10 +46,12 @@ internal static class ReferralEndpoints
             .RequirePermission(Permissions.ReferralsManage)
             .WithSummary("Changes one rule. Applies to referrals that qualify from now on.");
 
-        admin.MapGet("/referrals", (string? status, string? search, int? page, int? pageSize, PaginationPolicy paging, ReferralQueries q, CancellationToken ct) =>
-                q.GetReferralsAsync(status, search, paging.Request(page, pageSize), ct))
+        admin.MapGet("/referrals", (string? status, string? search, string? sort, string? dir, int? page, int? pageSize, PaginationPolicy paging,
+                ReferralQueries q, CancellationToken ct) =>
+                q.GetReferralsAsync(status, ListSorts.Referrals.Query(search, sort, dir), paging.Request(page, pageSize), ct))
             .RequirePermission(Permissions.ReferralsManage)
-            .WithSummary("Referrals, newest first, with their rewards. status: pending | qualified | cancelled | to_pay (cash still to pay).");
+            .WithSummary("Referrals, newest first, with their rewards. status: pending | qualified | cancelled | to_pay (cash still to pay). "
+                + "search: either person's name or phone; sort: createdAt or qualifiedAt; dir: asc or desc.");
 
         admin.MapGet("/referrals/summary", (ReferralQueries q, CancellationToken ct) => q.GetSummaryAsync(ct))
             .RequirePermission(Permissions.ReferralsManage)

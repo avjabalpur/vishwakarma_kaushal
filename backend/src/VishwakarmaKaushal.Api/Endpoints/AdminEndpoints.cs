@@ -73,8 +73,10 @@ internal static class AdminEndpoints
             .RequirePermission(Permissions.UsersView);
 
         // Users
-        admin.MapGet("/users", (string? search, string? role, string? status, int? page, int? pageSize, PaginationPolicy paging, AdminQueries q, CancellationToken ct) =>
-                q.GetUsersAsync(search, role, status, paging.Request(page, pageSize), ct))
+        admin.MapGet("/users", (string? search, string? role, string? status, string? sort, string? dir, int? page, int? pageSize,
+                PaginationPolicy paging, AdminQueries q, CancellationToken ct) =>
+                q.GetUsersAsync(role, status, ListSorts.Users.Query(search, sort, dir), paging.Request(page, pageSize), ct))
+            .WithSummary("Users, newest first. search: phone digits or name; sort: createdAt, name, phone or lastLogin; dir: asc or desc.")
             .RequirePermission(Permissions.UsersView);
 
         admin.MapGet("/users/{id:guid}", async Task<Results<Ok<AdminUserDetail>, ProblemHttpResult>> (Guid id, AdminQueries q, HttpContext http, CancellationToken ct) =>
@@ -128,11 +130,13 @@ internal static class AdminEndpoints
             .RequirePermission(Permissions.CatalogManage);
 
         // Professionals
-        admin.MapGet("/providers", (string? search, string? status, Guid? regionId, Guid? categoryId, string? followUp, int? page, int? pageSize, PaginationPolicy paging,
-                AdminQueries q, CancellationToken ct) =>
-                q.GetProvidersAsync(new AdminProviderFilter(search, status, regionId, categoryId, followUp), paging.Request(page, pageSize), ct))
+        admin.MapGet("/providers", (string? search, string? status, Guid? regionId, Guid? categoryId, string? followUp, string? sort, string? dir,
+                int? page, int? pageSize, PaginationPolicy paging, AdminQueries q, CancellationToken ct) =>
+                q.GetProvidersAsync(new AdminProviderFilter(status, regionId, categoryId, followUp), ListSorts.Providers.Query(search, sort, dir),
+                    paging.Request(page, pageSize), ct))
             .RequirePermission(Permissions.UsersView)
-            .WithSummary("Professionals, newest first. followUp: fee_pending or kit_pending.");
+            .WithSummary("Professionals, newest first. search: phone digits, name or business name; followUp: fee_pending or kit_pending; "
+                + "sort: createdAt, name, approvedAt or city; dir: asc or desc.");
 
         admin.MapGet("/providers/{id:guid}", async Task<Results<Ok<AdminProviderDetail>, ProblemHttpResult>> (Guid id, AdminQueries q, HttpContext http, CancellationToken ct) =>
                 Respond(await q.GetProviderAsync(id, ct), http))
@@ -164,10 +168,12 @@ internal static class AdminEndpoints
             .WithSummary("Changes a professional's visit charge directly (paise; null: free visits), with a reason they see. Refused while a "
                 + "request is waiting. Audited.");
 
-        admin.MapGet("/account-type-requests", (string? status, int? page, int? pageSize, PaginationPolicy paging, AdminQueries q, CancellationToken ct) =>
-                q.GetAccountTypeRequestsAsync(status, paging.Request(page, pageSize), ct))
+        admin.MapGet("/account-type-requests", (string? status, string? search, string? sort, string? dir, int? page, int? pageSize,
+                PaginationPolicy paging, AdminQueries q, CancellationToken ct) =>
+                q.GetAccountTypeRequestsAsync(status, ListSorts.Requests.Query(search, sort, dir), paging.Request(page, pageSize), ct))
             .RequirePermission(Permissions.ProvidersManage)
-            .WithSummary("Professionals' requests to switch individual/business. Default: waiting ones, oldest first; status filters.");
+            .WithSummary("Professionals' requests to switch individual/business. Default: waiting ones, oldest first; status filters. "
+                + "search: name, business name or phone; sort: createdAt, decidedAt or name; dir: asc or desc.");
 
         admin.MapPost("/account-type-requests/{id:guid}/decision", async Task<Results<NoContent, ProblemHttpResult>> (Guid id,
                 AccountTypeRequestDecisionRequest b, AdminProviderCommands c, HttpContext http, CancellationToken ct) =>
@@ -175,10 +181,12 @@ internal static class AdminEndpoints
             .RequirePermission(Permissions.ProvidersManage)
             .WithSummary("Approves (the switch applies) or rejects (reason required) a professional's account type request.");
 
-        admin.MapGet("/visit-fee-requests", (string? status, int? page, int? pageSize, PaginationPolicy paging, AdminQueries q, CancellationToken ct) =>
-                q.GetVisitFeeRequestsAsync(status, paging.Request(page, pageSize), ct))
+        admin.MapGet("/visit-fee-requests", (string? status, string? search, string? sort, string? dir, int? page, int? pageSize,
+                PaginationPolicy paging, AdminQueries q, CancellationToken ct) =>
+                q.GetVisitFeeRequestsAsync(status, ListSorts.Requests.Query(search, sort, dir), paging.Request(page, pageSize), ct))
             .RequirePermission(Permissions.ProvidersManage)
-            .WithSummary("Professionals' requests to change their visit charge. Default: waiting ones, oldest first; status filters.");
+            .WithSummary("Professionals' requests to change their visit charge. Default: waiting ones, oldest first; status filters. "
+                + "search: name, business name or phone; sort: createdAt, decidedAt or name; dir: asc or desc.");
 
         admin.MapPost("/visit-fee-requests/{id:guid}/decision", async Task<Results<NoContent, ProblemHttpResult>> (Guid id,
                 AccountTypeRequestDecisionRequest b, AdminProviderCommands c, HttpContext http, CancellationToken ct) =>
@@ -276,8 +284,11 @@ internal static class AdminEndpoints
             .WithSummary("Which services the city offers. A selected trade covers all its services. Professionals' services are never changed.");
 
         // Audit log
-        admin.MapGet("/audit", (string? entityType, int? page, int? pageSize, PaginationPolicy paging, AdminQueries q, CancellationToken ct) =>
-                q.GetAuditLogAsync(entityType, paging.Request(page, pageSize), ct))
+        admin.MapGet("/audit", (string? entityType, string? search, string? sort, string? dir, int? page, int? pageSize, PaginationPolicy paging,
+                AdminQueries q, CancellationToken ct) =>
+                q.GetAuditLogAsync(entityType, ListSorts.Audit.Query(search, sort, dir), paging.Request(page, pageSize), ct))
+            .WithSummary("The audit log, newest first. search: action, entity, entity id, or the actor's phone digits or name; "
+                + "sort: occurredAt or action; dir: asc or desc.")
             .RequirePermission(Permissions.AuditView);
 
         return api;

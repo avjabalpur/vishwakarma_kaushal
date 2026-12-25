@@ -32,9 +32,11 @@ internal static class ComplaintEndpoints
 
         var admin = api.MapGroup("/admin/complaints").WithTags("Admin").RequirePermission(Permissions.ComplaintManage);
 
-        admin.MapGet("", (string? status, int? page, int? pageSize, PaginationPolicy paging, BookingComplaints c, CancellationToken ct) =>
-                c.ListAsync(status, paging.Request(page, pageSize), ct))
-            .WithSummary("Complaints about bookings, newest first, a page at a time. status: open, in_review, resolved or rejected.");
+        admin.MapGet("", (string? status, string? search, string? sort, string? dir, int? page, int? pageSize, PaginationPolicy paging,
+                BookingComplaints c, CancellationToken ct) =>
+                c.ListAsync(status, ListSorts.Complaints.Query(search, sort, dir), paging.Request(page, pageSize), ct))
+            .WithSummary("Complaints about bookings, newest first, a page at a time. status: open, in_review, resolved or rejected. "
+                + "search: booking code, what happened, or a name or phone; sort: createdAt, resolvedAt or code; dir: asc or desc.");
 
         admin.MapPost("/{id:guid}/respond", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, RespondToComplaintRequest b,
                 BookingComplaints c, HttpContext http, CancellationToken ct) =>

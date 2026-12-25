@@ -1,6 +1,7 @@
 using Dapper;
 using VishwakarmaKaushal.Application.Common;
 using VishwakarmaKaushal.Application.Feedback;
+using VishwakarmaKaushal.Infrastructure.Common;
 using VishwakarmaKaushal.Infrastructure.Persistence;
 
 namespace VishwakarmaKaushal.Infrastructure.Feedback;
@@ -37,10 +38,17 @@ public sealed class FeedbackRepository(DbSession session) : IFeedbackRepository
         return new PagedResult<MyFeedback>(items, page.Page, page.PageSize, rows.Count == 0 ? 0 : rows[0].Total);
     }
 
-    public async Task<PagedResult<AdminFeedback>> ListForAdminAsync(string? status, string? kind, PageRequest page, CancellationToken ct)
+    private static readonly Dictionary<string, string> AdminColumns = new()
     {
+        ["createdAt"] = "f.created_at",
+        ["repliedAt"] = "f.replied_at",
+    };
+
+    public async Task<PagedResult<AdminFeedback>> ListForAdminAsync(string? status, string? kind, ListQuery list, PageRequest page, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(list);
         ArgumentNullException.ThrowIfNull(page);
-        var rows = await QueryAsync<FeedbackRow>("""
+        var rows = await QueryAsync<FeedbackRow>($$"""
             SELECT f.id AS Id, f.kind AS Kind, f.message AS Message, f.source AS Source, f.status AS Status,
                    f.admin_reply AS AdminReply, f.replied_at AS RepliedAt, COALESCE(ru.display_name, ru.phone_e164) AS RepliedByName,
                    f.user_id AS UserId, u.display_name AS UserName, u.phone_e164 AS UserPhone,
@@ -49,9 +57,10 @@ public sealed class FeedbackRepository(DbSession session) : IFeedbackRepository
             JOIN users u ON u.id = f.user_id
             LEFT JOIN users ru ON ru.id = f.replied_by
             WHERE (@Status::text IS NULL OR f.status = @Status) AND (@Kind::text IS NULL OR f.kind = @Kind)
-            ORDER BY f.created_at DESC
+              AND (@Search::text IS NULL OR f.message ILIKE @Search OR u.display_name ILIKE @Search OR u.phone_e164 LIKE @Digits)
+            ORDER BY {{SqlSort.OrderBy(list.Sort, AdminColumns, "f.created_at DESC, f.id", "f.id")}}
             OFFSET @Skip LIMIT @Take
-            """, new { Status = status, Kind = kind, page.Skip, Take = page.PageSize }, ct).ConfigureAwait(false);
+            """, new { Status = status, Kind = kind, Search = SqlSort.Contains(list.Search), Digits = SqlSort.Digits(list.Search), page.Skip, Take = page.PageSize }, ct).ConfigureAwait(false);
 
         var items = rows.Select(r => new AdminFeedback(r.Id, r.Kind, r.Message, r.Source, r.Status, r.AdminReply,
             DbTime.ToOffset(r.RepliedAt), r.RepliedByName, r.UserId, r.UserName, r.UserPhone, DbTime.ToOffset(r.CreatedAt),

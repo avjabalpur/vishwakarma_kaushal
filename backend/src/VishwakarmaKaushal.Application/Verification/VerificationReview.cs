@@ -41,7 +41,7 @@ public static class VerificationDecisions
 
 public interface IVerificationReviewRepository
 {
-    Task<PagedResult<ApplicationQueueItem>> GetQueueAsync(string? status, PageRequest page, CancellationToken ct);
+    Task<PagedResult<ApplicationQueueItem>> GetQueueAsync(string? status, ListQuery list, PageRequest page, CancellationToken ct);
 
     /// <summary>Application with provider id and user id, or null.</summary>
     Task<(ApplicationDto Application, Guid ProviderId, Guid UserId, string PhoneE164)?> GetApplicationAsync(Guid applicationId, CancellationToken ct);
@@ -72,8 +72,8 @@ public sealed class VerificationReview(
     ICurrentUser currentUser,
     IClock clock)
 {
-    public Task<PagedResult<ApplicationQueueItem>> GetQueueAsync(string? status, PageRequest page, CancellationToken ct) =>
-        reviews.GetQueueAsync(string.IsNullOrWhiteSpace(status) ? null : status, page, ct);
+    public Task<PagedResult<ApplicationQueueItem>> GetQueueAsync(string? status, ListQuery list, PageRequest page, CancellationToken ct) =>
+        reviews.GetQueueAsync(string.IsNullOrWhiteSpace(status) ? null : status, list, page, ct);
 
     public async Task<Result<ApplicationDetail>> GetDetailAsync(Guid applicationId, CancellationToken ct)
     {

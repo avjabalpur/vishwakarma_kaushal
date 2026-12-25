@@ -7,7 +7,7 @@ public interface IAdminReadRepository
 {
     Task<AdminStats> GetStatsAsync(CancellationToken cancellationToken);
 
-    Task<PagedResult<AdminUserListItem>> GetUsersAsync(string? search, string? role, string? status, PageRequest page, CancellationToken cancellationToken);
+    Task<PagedResult<AdminUserListItem>> GetUsersAsync(string? role, string? status, ListQuery list, PageRequest page, CancellationToken cancellationToken);
 
     Task<AdminUserDetail?> GetUserAsync(Guid userId, CancellationToken cancellationToken);
 
@@ -17,7 +17,7 @@ public interface IAdminReadRepository
 
     Task<IReadOnlyList<AdminCategory>> GetCategoriesAsync(CancellationToken cancellationToken);
 
-    Task<PagedResult<AdminProviderListItem>> GetProvidersAsync(AdminProviderFilter filter, PageRequest page, CancellationToken cancellationToken);
+    Task<PagedResult<AdminProviderListItem>> GetProvidersAsync(AdminProviderFilter filter, ListQuery list, PageRequest page, CancellationToken cancellationToken);
 
     Task<AdminProviderAccount?> GetProviderAccountAsync(Guid providerId, CancellationToken cancellationToken);
 
@@ -39,13 +39,13 @@ public interface IAdminReadRepository
     /// <summary>The city's service scope and every active trade and service, or null when the id is not a city.</summary>
     Task<AdminRegionServices?> GetRegionServicesAsync(Guid cityId, CancellationToken cancellationToken);
 
-    Task<PagedResult<AuditLogItem>> GetAuditLogAsync(string? entityType, PageRequest page, CancellationToken cancellationToken);
+    Task<PagedResult<AuditLogItem>> GetAuditLogAsync(string? entityType, ListQuery list, PageRequest page, CancellationToken cancellationToken);
 
     /// <summary>Account type requests: waiting ones oldest first (default), or one status newest first.</summary>
-    Task<PagedResult<AdminAccountTypeRequest>> GetAccountTypeRequestsAsync(string? status, PageRequest page, CancellationToken cancellationToken);
+    Task<PagedResult<AdminAccountTypeRequest>> GetAccountTypeRequestsAsync(string? status, ListQuery list, PageRequest page, CancellationToken cancellationToken);
 
     /// <summary>Visit charge requests: waiting ones oldest first (default), or one status newest first.</summary>
-    Task<PagedResult<AdminVisitFeeRequest>> GetVisitFeeRequestsAsync(string? status, PageRequest page, CancellationToken cancellationToken);
+    Task<PagedResult<AdminVisitFeeRequest>> GetVisitFeeRequestsAsync(string? status, ListQuery list, PageRequest page, CancellationToken cancellationToken);
 }
 
 /// <summary>Changes made from the admin panel.</summary>

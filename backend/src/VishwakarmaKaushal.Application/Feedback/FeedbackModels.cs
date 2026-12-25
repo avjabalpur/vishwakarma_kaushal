@@ -106,7 +106,7 @@ public interface IFeedbackRepository
     Task<PagedResult<MyFeedback>> ListForUserAsync(Guid userId, PageRequest page, CancellationToken ct);
 
     /// <summary>All messages, newest first. Status and kind filter when given.</summary>
-    Task<PagedResult<AdminFeedback>> ListForAdminAsync(string? status, string? kind, PageRequest page, CancellationToken ct);
+    Task<PagedResult<AdminFeedback>> ListForAdminAsync(string? status, string? kind, ListQuery list, PageRequest page, CancellationToken ct);
 
     /// <summary>The message locked for update; null when it does not exist.</summary>
     Task<FeedbackForUpdate?> LockAsync(Guid id, CancellationToken ct);

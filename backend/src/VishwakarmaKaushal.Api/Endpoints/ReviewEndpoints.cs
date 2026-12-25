@@ -40,9 +40,11 @@ internal static class ReviewEndpoints
 
         var admin = api.MapGroup("/admin/reviews").WithTags("Admin").RequirePermission(Permissions.ReviewModerate);
 
-        admin.MapGet("", (string? status, string? author, int? page, int? pageSize, PaginationPolicy paging, ReviewQueries q,
-                CancellationToken ct) => q.ListForAdminAsync(status, author, paging.Request(page, pageSize), ct))
-            .WithSummary("All reviews, newest first, a page at a time. status: published or hidden; author: customer or provider.");
+        admin.MapGet("", (string? status, string? author, string? search, string? sort, string? dir, int? page, int? pageSize,
+                PaginationPolicy paging, ReviewQueries q, CancellationToken ct) =>
+                q.ListForAdminAsync(status, author, ListSorts.Reviews.Query(search, sort, dir), paging.Request(page, pageSize), ct))
+            .WithSummary("All reviews, newest first, a page at a time. status: published or hidden; author: customer or provider. "
+                + "search: the comment, booking code, or a customer or professional name; sort: createdAt or rating; dir: asc or desc.");
 
         admin.MapPost("/{id:guid}/hide", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, HideReviewRequest b,
                 ReviewModeration m, HttpContext http, CancellationToken ct) => NoContentOr(await m.HideAsync(id, b.Reason, ct), http))

@@ -486,9 +486,9 @@ public interface IBookingRepository
     /// </summary>
     /// <summary>
     /// Bookings for admins. View (see <see cref="AdminBookingViews"/>) null: all, newest first; current and upcoming by
-    /// schedule, soonest first; past by schedule, newest first. Today is India's date.
+    /// schedule, soonest first; past by schedule, newest first; a sort in the list query replaces that order. Today is India's date.
     /// </summary>
-    Task<PagedResult<AdminBookingListItem>> ListForAdminAsync(string? status, string? search, string? view, DateOnly today, PageRequest page,
+    Task<PagedResult<AdminBookingListItem>> ListForAdminAsync(string? status, string? view, DateOnly today, ListQuery list, PageRequest page,
         CancellationToken ct);
 
     Task<AdminBookingCounts> CountForAdminAsync(DateOnly today, CancellationToken ct);

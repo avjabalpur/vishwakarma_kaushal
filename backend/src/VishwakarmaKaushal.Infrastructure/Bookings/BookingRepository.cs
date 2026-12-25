@@ -2,6 +2,7 @@ using Dapper;
 using VishwakarmaKaushal.Application.Bookings;
 using VishwakarmaKaushal.Application.Common;
 using VishwakarmaKaushal.Infrastructure.Catalog;
+using VishwakarmaKaushal.Infrastructure.Common;
 using VishwakarmaKaushal.Infrastructure.Persistence;
 
 namespace VishwakarmaKaushal.Infrastructure.Bookings;
@@ -263,10 +264,26 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
         public int Overdue { get; set; }
     }
 
-    public async Task<PagedResult<AdminBookingListItem>> ListForAdminAsync(string? status, string? search, string? view, DateOnly today,
+    private static readonly Dictionary<string, string> AdminColumns = new()
+    {
+        ["scheduled"] = "(b.scheduled_date::text || b.time_slot)",
+        ["createdAt"] = "b.created_at",
+        ["total"] = "b.total_paise",
+        ["code"] = "b.code",
+    };
+
+    public async Task<PagedResult<AdminBookingListItem>> ListForAdminAsync(string? status, string? view, DateOnly today, ListQuery list,
         PageRequest page, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(list);
+        var search = list.Search;
         var digits = search is null ? "" : new string(search.Where(char.IsAsciiDigit).ToArray());
+        var order = SqlSort.OrderBy(list.Sort, AdminColumns, """
+            CASE WHEN @View IN ('current', 'upcoming') THEN b.scheduled_date END,
+                     CASE WHEN @View IN ('current', 'upcoming') THEN b.time_slot END,
+                     CASE WHEN @View = 'past' THEN b.scheduled_date END DESC,
+                     b.created_at DESC, b.id
+            """, "b.id");
         var rows = await QueryAsync<AdminListRow>($"""
             SELECT b.id AS Id, b.code AS Code, b.status AS Status, COALESCE(en.name, c.slug) AS ServiceNameEn,
                    COALESCE(hi.name, en.name, c.slug) AS ServiceNameHi, cu.display_name AS CustomerName, cu.phone_e164 AS CustomerPhone,
@@ -288,10 +305,7 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
                    OR (@Phone::text IS NOT NULL AND (cu.phone_e164 LIKE @Phone OR pu.phone_e164 LIKE @Phone))
                    OR cu.display_name ILIKE @Name OR pu.display_name ILIKE @Name OR p.business_name ILIKE @Name)
               AND {AdminViewFilter}
-            ORDER BY CASE WHEN @View IN ('current', 'upcoming') THEN b.scheduled_date END,
-                     CASE WHEN @View IN ('current', 'upcoming') THEN b.time_slot END,
-                     CASE WHEN @View = 'past' THEN b.scheduled_date END DESC,
-                     b.created_at DESC
+            ORDER BY {order}
             OFFSET @Skip LIMIT @Take
             """, new
         {
@@ -300,7 +314,7 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
             Today = today.ToDateTime(TimeOnly.MinValue),
             Search = search,
             Phone = digits.Length >= 4 ? "%" + digits : null,
-            Name = search is null ? null : "%" + EscapeLike(search) + "%",
+            Name = SqlSort.Contains(search),
             page.Skip,
             Take = page.PageSize,
         }, ct).ConfigureAwait(false);
@@ -322,9 +336,6 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
         .Select(r => new AdminBookingEvent(r.FromStatus, r.ToStatus,
             r.ActorId == customerId ? "customer" : r.ActorId == providerUserId ? "provider" : "admin",
             r.ActorName, r.Note, DbTime.ToOffset(r.CreatedAt))).ToList();
-
-    private static string EscapeLike(string value) =>
-        value.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal);
 
     public Task SetCreditAsync(Guid bookingId, long creditPaise, CancellationToken ct) =>
         ExecuteAsync("UPDATE bookings SET credit_paise = @Credit WHERE id = @Id", new { Id = bookingId, Credit = creditPaise }, ct);

@@ -119,7 +119,7 @@ public sealed record AdminProviderListItem(
     string? BusinessName = null);
 
 /// <summary>Filters for the professionals list. FollowUp: "fee_pending" or "kit_pending" (approved, nothing recorded).</summary>
-public sealed record AdminProviderFilter(string? Search, string? Status, Guid? RegionId, Guid? CategoryId, string? FollowUp);
+public sealed record AdminProviderFilter(string? Status, Guid? RegionId, Guid? CategoryId, string? FollowUp);
 
 public sealed record AdminProviderApplication(Guid Id, string Status, DateTimeOffset? SubmittedAt, DateTimeOffset? DecidedAt, string? DecisionReason);
 

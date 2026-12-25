@@ -2,17 +2,26 @@ using Dapper;
 using VishwakarmaKaushal.Application.Common;
 using VishwakarmaKaushal.Application.Providers;
 using VishwakarmaKaushal.Application.Verification;
+using VishwakarmaKaushal.Infrastructure.Common;
 using VishwakarmaKaushal.Infrastructure.Persistence;
 
 namespace VishwakarmaKaushal.Infrastructure.Providers;
 
 public sealed class VerificationReviewRepository(DbSession session) : IVerificationReviewRepository
 {
-    public async Task<PagedResult<ApplicationQueueItem>> GetQueueAsync(string? status, PageRequest page, CancellationToken ct)
+    private static readonly Dictionary<string, string> QueueColumns = new()
     {
+        ["submittedAt"] = "a.submitted_at",
+        ["createdAt"] = "a.created_at",
+        ["name"] = "lower(u.display_name)",
+    };
+
+    public async Task<PagedResult<ApplicationQueueItem>> GetQueueAsync(string? status, ListQuery list, PageRequest page, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(list);
         ArgumentNullException.ThrowIfNull(page);
         // Default view: applications waiting for a decision, oldest first.
-        var rows = await QueryAsync<QueueRow>("""
+        var rows = await QueryAsync<QueueRow>($$"""
             SELECT a.id AS Id, a.provider_id AS ProviderId, COALESCE(u.display_name, '') AS DisplayName, u.phone_e164 AS PhoneE164,
                    a.status AS Status, a.submitted_at AS SubmittedAt,
                    (SELECT count(*)::int FROM verification_documents d WHERE d.application_id = a.id) AS DocumentCount,
@@ -23,10 +32,11 @@ public sealed class VerificationReviewRepository(DbSession session) : IVerificat
             JOIN users u ON u.id = p.user_id
             LEFT JOIN region_translations en ON en.region_id = p.base_region_id AND en.locale = 'en'
             LEFT JOIN region_translations hi ON hi.region_id = p.base_region_id AND hi.locale = 'hi'
-            WHERE (@Status::text IS NULL AND a.status IN ('submitted', 'under_review')) OR a.status = @Status
-            ORDER BY a.submitted_at NULLS LAST, a.created_at
+            WHERE ((@Status::text IS NULL AND a.status IN ('submitted', 'under_review')) OR a.status = @Status)
+              AND (@Search::text IS NULL OR u.display_name ILIKE @Search OR u.phone_e164 LIKE @Search OR u.phone_e164 LIKE @Digits)
+            ORDER BY {{SqlSort.OrderBy(list.Sort, QueueColumns, "a.submitted_at NULLS LAST, a.created_at, a.id", "a.id")}}
             OFFSET @Skip LIMIT @Take
-            """, new { Status = status, page.Skip, Take = page.PageSize }, ct).ConfigureAwait(false);
+            """, new { Status = status, Search = SqlSort.Contains(list.Search), Digits = SqlSort.Digits(list.Search), page.Skip, Take = page.PageSize }, ct).ConfigureAwait(false);
         var items = rows.Select(r => new ApplicationQueueItem(r.Id, r.ProviderId, r.DisplayName, r.PhoneE164, r.Status,
             DbTime.ToOffset(r.SubmittedAt), r.DocumentCount, r.CityNameEn, r.CityNameHi)).ToList();
         return new PagedResult<ApplicationQueueItem>(items, page.Page, page.PageSize, rows.Count == 0 ? 0 : rows[0].TotalCount);

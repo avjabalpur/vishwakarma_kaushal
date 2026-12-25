@@ -154,7 +154,7 @@ public interface IReviewRepository
     Task<PagedResult<ProviderReview>?> ListForProviderAsync(Guid providerId, PageRequest page, CancellationToken ct);
 
     /// <summary>All reviews, newest first. Status and author filter when given.</summary>
-    Task<PagedResult<AdminReview>> ListForAdminAsync(string? status, string? author, PageRequest page, CancellationToken ct);
+    Task<PagedResult<AdminReview>> ListForAdminAsync(string? status, string? author, ListQuery list, PageRequest page, CancellationToken ct);
 
     /// <summary>The review locked for update; null when it does not exist.</summary>
     Task<ModeratedReview?> LockAsync(Guid reviewId, CancellationToken ct);

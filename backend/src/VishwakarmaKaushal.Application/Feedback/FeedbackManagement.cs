@@ -17,11 +17,12 @@ public sealed class FeedbackManagement(
     ICurrentUser currentUser,
     IClock clock)
 {
-    /// <summary>Admin list, 20 per page. Status and kind filter when valid; anything else means all.</summary>
-    public Task<PagedResult<AdminFeedback>> ListAsync(string? status, string? kind, PageRequest page, CancellationToken ct) =>
+    /// <summary>Admin list. Status and kind filter when valid; anything else means all.</summary>
+    public Task<PagedResult<AdminFeedback>> ListAsync(string? status, string? kind, ListQuery list, PageRequest page, CancellationToken ct) =>
         feedback.ListForAdminAsync(
             status is not null && FeedbackStatuses.All.Contains(status) ? status : null,
             kind is not null && FeedbackKinds.All.Contains(kind) ? kind : null,
+            list,
             page,
             ct);
 

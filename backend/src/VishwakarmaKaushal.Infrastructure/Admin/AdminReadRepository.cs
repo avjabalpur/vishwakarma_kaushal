@@ -2,6 +2,7 @@ using Dapper;
 using VishwakarmaKaushal.Application.Admin;
 using VishwakarmaKaushal.Application.Admin.Abstractions;
 using VishwakarmaKaushal.Application.Common;
+using VishwakarmaKaushal.Infrastructure.Common;
 using VishwakarmaKaushal.Infrastructure.Persistence;
 
 namespace VishwakarmaKaushal.Infrastructure.Admin;
@@ -33,10 +34,20 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
             row.ApplicationsWaitingOverTwoDays, row.ApprovedThisWeek, row.RegisteringProviders, row.SuspendedProviders, row.FeesPending, row.KitsToSend);
     }
 
-    public async Task<PagedResult<AdminUserListItem>> GetUsersAsync(string? search, string? role, string? status, PageRequest page, CancellationToken cancellationToken)
+    private static readonly Dictionary<string, string> UserColumns = new()
     {
+        ["createdAt"] = "u.created_at",
+        ["name"] = "lower(u.display_name)",
+        ["phone"] = "u.phone_e164",
+        ["lastLogin"] = "u.last_login_at",
+    };
+
+    public async Task<PagedResult<AdminUserListItem>> GetUsersAsync(string? role, string? status, ListQuery list, PageRequest page,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(list);
         ArgumentNullException.ThrowIfNull(page);
-        const string sql = """
+        var sql = $$"""
             SELECT u.id AS Id, u.phone_e164 AS Phone, u.display_name AS DisplayName, u.status AS Status,
                    u.created_at AS CreatedAt, u.last_login_at AS LastLoginAt,
                    COALESCE(array_agg(ur.role_code ORDER BY ur.role_code) FILTER (WHERE ur.role_code IS NOT NULL), '{}') AS Roles,
@@ -44,16 +55,17 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
             FROM users u
             LEFT JOIN user_roles ur ON ur.user_id = u.id
             WHERE u.status <> 'deleted'
-              AND (@Search IS NULL OR u.phone_e164 LIKE '%' || @Search || '%' OR u.display_name ILIKE '%' || @Search || '%')
+              AND (@Search::text IS NULL OR u.phone_e164 LIKE @Search OR u.phone_e164 LIKE @Digits OR u.display_name ILIKE @Search)
               AND (@Role IS NULL OR EXISTS (SELECT 1 FROM user_roles r WHERE r.user_id = u.id AND r.role_code = @Role))
               AND (@Status IS NULL OR u.status = @Status)
             GROUP BY u.id
-            ORDER BY u.created_at DESC
+            ORDER BY {{SqlSort.OrderBy(list.Sort, UserColumns, "u.created_at DESC, u.id", "u.id")}}
             LIMIT @Take OFFSET @Skip
             """;
         var rows = await QueryAsync<UserRow>(sql, new
         {
-            Search = search is null ? null : EscapeLike(search),
+            Search = SqlSort.Contains(list.Search),
+            Digits = SqlSort.Digits(list.Search),
             Role = role,
             Status = status,
             Take = page.PageSize,
@@ -113,12 +125,21 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
         return rows.Select(CategorySql.Map).ToList();
     }
 
-    public async Task<PagedResult<AdminAccountTypeRequest>> GetAccountTypeRequestsAsync(string? status, PageRequest page,
+    // Both request queues: account type and visit charge.
+    private static readonly Dictionary<string, string> RequestColumns = new()
+    {
+        ["createdAt"] = "r.created_at",
+        ["decidedAt"] = "r.decided_at",
+        ["name"] = "lower(u.display_name)",
+    };
+
+    public async Task<PagedResult<AdminAccountTypeRequest>> GetAccountTypeRequestsAsync(string? status, ListQuery list, PageRequest page,
         CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(list);
         ArgumentNullException.ThrowIfNull(page);
         // Waiting requests oldest first (the default view); any other status newest first.
-        var rows = await QueryAsync<AccountTypeRequestRow>("""
+        var rows = await QueryAsync<AccountTypeRequestRow>($$"""
             SELECT r.id AS Id, r.provider_id AS ProviderId, COALESCE(u.display_name, '') AS ProviderName, u.phone_e164 AS Phone,
                    p.account_type AS CurrentType, p.business_name AS CurrentBusinessName, p.team_size_band AS CurrentTeamSizeBand,
                    r.requested_type AS RequestedType, r.business_name AS BusinessName, r.team_size_band AS TeamSizeBand, r.note AS Note,
@@ -129,20 +150,23 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
             JOIN users u ON u.id = p.user_id
             LEFT JOIN users d ON d.id = r.decided_by
             WHERE r.status = COALESCE(@Status, 'pending')
-            ORDER BY CASE WHEN COALESCE(@Status, 'pending') = 'pending' THEN r.created_at END,
-                     r.created_at DESC
+              AND (@Search::text IS NULL OR u.display_name ILIKE @Search OR p.business_name ILIKE @Search OR u.phone_e164 LIKE @Search
+                   OR u.phone_e164 LIKE @Digits)
+            ORDER BY {{SqlSort.OrderBy(list.Sort, RequestColumns,
+                "CASE WHEN COALESCE(@Status, 'pending') = 'pending' THEN r.created_at END, r.created_at DESC, r.id", "r.id")}}
             OFFSET @Skip LIMIT @Take
-            """, new { Status = status, page.Skip, Take = page.PageSize }, cancellationToken).ConfigureAwait(false);
+            """, new { Status = status, Search = SqlSort.Contains(list.Search), Digits = SqlSort.Digits(list.Search), page.Skip, Take = page.PageSize }, cancellationToken).ConfigureAwait(false);
         var items = rows.Select(r => new AdminAccountTypeRequest(r.Id, r.ProviderId, r.ProviderName, r.Phone, r.CurrentType, r.CurrentBusinessName,
             r.CurrentTeamSizeBand, r.RequestedType, r.BusinessName, r.TeamSizeBand, r.Note, r.Status, r.DecisionReason, r.DecidedByName,
             DbTime.ToOffset(r.CreatedAt), DbTime.ToOffset(r.DecidedAt))).ToList();
         return new PagedResult<AdminAccountTypeRequest>(items, page.Page, page.PageSize, rows.Count == 0 ? 0 : rows[0].Total);
     }
 
-    public async Task<PagedResult<AdminVisitFeeRequest>> GetVisitFeeRequestsAsync(string? status, PageRequest page, CancellationToken cancellationToken)
+    public async Task<PagedResult<AdminVisitFeeRequest>> GetVisitFeeRequestsAsync(string? status, ListQuery list, PageRequest page, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(list);
         ArgumentNullException.ThrowIfNull(page);
-        var rows = await QueryAsync<VisitFeeRequestRow>("""
+        var rows = await QueryAsync<VisitFeeRequestRow>($$"""
             SELECT r.id AS Id, r.provider_id AS ProviderId, COALESCE(u.display_name, '') AS ProviderName, p.business_name AS BusinessName,
                    u.phone_e164 AS Phone, p.visit_fee_paise AS CurrentVisitFeePaise, p.visit_fee_waived_above_paise AS CurrentWaivedAbovePaise,
                    r.from_visit_fee_paise AS FromVisitFeePaise, r.from_waived_above_paise AS FromWaivedAbovePaise,
@@ -154,21 +178,33 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
             JOIN users u ON u.id = p.user_id
             LEFT JOIN users d ON d.id = r.decided_by
             WHERE r.status = COALESCE(@Status, 'pending')
-            ORDER BY CASE WHEN COALESCE(@Status, 'pending') = 'pending' THEN r.created_at END,
-                     r.created_at DESC
+              AND (@Search::text IS NULL OR u.display_name ILIKE @Search OR p.business_name ILIKE @Search OR u.phone_e164 LIKE @Search
+                   OR u.phone_e164 LIKE @Digits)
+            ORDER BY {{SqlSort.OrderBy(list.Sort, RequestColumns,
+                "CASE WHEN COALESCE(@Status, 'pending') = 'pending' THEN r.created_at END, r.created_at DESC, r.id", "r.id")}}
             OFFSET @Skip LIMIT @Take
-            """, new { Status = status, page.Skip, Take = page.PageSize }, cancellationToken).ConfigureAwait(false);
+            """, new { Status = status, Search = SqlSort.Contains(list.Search), Digits = SqlSort.Digits(list.Search), page.Skip, Take = page.PageSize }, cancellationToken).ConfigureAwait(false);
         var items = rows.Select(r => new AdminVisitFeeRequest(r.Id, r.ProviderId, r.ProviderName, r.BusinessName, r.Phone, r.CurrentVisitFeePaise,
             r.CurrentWaivedAbovePaise, r.FromVisitFeePaise, r.FromWaivedAbovePaise, r.VisitFeePaise, r.WaivedAbovePaise, r.Reason, r.Status,
             r.DecisionReason, r.DecidedByName, DbTime.ToOffset(r.CreatedAt), DbTime.ToOffset(r.DecidedAt))).ToList();
         return new PagedResult<AdminVisitFeeRequest>(items, page.Page, page.PageSize, rows.Count == 0 ? 0 : rows[0].Total);
     }
 
-    public async Task<PagedResult<AdminProviderListItem>> GetProvidersAsync(AdminProviderFilter filter, PageRequest page, CancellationToken cancellationToken)
+    private static readonly Dictionary<string, string> ProviderColumns = new()
+    {
+        ["createdAt"] = "p.created_at",
+        ["name"] = "lower(COALESCE(p.business_name, u.display_name))",
+        ["approvedAt"] = "p.approved_at",
+        ["city"] = "en.name",
+    };
+
+    public async Task<PagedResult<AdminProviderListItem>> GetProvidersAsync(AdminProviderFilter filter, ListQuery list, PageRequest page,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(filter);
+        ArgumentNullException.ThrowIfNull(list);
         ArgumentNullException.ThrowIfNull(page);
-        const string sql = """
+        var sql = $$"""
             SELECT p.id AS Id, p.user_id AS UserId, COALESCE(u.display_name, '') AS DisplayName, u.phone_e164 AS Phone,
                    p.status AS Status, p.is_available AS IsAvailable,
                    en.name AS CityNameEn, COALESCE(hi.name, en.name) AS CityNameHi,
@@ -185,8 +221,8 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
             LEFT JOIN provider_joining_fees f ON f.provider_id = p.id
             LEFT JOIN provider_welcome_kits k ON k.provider_id = p.id
             WHERE p.deleted_at IS NULL
-              AND (@Search IS NULL OR u.phone_e164 LIKE '%' || @Search || '%' OR u.display_name ILIKE '%' || @Search || '%'
-                   OR p.business_name ILIKE '%' || @Search || '%')
+              AND (@Search::text IS NULL OR u.phone_e164 LIKE @Search OR u.phone_e164 LIKE @Digits OR u.display_name ILIKE @Search
+                   OR p.business_name ILIKE @Search)
               AND (@Status IS NULL OR p.status = @Status)
               AND (@RegionId IS NULL OR p.base_region_id = @RegionId)
               AND (@CategoryId IS NULL OR EXISTS (
@@ -195,12 +231,13 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
               AND (@FollowUp IS NULL
                    OR (@FollowUp = 'fee_pending' AND p.status <> 'deactivated' AND f.provider_id IS NULL)
                    OR (@FollowUp = 'kit_pending' AND p.status = 'approved' AND k.provider_id IS NULL))
-            ORDER BY p.created_at DESC
+            ORDER BY {{SqlSort.OrderBy(list.Sort, ProviderColumns, "p.created_at DESC, p.id", "p.id")}}
             OFFSET @Skip LIMIT @Take
             """;
         var rows = await QueryAsync<ProviderListRow>(sql, new
         {
-            filter.Search,
+            Search = SqlSort.Contains(list.Search),
+            Digits = SqlSort.Digits(list.Search),
             filter.Status,
             filter.RegionId,
             filter.CategoryId,
@@ -345,27 +382,37 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
             rows.Select(r => new AdminRegionService(r.Id, r.ParentId, r.NameEn, r.NameHi, r.Selected, r.Providers)).ToList());
     }
 
-    public async Task<PagedResult<AuditLogItem>> GetAuditLogAsync(string? entityType, PageRequest page, CancellationToken cancellationToken)
+    private static readonly Dictionary<string, string> AuditColumns = new()
     {
+        ["occurredAt"] = "a.occurred_at",
+        ["action"] = "a.action",
+    };
+
+    public async Task<PagedResult<AuditLogItem>> GetAuditLogAsync(string? entityType, ListQuery list, PageRequest page,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(list);
         ArgumentNullException.ThrowIfNull(page);
-        const string sql = """
+        var sql = $$"""
             SELECT a.id AS Id, a.occurred_at AS OccurredAt, a.actor_user_id AS ActorUserId, u.phone_e164 AS ActorPhone,
                    a.actor_role AS ActorRole, a.action AS Action, a.entity_type AS EntityType, a.entity_id AS EntityId,
                    a.changes::text AS Changes, count(*) OVER () AS Total
             FROM audit_log a
             LEFT JOIN users u ON u.id = a.actor_user_id
             WHERE (@EntityType IS NULL OR a.entity_type = @EntityType)
-            ORDER BY a.occurred_at DESC
+              AND (@Search::text IS NULL OR a.action ILIKE @Search OR a.entity_type ILIKE @Search OR a.entity_id::text ILIKE @Search
+                   OR u.phone_e164 LIKE @Digits OR u.display_name ILIKE @Search)
+            ORDER BY {{SqlSort.OrderBy(list.Sort, AuditColumns, "a.occurred_at DESC, a.id", "a.id")}}
             LIMIT @Take OFFSET @Skip
             """;
-        var rows = await QueryAsync<AuditRow>(sql, new { EntityType = entityType, Take = page.PageSize, page.Skip }, cancellationToken)
+        var rows = await QueryAsync<AuditRow>(sql,
+            new { EntityType = entityType, Search = SqlSort.Contains(list.Search), Digits = SqlSort.Digits(list.Search), Take = page.PageSize, page.Skip },
+            cancellationToken)
             .ConfigureAwait(false);
         var items = rows.Select(r => new AuditLogItem(r.Id, DbTime.ToOffset(r.OccurredAt), r.ActorUserId, r.ActorPhone, r.ActorRole,
             r.Action, r.EntityType, r.EntityId, r.Changes)).ToList();
         return new PagedResult<AuditLogItem>(items, page.Page, page.PageSize, rows.FirstOrDefault()?.Total ?? 0);
     }
-
-    private static string EscapeLike(string value) => value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
 
     private async Task<List<T>> QueryAsync<T>(string sql, object? parameters, CancellationToken cancellationToken)
     {

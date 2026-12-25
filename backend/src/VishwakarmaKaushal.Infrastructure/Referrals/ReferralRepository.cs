@@ -1,6 +1,7 @@
 using Dapper;
 using VishwakarmaKaushal.Application.Common;
 using VishwakarmaKaushal.Application.Referrals;
+using VishwakarmaKaushal.Infrastructure.Common;
 using VishwakarmaKaushal.Infrastructure.Persistence;
 
 namespace VishwakarmaKaushal.Infrastructure.Referrals;
@@ -145,10 +146,17 @@ public sealed class ReferralRepository(DbSession session) : IReferralRepository
             INSERT INTO booking_credit_uses (booking_id, reward_id, amount_paise, created_at) VALUES (@BookingId, @RewardId, @Amount, @Now);
             """, new { RewardId = rewardId, BookingId = bookingId, Amount = amountPaise, Now = now.ToUniversalTime() }, ct);
 
-    public async Task<PagedResult<AdminReferral>> GetReferralsAsync(string? status, string? search, PageRequest page, CancellationToken ct)
+    private static readonly Dictionary<string, string> AdminColumns = new()
     {
+        ["createdAt"] = "r.created_at",
+        ["qualifiedAt"] = "r.qualified_at",
+    };
+
+    public async Task<PagedResult<AdminReferral>> GetReferralsAsync(string? status, ListQuery list, PageRequest page, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(list);
         ArgumentNullException.ThrowIfNull(page);
-        var rows = await QueryAsync<ReferralRow>("""
+        var rows = await QueryAsync<ReferralRow>($$"""
             SELECT r.id AS Id, r.referrer_id AS ReferrerId, COALESCE(a.display_name, '') AS ReferrerName, a.phone_e164 AS ReferrerPhone,
                    r.referred_id AS ReferredId, COALESCE(b.display_name, '') AS ReferredName, b.phone_e164 AS ReferredPhone,
                    r.status AS Status, r.referrer_type AS ReferrerType, r.referred_type AS ReferredType,
@@ -160,11 +168,11 @@ public sealed class ReferralRepository(DbSession session) : IReferralRepository
             WHERE (@Status IS NULL OR r.status = @Status
                    OR (@Status = 'to_pay' AND EXISTS (SELECT 1 FROM referral_rewards w
                                                       WHERE w.referral_id = r.id AND w.kind = 'cash' AND w.status = 'earned')))
-              AND (@Search IS NULL OR a.phone_e164 LIKE '%' || @Search || '%' OR b.phone_e164 LIKE '%' || @Search || '%'
-                   OR a.display_name ILIKE '%' || @Search || '%' OR b.display_name ILIKE '%' || @Search || '%')
-            ORDER BY r.created_at DESC
+              AND (@Search::text IS NULL OR a.phone_e164 LIKE @Search OR b.phone_e164 LIKE @Search OR a.phone_e164 LIKE @Digits
+                   OR b.phone_e164 LIKE @Digits OR a.display_name ILIKE @Search OR b.display_name ILIKE @Search)
+            ORDER BY {{SqlSort.OrderBy(list.Sort, AdminColumns, "r.created_at DESC, r.id", "r.id")}}
             LIMIT @Take OFFSET @Skip
-            """, new { Status = status, Search = search is null ? null : EscapeLike(search), Take = page.PageSize, page.Skip }, ct)
+            """, new { Status = status, Search = SqlSort.Contains(list.Search), Digits = SqlSort.Digits(list.Search), Take = page.PageSize, page.Skip }, ct)
             .ConfigureAwait(false);
 
         var ids = rows.Select(r => r.Id).ToArray();
@@ -222,9 +230,6 @@ public sealed class ReferralRepository(DbSession session) : IReferralRepository
             UPDATE referral_rewards SET status = @Status, settled_at = @Now, settled_by = @AdminId, note = COALESCE(@Note, note)
             WHERE id = @Id AND status = 'earned'
             """, new { Id = id, Status = status, AdminId = adminId, Note = note, Now = now.ToUniversalTime() }, ct);
-
-    private static string EscapeLike(string value) =>
-        value.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal);
 
     private async Task<List<T>> QueryAsync<T>(string sql, object parameters, CancellationToken ct)
     {

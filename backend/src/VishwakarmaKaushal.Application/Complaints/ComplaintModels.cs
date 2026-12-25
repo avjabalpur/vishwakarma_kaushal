@@ -76,7 +76,7 @@ public interface IComplaintRepository
 
     Task<IReadOnlyList<BookingComplaint>> ListForBookingAsync(Guid bookingId, Guid raisedBy, CancellationToken ct);
 
-    Task<PagedResult<AdminComplaint>> ListForAdminAsync(string? status, PageRequest page, CancellationToken ct);
+    Task<PagedResult<AdminComplaint>> ListForAdminAsync(string? status, ListQuery list, PageRequest page, CancellationToken ct);
 
     Task<ComplaintState?> LockAsync(Guid id, CancellationToken ct);
 
