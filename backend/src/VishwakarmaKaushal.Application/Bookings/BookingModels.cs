@@ -209,7 +209,24 @@ public sealed record AdminBookingListItem(
     string? TimeSlot,
     string City,
     long? TotalPaise,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    bool Overdue = false);
+
+/// <summary>
+/// The admin booking list views. Current: in progress, or waiting / confirmed and due today or overdue. Upcoming: waiting
+/// or confirmed for a later day. Past: completed, declined, cancelled or expired.
+/// </summary>
+public static class AdminBookingViews
+{
+    public const string Current = "current";
+    public const string Upcoming = "upcoming";
+    public const string Past = "past";
+
+    public static readonly IReadOnlySet<string> All = new HashSet<string> { Current, Upcoming, Past };
+}
+
+/// <summary>How many bookings each admin view holds; Overdue: open bookings whose day has passed without starting.</summary>
+public sealed record AdminBookingCounts(int Current, int Upcoming, int Past, int Overdue);
 
 /// <summary>A status change in a booking's history. Actor: customer, provider or admin (anyone else).</summary>
 public sealed record AdminBookingEvent(string? FromStatus, string ToStatus, string Actor, string? ActorName, string? Note, DateTimeOffset CreatedAt);
@@ -467,7 +484,14 @@ public interface IBookingRepository
     /// Every booking, newest first. Status filters when given; search matches the booking code, a phone number (last
     /// digits) or part of the customer's, professional's or business name.
     /// </summary>
-    Task<PagedResult<AdminBookingListItem>> ListForAdminAsync(string? status, string? search, PageRequest page, CancellationToken ct);
+    /// <summary>
+    /// Bookings for admins. View (see <see cref="AdminBookingViews"/>) null: all, newest first; current and upcoming by
+    /// schedule, soonest first; past by schedule, newest first. Today is India's date.
+    /// </summary>
+    Task<PagedResult<AdminBookingListItem>> ListForAdminAsync(string? status, string? search, string? view, DateOnly today, PageRequest page,
+        CancellationToken ct);
+
+    Task<AdminBookingCounts> CountForAdminAsync(DateOnly today, CancellationToken ct);
 
     /// <summary>A booking's status changes, oldest first, with who made each.</summary>
     Task<IReadOnlyList<AdminBookingEvent>> GetEventsAsync(Guid bookingId, Guid customerId, Guid providerUserId, CancellationToken ct);

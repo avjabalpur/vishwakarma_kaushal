@@ -133,3 +133,6 @@ public sealed class M0039ProviderVisitCharge() : SqlScriptMigration("0039_provid
 
 [Migration(2026122504, "Visit charge requests: after approval a change needs an admin's approval")]
 public sealed class M0040VisitFeeRequests() : SqlScriptMigration("0040_visit_fee_requests.sql");
+
+[Migration(2026122505, "Indexes for the admin booking list views: current, upcoming and past")]
+public sealed class M0041AdminBookingViews() : SqlScriptMigration("0041_admin_booking_views.sql");

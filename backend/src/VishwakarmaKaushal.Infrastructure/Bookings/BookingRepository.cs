@@ -235,15 +235,46 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
             """, new { Id = bookingId, ProviderId = providerId, Visit = visitChargePaise, Total = totalPaise, Discount = offerDiscountPaise, Now = now },
             ct);
 
-    public async Task<PagedResult<AdminBookingListItem>> ListForAdminAsync(string? status, string? search, PageRequest page, CancellationToken ct)
+    // Same view rules as AdminBookingViews; @Today is India's date.
+    private const string AdminViewFilter = """
+        (@View::text IS NULL
+         OR (@View = 'current' AND (b.status = 'in_progress' OR (b.status IN ('requested', 'confirmed') AND b.scheduled_date <= @Today::date)))
+         OR (@View = 'upcoming' AND b.status IN ('requested', 'confirmed') AND b.scheduled_date > @Today::date)
+         OR (@View = 'past' AND b.status IN ('completed', 'declined', 'cancelled', 'expired')))
+        """;
+
+    public async Task<AdminBookingCounts> CountForAdminAsync(DateOnly today, CancellationToken ct)
+    {
+        var row = (await QueryAsync<CountsRow>("""
+            SELECT count(*) FILTER (WHERE status = 'in_progress' OR (status IN ('requested', 'confirmed') AND scheduled_date <= @Today::date))::int AS Current,
+                   count(*) FILTER (WHERE status IN ('requested', 'confirmed') AND scheduled_date > @Today::date)::int AS Upcoming,
+                   count(*) FILTER (WHERE status IN ('completed', 'declined', 'cancelled', 'expired'))::int AS Past,
+                   count(*) FILTER (WHERE status IN ('requested', 'confirmed') AND scheduled_date < @Today::date)::int AS Overdue
+            FROM bookings
+            """, new { Today = today.ToDateTime(TimeOnly.MinValue) }, ct).ConfigureAwait(false))[0];
+        return new AdminBookingCounts(row.Current, row.Upcoming, row.Past, row.Overdue);
+    }
+
+    private sealed class CountsRow
+    {
+        public int Current { get; set; }
+        public int Upcoming { get; set; }
+        public int Past { get; set; }
+        public int Overdue { get; set; }
+    }
+
+    public async Task<PagedResult<AdminBookingListItem>> ListForAdminAsync(string? status, string? search, string? view, DateOnly today,
+        PageRequest page, CancellationToken ct)
     {
         var digits = search is null ? "" : new string(search.Where(char.IsAsciiDigit).ToArray());
-        var rows = await QueryAsync<AdminListRow>("""
+        var rows = await QueryAsync<AdminListRow>($"""
             SELECT b.id AS Id, b.code AS Code, b.status AS Status, COALESCE(en.name, c.slug) AS ServiceNameEn,
                    COALESCE(hi.name, en.name, c.slug) AS ServiceNameHi, cu.display_name AS CustomerName, cu.phone_e164 AS CustomerPhone,
                    p.id AS ProviderId, COALESCE(p.business_name, pu.display_name) AS ProviderName, pu.phone_e164 AS ProviderPhone,
                    b.scheduled_date AS ScheduledDate, b.time_slot AS TimeSlot, b.city AS City, b.total_paise AS TotalPaise,
-                   b.created_at AS CreatedAt, count(*) OVER () AS Total
+                   b.created_at AS CreatedAt,
+                   b.status IN ('requested', 'confirmed') AND b.scheduled_date < @Today::date AS Overdue,
+                   count(*) OVER () AS Total
             FROM bookings b
             JOIN providers p ON p.id = b.provider_id
             JOIN users pu ON pu.id = p.user_id
@@ -256,11 +287,17 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
                    OR b.code = upper(@Search)
                    OR (@Phone::text IS NOT NULL AND (cu.phone_e164 LIKE @Phone OR pu.phone_e164 LIKE @Phone))
                    OR cu.display_name ILIKE @Name OR pu.display_name ILIKE @Name OR p.business_name ILIKE @Name)
-            ORDER BY b.created_at DESC
+              AND {AdminViewFilter}
+            ORDER BY CASE WHEN @View IN ('current', 'upcoming') THEN b.scheduled_date END,
+                     CASE WHEN @View IN ('current', 'upcoming') THEN b.time_slot END,
+                     CASE WHEN @View = 'past' THEN b.scheduled_date END DESC,
+                     b.created_at DESC
             OFFSET @Skip LIMIT @Take
             """, new
         {
             Status = status,
+            View = view,
+            Today = today.ToDateTime(TimeOnly.MinValue),
             Search = search,
             Phone = digits.Length >= 4 ? "%" + digits : null,
             Name = search is null ? null : "%" + EscapeLike(search) + "%",
@@ -270,7 +307,7 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
 
         var items = rows.Select(r => new AdminBookingListItem(r.Id, r.Code, r.Status, r.ServiceNameEn, r.ServiceNameHi, r.CustomerName, r.CustomerPhone,
             r.ProviderId, r.ProviderName, r.ProviderPhone, DateOnly.FromDateTime(r.ScheduledDate), r.TimeSlot, r.City, r.TotalPaise,
-            DbTime.ToOffset(r.CreatedAt))).ToList();
+            DbTime.ToOffset(r.CreatedAt), r.Overdue)).ToList();
         return new PagedResult<AdminBookingListItem>(items, page.Page, page.PageSize, rows.Count == 0 ? 0 : rows[0].Total);
     }
 
@@ -832,6 +869,7 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
         public string City { get; set; } = "";
         public long? TotalPaise { get; set; }
         public DateTime CreatedAt { get; set; }
+        public bool Overdue { get; set; }
         public long Total { get; set; }
     }
 
