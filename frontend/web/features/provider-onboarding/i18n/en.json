@@ -47,7 +47,19 @@
       "gu": "Gujarati",
       "pa": "Punjabi",
       "bn": "Bengali"
-    }
+    },
+    "accountType": "How do you work?",
+    "individual": "Individual professional",
+    "individualHint": "You do the work yourself.",
+    "business": "Business with a team",
+    "businessHint": "You send workers from your team. You are verified as the owner; your workers do not need their own accounts.",
+    "businessNameRequired": "Business name",
+    "teamSize": "Team size",
+    "teamSizeHint": "Choose the band that fits most months. You can change it later.",
+    "teamSizePlaceholder": "Choose your team size",
+    "businessFee": "Business fee for this team size: {amount}. Payments are not collected in the app yet.",
+    "businessTerms": "I am responsible for the conduct and work of every worker I send to customers through Vishwakarma Kaushal.",
+    "accountTypeLocked": "Your account is approved, so the account type cannot be changed here. Contact support to change it."
   },
   "services": {
     "heading": "Services and prices",

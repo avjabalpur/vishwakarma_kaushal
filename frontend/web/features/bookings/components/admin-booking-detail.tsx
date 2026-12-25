@@ -14,6 +14,7 @@ import { ADMIN_BOOKINGS_PATH } from "../lib/paths";
 import { BOOKING_STATUSES, toTimeSlot, type AdminBookingView } from "../types/booking";
 import { AdminCancelBooking } from "./admin-cancel-booking";
 import { BookingStatusBadge } from "./booking-status-badge";
+import { BookingWorkerSection } from "./booking-worker";
 
 const OPEN = new Set(["requested", "confirmed", "in_progress"]);
 
@@ -162,6 +163,8 @@ export async function AdminBookingDetail({ view }: { view: AdminBookingView }) {
           ))}
         </Block>
       )}
+
+      <BookingWorkerSection booking={booking} viewer="admin" />
 
       {booking.photos.length + booking.updates.reduce((n, u) => n + u.photoIds.length, 0) > 0 && (
         <Card className="flex flex-col gap-3 p-5">

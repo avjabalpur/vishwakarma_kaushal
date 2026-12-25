@@ -1,4 +1,4 @@
-import { Award, BadgeCheck, Briefcase, MapPin, Star } from "lucide-react";
+import { Award, Briefcase, MapPin, Star } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { Link } from "@/i18n/navigation";
 import { formatPaise } from "@/lib/format-money";
 import type { ProviderSearchItem } from "../types/provider-search";
 import { ProviderAvatar } from "./provider-avatar";
+import { VerifiedBadge } from "./verified-badge";
 
 /**
  * A real, approved professional in search results: photo, name, PM Vishwakarma badge (checked by our team), rating,
@@ -26,6 +27,10 @@ export function ProviderResultCard({ provider }: { provider: ProviderSearchItem 
       : provider.priceMaxPaise == null
         ? money(provider.priceMinPaise)
         : `${money(provider.priceMinPaise)} – ${money(provider.priceMaxPaise)}`;
+  // A business is listed under its business name, with the verified owner's name below.
+  const isBusiness = provider.accountType === "business" && provider.businessName != null;
+  const title = isBusiness ? provider.businessName! : provider.displayName;
+  const subtitle = isBusiness ? t("owner", { name: provider.displayName }) : provider.businessName;
 
   return (
     <Card
@@ -36,19 +41,17 @@ export function ProviderResultCard({ provider }: { provider: ProviderSearchItem 
       }
     >
       <div className="flex items-start gap-3">
-        <ProviderAvatar providerId={provider.id} photoId={provider.photoId} name={provider.displayName} />
+        <ProviderAvatar providerId={provider.id} photoId={provider.photoId} name={title} />
         <div className="flex min-w-0 flex-col gap-0.5">
           <h3 className="truncate font-semibold">
             <Link
               href={providerProfilePath(provider.id)}
               className="underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
-              {provider.displayName}
+              {title}
             </Link>
           </h3>
-          {provider.businessName && (
-            <p className="truncate text-sm text-muted-foreground">{provider.businessName}</p>
-          )}
+          {subtitle && <p className="truncate text-sm text-muted-foreground">{subtitle}</p>}
           <p className="text-sm text-muted-foreground">
             {locale === "hi" ? provider.serviceNameHi : provider.serviceNameEn}
           </p>
@@ -62,10 +65,7 @@ export function ProviderResultCard({ provider }: { provider: ProviderSearchItem 
             {t("pmVishwakarma")}
           </Badge>
         )}
-        <Badge variant="success">
-          <BadgeCheck className="size-3" aria-hidden="true" />
-          {t("verified")}
-        </Badge>
+        <VerifiedBadge accountType={provider.accountType} teamSizeBand={provider.teamSizeBand} />
       </div>
 
       <ul className="flex flex-col gap-2 text-sm text-muted-foreground">

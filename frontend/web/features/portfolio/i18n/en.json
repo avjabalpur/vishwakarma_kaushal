@@ -34,7 +34,9 @@
     "bookLabel": "Book {service} with {name}",
     "notFoundTitle": "Professional not found",
     "metaTitle": "{name}: services and past work",
-    "metaDescription": "See {name}'s services, prices, past work and reviews on Vishwakarma Kaushal."
+    "metaDescription": "See {name}'s services, prices, past work and reviews on Vishwakarma Kaushal.",
+    "owner": "Owner: {name}",
+    "businessNote": "A business with a team. We verified the owner. For each booking the business tells you which worker is coming, and you confirm before the work starts."
   },
   "form": {
     "title": "What did you make or fix?",

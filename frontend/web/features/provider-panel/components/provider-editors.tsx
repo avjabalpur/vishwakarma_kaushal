@@ -21,7 +21,12 @@ export async function ProviderProfileEditor() {
         <ProfilePhoto profile={state.profile} />
       </Card>
       <Card className="p-5 sm:p-6">
-        <ProfileForm profile={state.profile} cities={citiesOf(regions, locale)} afterSave="stay" />
+        <ProfileForm
+          profile={state.profile}
+          cities={citiesOf(regions, locale)}
+          businessFees={state.businessFees ?? []}
+          afterSave="stay"
+        />
       </Card>
     </>
   );

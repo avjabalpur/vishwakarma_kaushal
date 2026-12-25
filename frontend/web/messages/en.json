@@ -24,7 +24,14 @@
     "yes": "Yes",
     "no": "No",
     "noPermission": "You don't have permission to see this.",
-    "back": "Back"
+    "back": "Back",
+    "teamSize": {
+      "1_10": "1–10 people",
+      "11_25": "11–25 people",
+      "26_50": "26–50 people",
+      "51_100": "51–100 people",
+      "100_plus": "More than 100 people"
+    }
   },
   "layout": {
     "nav": {
@@ -133,7 +140,9 @@
       "city_unavailable": "Registration is not open in this city yet. Choose a city from the list.",
       "service_unavailable_in_city": "Some of these services are not offered in your city yet. Choose from the list.",
       "invalid_photo": "Upload a JPG, PNG or WebP photo up to 5 MB.",
-      "service_not_bookable": "This professional's service is not available for booking."
+      "service_not_bookable": "This professional's service is not available for booking.",
+      "business_invalid": "For a business account, enter the business name (2-120 characters), choose your team size and accept that you are responsible for the workers you send.",
+      "account_type_locked": "Your account is already approved, so you cannot switch between individual and business here. Contact support to change it."
     },
     "verification": {
       "not_editable": "This application is with the review team and can't be changed now.",
@@ -190,7 +199,15 @@
       "slot_not_offered": "Choose one of the times the customer picked, or suggest another time.",
       "invalid_proposal": "Choose a date from today up to 60 days ahead and a time that has not started yet, different from the booked time; keep the note under 500 characters.",
       "no_proposal_waiting": "There is no suggested time waiting for your answer.",
-      "proposal_passed": "The suggested time has already started. Ask the professional for another time."
+      "proposal_passed": "The suggested time has already started. Ask the professional for another time.",
+      "not_business": "Only business accounts name a worker for a booking.",
+      "worker_invalid": "Enter the worker's name (2-100 characters) and a valid mobile number.",
+      "no_worker_waiting": "There is no worker waiting for your answer.",
+      "worker_changes_used": "You have already asked for someone else 3 times. Confirm this worker or cancel the booking.",
+      "worker_note_invalid": "Keep the reason under 300 characters.",
+      "worker_not_confirmed": "Name the worker you are sending and wait for the customer to confirm them before starting the work.",
+      "wrong_start_code": "That start code is not right. Ask the customer for the 4-digit start code in their booking.",
+      "start_code_replaced": "Too many wrong start codes. The customer now has a new start code in their booking; ask them for it."
     },
     "review": {
       "not_found": "Review not found.",

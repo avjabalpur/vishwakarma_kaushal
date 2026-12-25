@@ -32,7 +32,9 @@
     "visitWaived": "No visit charge if work over {amount} is booked in the same visit",
     "book": "Book",
     "bookLabel": "Book {name}",
-    "seeWork": "Profile and past work"
+    "seeWork": "Profile and past work",
+    "verifiedBusiness": "Verified business",
+    "owner": "Owner: {name}"
   },
   "results": {
     "count": "{count, plural, one {# professional for {service} in {city}} other {# professionals for {service} in {city}}}",

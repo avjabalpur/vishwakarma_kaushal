@@ -38,6 +38,10 @@ const MESSAGE_KEYS = {
   "booking.payment_disputed": "booking_payment_disputed",
   "booking.reviewed_by_customer": "booking_reviewed_by_customer",
   "booking.reviewed_by_provider": "booking_reviewed_by_provider",
+  "booking.worker_assigned": "booking_worker_assigned",
+  "booking.worker_confirmed": "booking_worker_confirmed",
+  "booking.worker_change_requested": "booking_worker_change_requested",
+  "booking.start_code_replaced": "booking_start_code_replaced",
   "complaint.updated": "complaint_updated",
   "feedback.replied": "feedback_replied",
   "feedback.status_changed": "feedback_status_changed",
@@ -58,6 +62,8 @@ const FOR_PROVIDER = new Set<string>([
   "booking.payment_confirmed",
   "booking.payment_disputed",
   "booking.reviewed_by_customer",
+  "booking.worker_confirmed",
+  "booking.worker_change_requested",
 ]);
 
 type KnownType = keyof typeof MESSAGE_KEYS;

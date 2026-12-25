@@ -1,6 +1,7 @@
 # Business accounts (companies with a team)
 
-Status: **design accepted 2026-12-25, in build** on branch `feat/business-accounts`.
+Status: **built 2026-12-25** on branch `feat/business-accounts` (migration `0037_business_accounts.sql`); waiting for
+sign-off on the open questions in §9 before launch.
 Requested by an investor after the demo. It sits alongside `database-design.md`, `backend-api-architecture.md` and
 `web-architecture.md`. When this ships, the decisions below move into those documents and `CLAUDE.md` §9.
 
@@ -52,7 +53,7 @@ tells the customer who will come, and sends that worker only after the customer 
    as today.
 
 **Admin**
-- Provider list and detail show the account type and team size band.
+- The provider list and the application review show the account type and team size band.
 - The booking page shows the worker history.
 - Business fee per band in *Settings → Professionals*.
 
@@ -122,11 +123,10 @@ ALTER TABLE bookings
 
 | Method | Route | Who | Body |
 |---|---|---|---|
-| `PUT` | `/provider/profile` | provider | adds `accountType`, `teamSizeBand`, `acceptBusinessTerms` |
-| `PUT` | `/provider/bookings/{id}/worker` | provider (business) | `{ name, phone }` |
-| `POST` | `/provider/bookings/{id}/start` | provider | `{ code }` (required for a business) |
-| `POST` | `/bookings/{id}/worker/confirm` | customer | — |
-| `POST` | `/bookings/{id}/worker/change` | customer | `{ note? }` |
+| `PUT` | `/me/provider/profile` | provider | adds `accountType`, `teamSizeBand`, `acceptBusinessTerms` |
+| `PUT` | `/bookings/{id}/worker` | provider (business) | `{ name, phone }` |
+| `POST` | `/bookings/{id}/worker/answer` | customer | `{ confirm, note? }` |
+| `POST` | `/bookings/{id}/start` | provider | `{ code }` (required for a business; the body stays optional for individuals) |
 
 Responses add:
 - Provider profile / onboarding: `accountType`, `teamSizeBand`; onboarding state adds `businessFeePaise` for the band.
@@ -135,8 +135,11 @@ Responses add:
   (provider and admin only), `startCode` (customer only, while confirmed with a confirmed worker).
 
 New errors: `booking.not_business`, `booking.worker_invalid`, `booking.no_worker_waiting`,
-`booking.worker_changes_used`, `booking.worker_not_confirmed`, `booking.wrong_start_code`,
-`booking.start_code_replaced`, `provider.business_invalid`, `provider.account_type_locked`.
+`booking.worker_changes_used`, `booking.worker_note_invalid`, `booking.worker_not_confirmed`,
+`booking.wrong_start_code`, `booking.start_code_replaced`, `provider.business_invalid`, `provider.account_type_locked`.
+
+New notifications: `booking.worker_assigned` and `booking.start_code_replaced` (customer), `booking.worker_confirmed`
+and `booking.worker_change_requested` (business).
 
 ## 7. Web
 
@@ -148,7 +151,7 @@ New errors: `booking.not_business`, `booking.worker_invalid`, `booking.no_worker
   - customer booking page: worker card with Confirm / Ask for someone else, and the start code panel.
 - `search` / `providers` / `portfolio` public page: "Verified business" badge and team size.
 - `notifications`: text for the 4 new notification types.
-- `admin`: account type and band on the provider list and detail, worker history on the booking page.
+- `admin`: account type and band on the provider list and the application review, worker history on the booking page, "Business documents" category for document types.
 - All text through next-intl, English and Hindi (Hindi drafts tracked as unreviewed).
 
 ## 8. Not in this build

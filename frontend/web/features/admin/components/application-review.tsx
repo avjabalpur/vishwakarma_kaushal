@@ -16,6 +16,7 @@ import { getApplication } from "../queries/admin-queries";
 import type { ApplicationDetail } from "../types/admin";
 import { ProviderAvatar } from "@/features/providers";
 import { ReviewActions } from "./review-actions";
+import { isTeamSizeBand } from "@/lib/team-size";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -113,14 +114,26 @@ export async function ApplicationReview({ id }: { id: string }) {
 }
 
 async function ProfileSection({ detail }: { detail: ApplicationDetail }) {
-  const [t, tLang] = await Promise.all([
+  const [t, tLang, tCommon] = await Promise.all([
     getTranslations("admin.applications"),
     getTranslations("providerOnboarding.profile.lang"),
+    getTranslations("common"),
   ]);
   const p = detail.profile;
+  const isBusiness = p.accountType === "business";
   return (
     <Section title={t("profile")}>
       <dl className="grid gap-3 sm:grid-cols-2">
+        <Field
+          label={t("accountType")}
+          value={
+            isBusiness
+              ? t("businessAccount", {
+                  size: isTeamSizeBand(p.teamSizeBand) ? tCommon(`teamSize.${p.teamSizeBand}`) : "—",
+                })
+              : t("individualAccount")
+          }
+        />
         {p.businessName && <Field label={t("name")} value={p.businessName} />}
         <Field
           label={t("experience", { years: Number(p.experienceYears ?? 0) })}

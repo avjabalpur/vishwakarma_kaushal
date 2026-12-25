@@ -6,6 +6,7 @@ export type BookingQuotation = components["schemas"]["BookingQuotation"];
 export type BookingUpdate = components["schemas"]["BookingUpdate"];
 export type BookingPayment = components["schemas"]["BookingPayment"];
 export type BookingTimeProposal = components["schemas"]["BookingTimeProposal"];
+export type BookingWorker = components["schemas"]["BookingWorker"];
 export type DayAvailability = components["schemas"]["DayAvailability"];
 export type ProviderScheduleSettings = components["schemas"]["ProviderScheduleSettings"];
 export type BookableService = components["schemas"]["ProviderSearchItem"];

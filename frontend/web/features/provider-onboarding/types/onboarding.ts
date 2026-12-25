@@ -2,6 +2,7 @@ import type { components } from "@/services/api/schema";
 
 export type OnboardingState = components["schemas"]["OnboardingState"];
 export type ProviderProfile = components["schemas"]["ProviderProfileDto"];
+export type BusinessFee = components["schemas"]["BusinessFee"];
 export type ProviderService = components["schemas"]["ProviderServiceDto"];
 export type VerificationDocument = components["schemas"]["DocumentDto"];
 export type EvidenceType = components["schemas"]["EvidenceTypeDto"];

@@ -13,7 +13,7 @@ import { useMutation } from "@/hooks/use-mutation";
 import { browserApi } from "@/services/api/browser-client";
 import type { AdminEvidenceType } from "../types/admin";
 
-const CATEGORIES = ["identity", "community", "skill"] as const;
+const CATEGORIES = ["identity", "community", "skill", "business"] as const;
 
 const fieldClass =
   "border-border bg-surface h-12 rounded-(--radius-control) border px-3 text-base focus-visible:outline-2 focus-visible:outline-ring";

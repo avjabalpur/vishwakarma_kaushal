@@ -10,23 +10,31 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { localizedName, type RegionItem } from "@/features/catalog";
 import { useMutation } from "@/hooks/use-mutation";
+import { formatPaise } from "@/lib/format-money";
+import { isTeamSizeBand, TEAM_SIZE_BANDS, type TeamSizeBand } from "@/lib/team-size";
 import { browserApi } from "@/services/api/browser-client";
 import { useAfterSave, type AfterSave } from "../hooks/use-after-save";
-import type { ProviderProfile } from "../types/onboarding";
+import type { BusinessFee, ProviderProfile } from "../types/onboarding";
 
 const LANGUAGES = ["hi", "en", "mr", "gu", "pa", "bn"] as const;
 
 type Point = { latitude: number; longitude: number };
 type LocationState = "idle" | "locating" | "set" | "denied";
+type AccountType = "individual" | "business";
 
-/** Name, experience, city (or the browser's GPS point), travel distance and languages. */
+/**
+ * Individual or business account (a business adds its name, team size and responsibility for its workers), then name,
+ * experience, city (or the browser's GPS point), travel distance and languages.
+ */
 export function ProfileForm({
   profile,
   cities,
+  businessFees = [],
   afterSave = "nextStep",
 }: {
   profile: ProviderProfile;
   cities: RegionItem[];
+  businessFees?: BusinessFee[];
   afterSave?: AfterSave;
 }) {
   const t = useTranslations("providerOnboarding");
@@ -36,7 +44,17 @@ export function ProfileForm({
   const { run, pending, error } = useMutation();
 
   const [displayName, setDisplayName] = useState(profile.displayName);
+  const [accountType, setAccountType] = useState<AccountType>(
+    profile.accountType === "business" ? "business" : "individual",
+  );
   const [businessName, setBusinessName] = useState(profile.businessName ?? "");
+  const [teamSize, setTeamSize] = useState<TeamSizeBand | "">(
+    isTeamSizeBand(profile.teamSizeBand) ? profile.teamSizeBand : "",
+  );
+  const [termsAccepted, setTermsAccepted] = useState(profile.businessTermsAccepted);
+  const typeLocked = profile.status !== "onboarding";
+  const isBusiness = accountType === "business";
+  const fee = Number(businessFees.find((f) => f.teamSizeBand === teamSize)?.amountPaise ?? 0);
   const [bio, setBio] = useState(profile.bio ?? "");
   const [experience, setExperience] = useState(profile.experienceYears?.toString() ?? "");
   const [regionId, setRegionId] = useState(profile.baseRegionId ?? "");
@@ -79,6 +97,9 @@ export function ProfileForm({
               body: {
                 displayName: displayName.trim(),
                 businessName: businessName.trim() || null,
+                accountType,
+                teamSizeBand: isBusiness ? teamSize || null : null,
+                acceptBusinessTerms: isBusiness && termsAccepted,
                 bio: bio.trim() || null,
                 experienceYears: experience === "" ? null : Number(experience),
                 baseRegionId: regionId || null,
@@ -92,6 +113,31 @@ export function ProfileForm({
         );
       }}
     >
+      <fieldset className="flex flex-col gap-2" disabled={typeLocked}>
+        <legend className="mb-2 text-sm font-medium">{t("profile.accountType")}</legend>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {(["individual", "business"] as const).map((type) => (
+            <label
+              key={type}
+              className="flex cursor-pointer gap-3 rounded-(--radius-control) border border-border bg-surface p-3 has-checked:border-primary has-checked:bg-primary/5 has-disabled:cursor-not-allowed has-disabled:opacity-70"
+            >
+              <input
+                type="radio"
+                name="accountType"
+                className="mt-1 size-4 accent-primary"
+                checked={accountType === type}
+                onChange={() => setAccountType(type)}
+              />
+              <span className="flex flex-col gap-1">
+                <span className="text-sm font-medium">{t(`profile.${type}`)}</span>
+                <span className="text-sm text-muted-foreground">{t(`profile.${type}Hint`)}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+        {typeLocked && <p className="text-sm text-muted-foreground">{t("profile.accountTypeLocked")}</p>}
+      </fieldset>
+
       <Input
         label={t("profile.displayName")}
         value={displayName}
@@ -101,11 +147,46 @@ export function ProfileForm({
         maxLength={100}
       />
       <Input
-        label={t("profile.businessName")}
+        label={isBusiness ? t("profile.businessNameRequired") : t("profile.businessName")}
         value={businessName}
         onChange={(e) => setBusinessName(e.target.value)}
+        required={isBusiness}
+        minLength={isBusiness ? 2 : undefined}
         maxLength={120}
       />
+      {isBusiness && (
+        <div className="flex flex-col gap-3 rounded-(--radius-control) border border-border bg-background p-4">
+          <Select
+            label={t("profile.teamSize")}
+            hint={t("profile.teamSizeHint")}
+            value={teamSize}
+            onChange={(e) => setTeamSize(isTeamSizeBand(e.target.value) ? e.target.value : "")}
+            required
+          >
+            <option value="">{t("profile.teamSizePlaceholder")}</option>
+            {TEAM_SIZE_BANDS.map((band) => (
+              <option key={band} value={band}>
+                {tCommon(`teamSize.${band}`)}
+              </option>
+            ))}
+          </Select>
+          {teamSize !== "" && fee > 0 && (
+            <p className="text-sm text-muted-foreground">
+              {t("profile.businessFee", { amount: formatPaise(fee, locale) })}
+            </p>
+          )}
+          <label className="flex cursor-pointer items-start gap-3 text-sm">
+            <input
+              type="checkbox"
+              className="mt-0.5 size-4 accent-primary"
+              checked={termsAccepted}
+              onChange={(e) => setTermsAccepted(e.target.checked)}
+              required
+            />
+            {t("profile.businessTerms")}
+          </label>
+        </div>
+      )}
       <div className="grid gap-5 sm:grid-cols-2">
         <Input
           label={t("profile.experience")}

@@ -393,5 +393,38 @@
       "confirm": "Cancel booking",
       "keep": "Keep booking"
     }
+  },
+  "worker": {
+    "title": "Who is coming",
+    "status": {
+      "pending": "Waiting for the customer",
+      "confirmed": "Confirmed by the customer",
+      "change_requested": "Customer asked for someone else",
+      "replaced": "Replaced"
+    },
+    "customerNone": "The business will tell you here who is coming for this job.",
+    "providerNone": "Name the worker you will send. The customer confirms before the work starts.",
+    "customerAsk": "Is this worker fine for you?",
+    "confirm": "Confirm worker",
+    "askChange": "Ask for someone else",
+    "changeReason": "Reason (optional)",
+    "back": "Back",
+    "changesLeft": "You can ask for someone else {count, plural, one {# more time} other {# more times}}.",
+    "noChangesLeft": "You can't ask for someone else again. Confirm this worker or cancel the booking.",
+    "customerWaiting": "You asked for someone else. The business will name another worker.",
+    "customerReason": "Customer's reason: {reason}",
+    "providerWaiting": "Waiting for the customer to confirm this worker.",
+    "providerChangeRequested": "The customer asked for someone else. Name another worker.",
+    "assignHint": "The customer sees this name and number and confirms before the work starts.",
+    "name": "Worker's name",
+    "phone": "Worker's mobile number",
+    "assign": "Send to customer",
+    "replace": "Change worker",
+    "startNeedsConfirmation": "You can start once the customer has confirmed the worker.",
+    "startCode": "Customer's start code",
+    "startCodeHint": "The customer gives this 4-digit code to the worker at the door.",
+    "startCodeTitle": "Start code",
+    "startCodeText": "Give this code to the worker when they arrive, only if it is the person you confirmed. You will get the completion code once the work starts.",
+    "history": "Earlier workers ({count})"
   }
 }

@@ -98,7 +98,11 @@ async function StepContent({
         <>
           {heading(t("profile.heading"))}
           <ProfilePhoto profile={state.profile!} />
-          <ProfileForm profile={state.profile!} cities={citiesOf(regions, locale)} />
+          <ProfileForm
+            profile={state.profile!}
+            cities={citiesOf(regions, locale)}
+            businessFees={state.businessFees ?? []}
+          />
         </>
       );
     }

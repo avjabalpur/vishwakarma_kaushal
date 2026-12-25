@@ -49,6 +49,7 @@ import {
   WorkUpdateForm,
 } from "./booking-actions";
 import { BookingStatusBadge, toBookingStatus } from "./booking-status-badge";
+import { BookingWorkerSection, StartCodeCard } from "./booking-worker";
 import { ListedPrice } from "./listed-price";
 import { creditPaise, offerDiscountPaise, payablePaise } from "../lib/offer";
 import { BookingOfferNote } from "./booking-offer-note";
@@ -108,6 +109,8 @@ export async function BookingDetailView({
     finishBy: (date: string) => t("progress.finishBy", { date }),
   };
   const isPerVisit = booking.pricingType === "per_visit";
+  // A business names a worker and starts with the customer's start code (see BookingWorkerSection).
+  const isBusiness = booking.providerAccountType === "business";
   const open = status === "requested" || status === "confirmed" || status === "in_progress";
   const photoCount = (kind: string) => booking.photos.filter((p) => p.kind === kind).length;
   const serviceName = locale === "hi" ? booking.serviceNameHi : booking.serviceNameEn;
@@ -222,7 +225,7 @@ export async function BookingDetailView({
         )}
         {!isCustomer && status === "confirmed" && (
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start">
-            <StartWork bookingId={booking.id} />
+            {!isBusiness && <StartWork bookingId={booking.id} />}
             <ProposeTimeForm
               bookingId={booking.id}
               providerId={booking.providerId}
@@ -247,7 +250,12 @@ export async function BookingDetailView({
         )}
       </Card>
 
-      {isCustomer && booking.completionCode && (
+      <BookingWorkerSection booking={booking} viewer={viewer} />
+
+      {isCustomer && booking.startCode && <StartCodeCard code={booking.startCode} />}
+
+      {/* Until the work starts a business booking shows the start code instead, so the two are not mixed up. */}
+      {isCustomer && booking.completionCode && !booking.startCode && (
         <Card className="flex flex-col items-start gap-2 border-accent/60 bg-accent-soft p-5">
           <h2 className="flex items-center gap-2 font-semibold">
             <KeyRound className="size-5 text-primary" aria-hidden="true" />

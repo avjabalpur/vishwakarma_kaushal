@@ -8,6 +8,7 @@ import { getCategories } from "@/features/catalog/server";
 import { Link } from "@/i18n/navigation";
 import { formatDate } from "@/lib/format-date";
 import { formatIndianPhone } from "@/lib/format-phone";
+import { isTeamSizeBand } from "@/lib/team-size";
 import { providerStatusVariant } from "../lib/provider-status";
 import { getAdminProviders, getAdminRegions, getLiveSettings } from "../queries/admin-queries";
 import type { ProviderFilters } from "../types/admin";
@@ -61,6 +62,14 @@ export async function ProvidersList({ filters }: { filters: ProviderFilters }) {
                 <tr key={p.id} className="flex flex-col gap-1.5 px-4 py-3 lg:table-row lg:px-0 lg:py-0">
                   <td className="lg:px-4 lg:py-3">
                     <span className="block font-semibold">{p.displayName || "—"}</span>
+                    {p.accountType === "business" && (
+                      <span className="block text-xs text-muted-foreground">
+                        {t("business", {
+                          name: p.businessName ?? "—",
+                          size: isTeamSizeBand(p.teamSizeBand) ? tCommon(`teamSize.${p.teamSizeBand}`) : "—",
+                        })}
+                      </span>
+                    )}
                     <span className="text-muted-foreground">{formatIndianPhone(p.phone)}</span>
                   </td>
                   <td className="text-muted-foreground lg:px-4 lg:py-3">

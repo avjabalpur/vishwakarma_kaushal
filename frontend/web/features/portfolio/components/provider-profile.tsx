@@ -1,4 +1,4 @@
-import { Award, BadgeCheck, Briefcase, Languages, MapPin, Star } from "lucide-react";
+import { Award, Briefcase, Languages, MapPin, Star } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { bookServicePath } from "@/features/bookings";
-import { ProviderAvatar } from "@/features/providers";
+import { ProviderAvatar, VerifiedBadge } from "@/features/providers";
 import { ProviderReviews } from "@/features/reviews/server";
 import { Link } from "@/i18n/navigation";
 import { formatPaise } from "@/lib/format-money";
@@ -30,6 +30,7 @@ export async function ProviderProfile({ providerId }: { providerId: string }) {
   const experience = profile.experienceYears == null ? null : Number(profile.experienceYears);
   const jobs = Number(profile.completedJobsCount);
   const city = locale === "hi" ? profile.cityNameHi : profile.cityNameEn;
+  const isBusiness = profile.accountType === "business" && profile.businessName != null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -42,13 +43,14 @@ export async function ProviderProfile({ providerId }: { providerId: string }) {
             size="xl"
           />
           <div className="flex min-w-0 flex-col gap-1">
-            <h1 className="text-2xl font-bold">{profile.displayName}</h1>
-            {profile.businessName && <p className="text-muted-foreground">{profile.businessName}</p>}
+            <h1 className="text-2xl font-bold">{isBusiness ? profile.businessName : profile.displayName}</h1>
+            {isBusiness ? (
+              <p className="text-muted-foreground">{t("owner", { name: profile.displayName })}</p>
+            ) : (
+              profile.businessName && <p className="text-muted-foreground">{profile.businessName}</p>
+            )}
             <div className="flex flex-wrap gap-1.5 pt-1">
-              <Badge variant="success">
-                <BadgeCheck className="size-3" aria-hidden="true" />
-                {t("verified")}
-              </Badge>
+              <VerifiedBadge accountType={profile.accountType} teamSizeBand={profile.teamSizeBand} />
               {profile.pmVishwakarma && (
                 <Badge variant="accent">
                   <Award className="size-3" aria-hidden="true" />
@@ -59,6 +61,7 @@ export async function ProviderProfile({ providerId }: { providerId: string }) {
             </div>
           </div>
         </div>
+        {isBusiness && <p className="text-sm text-muted-foreground">{t("businessNote")}</p>}
         <ul className="flex flex-col gap-2 text-sm text-muted-foreground sm:flex-row sm:flex-wrap sm:gap-x-6">
           <li className="flex items-center gap-2">
             <Star className="size-4 fill-accent text-accent" aria-hidden="true" />

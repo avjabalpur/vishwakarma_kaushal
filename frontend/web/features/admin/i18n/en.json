@@ -210,7 +210,10 @@
     "reasonHint": "Required for reject and request changes. The professional sees this text.",
     "decide": "Confirm decision",
     "decided": "Decision saved.",
-    "required": "Required"
+    "required": "Required",
+    "accountType": "Account type",
+    "individualAccount": "Individual professional",
+    "businessAccount": "Business with a team ({size}). The owner is verified; workers are named for each booking."
   },
   "settings": {
     "title": "Settings",
@@ -356,7 +359,8 @@
     "joined": "Registered",
     "view": "Open",
     "services": "{count, plural, one {# service} other {# services}}",
-    "paused": "Paused"
+    "paused": "Paused",
+    "business": "Business: {name} · {size}"
   },
   "provider": {
     "title": "Professional",
@@ -457,7 +461,8 @@
     "categories": {
       "identity": "Identity",
       "community": "Community",
-      "skill": "Skills and experience"
+      "skill": "Skills and experience",
+      "business": "Business documents"
     },
     "none": "No document types yet.",
     "add": "Add a document type",

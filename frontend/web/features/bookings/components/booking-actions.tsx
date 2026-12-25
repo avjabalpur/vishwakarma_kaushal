@@ -200,6 +200,68 @@ export function TimeProposalAnswer({ bookingId, endsRequest }: BookingId & { end
   );
 }
 
+/**
+ * The customer confirms the worker the business named, or asks for someone else with an optional reason (a limited
+ * number of times per booking).
+ */
+export function WorkerAnswer({ bookingId, changesLeft }: BookingId & { changesLeft: number }) {
+  const t = useTranslations("bookings.worker");
+  const { run, pending, error } = useMutation();
+  const [asking, setAsking] = useState(false);
+  const [note, setNote] = useState("");
+  const answer = (confirm: boolean, reason: string | null) =>
+    browserApi.POST("/api/v1/bookings/{id}/worker/answer", {
+      ...path(bookingId),
+      body: { confirm, note: reason },
+    });
+
+  if (asking) {
+    return (
+      <form
+        className="flex flex-col gap-3 rounded-(--radius-card) border border-border bg-background p-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void run(() => answer(false, note.trim() || null));
+        }}
+      >
+        <Textarea
+          label={t("changeReason")}
+          maxLength={300}
+          rows={2}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          autoFocus
+        />
+        {error && <FormMessage tone="error">{error}</FormMessage>}
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" loading={pending}>
+            {t("askChange")}
+          </Button>
+          <Button type="button" variant="ghost" onClick={() => setAsking(false)}>
+            {t("back")}
+          </Button>
+        </div>
+      </form>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap gap-2">
+        <ActionButton label={t("confirm")} call={() => answer(true, null)} />
+        {changesLeft > 0 && (
+          <Button variant="outline" size="lg" onClick={() => setAsking(true)}>
+            {t("askChange")}
+          </Button>
+        )}
+      </div>
+      <p className="text-sm text-muted-foreground">
+        {changesLeft > 0 ? t("changesLeft", { count: changesLeft }) : t("noChangesLeft")}
+      </p>
+    </div>
+  );
+}
+
 /* ---------- professional ---------- */
 
 /**
@@ -380,6 +442,126 @@ export function StartWork({ bookingId }: BookingId) {
       label={t("start")}
       call={() => browserApi.POST("/api/v1/bookings/{id}/start", path(bookingId))}
     />
+  );
+}
+
+/** A business starts the work with the 4-digit start code the customer gives the worker at the door. */
+export function StartWorkWithCode({ bookingId }: BookingId) {
+  const t = useTranslations("bookings.worker");
+  const tActions = useTranslations("bookings.actions");
+  const { run, pending, error } = useMutation();
+  const [code, setCode] = useState("");
+  return (
+    <form
+      className="flex flex-col gap-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void run(() =>
+          browserApi.POST("/api/v1/bookings/{id}/start", { ...path(bookingId), body: { code } }),
+        );
+      }}
+    >
+      <Input
+        label={t("startCode")}
+        hint={t("startCodeHint")}
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        pattern="[0-9]{4}"
+        maxLength={4}
+        required
+        value={code}
+        onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+        className="text-lg tracking-[0.5em] sm:max-w-40"
+      />
+      {error && <FormMessage tone="error">{error}</FormMessage>}
+      <Button
+        type="submit"
+        size="lg"
+        loading={pending}
+        disabled={code.length !== 4}
+        className="sm:self-start"
+      >
+        {tActions("start")}
+      </Button>
+    </form>
+  );
+}
+
+/**
+ * A business names the worker it will send (name and mobile number), or replaces them before the work starts. The
+ * customer then confirms or asks for someone else.
+ */
+export function AssignWorkerForm({ bookingId, replacing }: BookingId & { replacing: boolean }) {
+  const t = useTranslations("bookings.worker");
+  const tActions = useTranslations("bookings.actions");
+  const { run, pending, error } = useMutation();
+  const [open, setOpen] = useState(!replacing);
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+
+  if (!open) {
+    return (
+      <Button variant="outline" size="lg" onClick={() => setOpen(true)} className="sm:self-start">
+        {t("replace")}
+      </Button>
+    );
+  }
+
+  return (
+    <form
+      className="flex flex-col gap-3 rounded-(--radius-card) border border-border bg-background p-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void run(
+          () =>
+            browserApi.PUT("/api/v1/bookings/{id}/worker", {
+              ...path(bookingId),
+              body: { name: name.trim(), phone: phone.trim() },
+            }),
+          {
+            onSuccess: () => {
+              setName("");
+              setPhone("");
+              if (replacing) setOpen(false);
+            },
+          },
+        );
+      }}
+    >
+      <p className="text-sm text-muted-foreground">{t("assignHint")}</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Input
+          label={t("name")}
+          required
+          minLength={2}
+          maxLength={100}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          autoComplete="off"
+        />
+        <Input
+          label={t("phone")}
+          type="tel"
+          inputMode="numeric"
+          required
+          maxLength={16}
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          autoComplete="off"
+        />
+      </div>
+      {error && <FormMessage tone="error">{error}</FormMessage>}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" loading={pending} disabled={name.trim().length < 2 || phone.trim().length < 10}>
+          {t("assign")}
+        </Button>
+        {replacing && (
+          <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+            {tActions("keep")}
+          </Button>
+        )}
+      </div>
+    </form>
   );
 }
 

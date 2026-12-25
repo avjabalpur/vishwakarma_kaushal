@@ -45,6 +45,10 @@
     "booking_reviewed_by_provider": "The professional rated you after your booking.",
     "feedback_replied": "We answered your feedback. See our answer.",
     "feedback_status_changed": "There is an update on your feedback.",
-    "complaint_updated": "Our team updated your report about a booking."
+    "complaint_updated": "Our team updated your report about a booking.",
+    "booking_worker_assigned": "The business told you who is coming for your booking. Please confirm the worker.",
+    "booking_worker_confirmed": "The customer confirmed the worker you are sending.",
+    "booking_worker_change_requested": "The customer asked for a different worker. Name someone else.",
+    "booking_start_code_replaced": "Your start code was changed after wrong tries. Use the new code in your booking."
   }
 }

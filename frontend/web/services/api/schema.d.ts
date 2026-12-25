@@ -2252,7 +2252,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Profile, city (or GPS point) and travel distance. */
+        /** Profile, city (or GPS point), travel distance, and individual or business account (business name, team size band, terms). */
         put: {
             parameters: {
                 query?: never;
@@ -4399,7 +4399,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Professional: has arrived and starts the visit or work. */
+        /** Professional: has arrived and starts the visit or work. A business needs a confirmed worker and the customer's start code. */
         post: {
             parameters: {
                 query?: never;
@@ -4409,7 +4409,91 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": null | components["schemas"]["StartBookingRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/worker": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Business: names (or replaces) the worker it will send, after accepting and before starting. The customer confirms. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AssignWorkerRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/worker/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Customer: confirms the worker the business named, or asks for someone else (up to 3 times). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["WorkerAnswerRequest"];
+                };
+            };
             responses: {
                 /** @description No Content */
                 204: {
@@ -5788,6 +5872,10 @@ export interface components {
             approvedAt: null | string;
             joiningFeeStatus: null | string;
             welcomeKitStatus: null | string;
+            /** @default individual */
+            accountType: string;
+            teamSizeBand?: null | string;
+            businessName?: null | string;
         };
         AdminReferral: {
             /** Format: uuid */
@@ -6061,6 +6149,10 @@ export interface components {
             updatedAt: string;
             updatedByName: null | string;
         };
+        AssignWorkerRequest: {
+            name: null | string;
+            phone: null | string;
+        };
         AuditLogItem: {
             /** Format: uuid */
             id: string;
@@ -6178,6 +6270,13 @@ export interface components {
             fullSlots?: null | string[];
             /** Format: int32 */
             ongoingJobs?: null | number | string;
+            /** @default individual */
+            providerAccountType: string;
+            worker?: null | components["schemas"]["BookingWorker"];
+            /** Format: int32 */
+            workerChangesLeft?: null | number | string;
+            workerHistory?: null | components["schemas"]["BookingWorker"][];
+            startCode?: null | string;
         };
         BookingListItem: {
             /** Format: uuid */
@@ -6297,6 +6396,23 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             photoIds: string[];
+        };
+        BookingWorker: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            phone: null | string;
+            status: string;
+            customerNote: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            respondedAt: null | string;
+        };
+        BusinessFee: {
+            teamSizeBand: string;
+            /** Format: int64 */
+            amountPaise: number | string;
         };
         CancelReferralRequest: {
             reason: null | string;
@@ -6601,6 +6717,7 @@ export interface components {
             documents: components["schemas"]["DocumentDto"][];
             evidenceTypes: components["schemas"]["EvidenceTypeDto"][];
             completion: components["schemas"]["OnboardingCompletion"];
+            businessFees?: null | components["schemas"]["BusinessFee"][];
         };
         OtpRequestedResponse: {
             /** Format: int32 */
@@ -6820,6 +6937,11 @@ export interface components {
             suspensionReason?: null | string;
             /** Format: uuid */
             photoId?: null | string;
+            /** @default individual */
+            accountType: string;
+            teamSizeBand?: null | string;
+            /** @default false */
+            businessTermsAccepted: boolean;
         };
         ProviderProfileRequest: {
             displayName: null | string;
@@ -6836,6 +6958,10 @@ export interface components {
             /** Format: int32 */
             serviceRadiusKm?: null | number | string;
             languages?: null | string[];
+            accountType?: null | string;
+            teamSizeBand?: null | string;
+            /** @default false */
+            acceptBusinessTerms: boolean;
         };
         ProviderReview: {
             /** Format: uuid */
@@ -6886,6 +7012,9 @@ export interface components {
             visitFeeWaivedAbovePaise: null | number | string;
             /** Format: uuid */
             providerServiceId: string;
+            /** @default individual */
+            accountType: string;
+            teamSizeBand?: null | string;
         };
         ProviderSearchResult: {
             cityLive: boolean;
@@ -6976,6 +7105,9 @@ export interface components {
             takingBookings: boolean;
             services: components["schemas"]["PublicProviderService"][];
             projects: components["schemas"]["PortfolioProject"][];
+            /** @default individual */
+            accountType: string;
+            teamSizeBand?: null | string;
         };
         PublicProviderService: {
             /** Format: uuid */
@@ -7128,6 +7260,9 @@ export interface components {
             /** Format: int32 */
             capacity: number | string;
         };
+        StartBookingRequest: {
+            code: null | string;
+        };
         StartProviderRequest: {
             displayName: null | string;
         };
@@ -7200,6 +7335,10 @@ export interface components {
             categoryNameHi: null | string;
             /** Format: date-time */
             validUntil: null | string;
+        };
+        WorkerAnswerRequest: {
+            confirm: boolean;
+            note?: null | string;
         };
     };
     responses: never;
