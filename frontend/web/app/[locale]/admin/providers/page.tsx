@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { PanelContentSkeleton } from "@/components/shared/panel-page-skeleton";
 import { ProvidersList } from "@/features/admin";
 import { readSearchParam } from "@/features/search";
+import { readListParams } from "@/lib/list-query";
 
 type SearchParams = PageProps<"/[locale]/admin/providers">["searchParams"];
 
@@ -29,7 +30,7 @@ async function Providers({ searchParams }: { searchParams: SearchParams }) {
   return (
     <ProvidersList
       filters={{
-        search: readSearchParam(params.search),
+        ...readListParams(params),
         status: readSearchParam(params.status),
         regionId: readSearchParam(params.regionId),
         categoryId: readSearchParam(params.categoryId),

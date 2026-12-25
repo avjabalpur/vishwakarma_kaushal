@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { PanelContentSkeleton } from "@/components/shared/panel-page-skeleton";
 import { AdminComplaintList } from "@/features/complaints/server";
 import { readSearchParam } from "@/features/search";
+import { readListParams } from "@/lib/list-query";
 
 type SearchParams = PageProps<"/[locale]/admin/complaints">["searchParams"];
 
@@ -30,6 +31,7 @@ async function Complaints({ searchParams }: { searchParams: SearchParams }) {
     <AdminComplaintList
       filters={{
         status: readSearchParam(params.status),
+        ...readListParams(params),
       }}
     />
   );

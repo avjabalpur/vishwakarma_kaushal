@@ -8,6 +8,9 @@ import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format-date";
 import { hasNextPage } from "@/lib/paging";
+import { keepListQuery } from "@/lib/list-query";
+import { ListToolbar } from "@/components/shared/list-toolbar";
+import { getSortOptions } from "@/lib/sort-options";
 import { loadAdminReviews } from "../actions/load-admin-reviews";
 import { getAdminReviews, type AdminReviewFilters } from "../queries/get-reviews";
 import { REVIEW_AUTHORS, REVIEW_STATUSES, type Rating } from "../types/review";
@@ -19,14 +22,15 @@ const PATH = "/admin/reviews";
 
 /** Reviews in both directions, newest first, filtered by status and author (in the URL), with hide / restore. */
 export async function AdminReviewsList({ filters }: { filters: AdminReviewFilters }) {
-  const [result, t, tCommon] = await Promise.all([
+  const [result, sortOptions, t, tCommon] = await Promise.all([
     getAdminReviews(filters),
+    getSortOptions("reviews"),
     getTranslations("reviews"),
     getTranslations("common"),
   ]);
   if (!result) return <EmptyState title={tCommon("noPermission")} />;
 
-  const query = { status: filters.status, author: filters.author };
+  const query = { ...keepListQuery(filters), status: filters.status, author: filters.author };
   const chip = (active: boolean) =>
     cn(
       "inline-flex h-9 items-center rounded-full border px-3 text-sm font-medium",
@@ -66,6 +70,15 @@ export async function AdminReviewsList({ filters }: { filters: AdminReviewFilter
         {filterRow(t("admin.authorLabel"), "author", REVIEW_AUTHORS, (v) =>
           t(`admin.author.${v as (typeof REVIEW_AUTHORS)[number]}`),
         )}
+      </Card>
+      <Card className="p-4">
+        <ListToolbar
+          pathname={PATH}
+          keep={{ status: filters.status, author: filters.author }}
+          initial={filters}
+          sortOptions={sortOptions}
+          searchHint={tCommon("searchHints.reviews")}
+        />
       </Card>
 
       {result.items.length === 0 ? (

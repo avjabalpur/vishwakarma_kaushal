@@ -2,6 +2,7 @@ import "server-only";
 import { connection } from "next/server";
 import { publicApi } from "@/services/api/public-client";
 import { getServerApi } from "@/services/api/server-client";
+import type { ListParams } from "@/lib/list-query";
 import type { AdminReview, ProviderReview, ReviewPage } from "../types/review";
 
 type RawPage<T> = {
@@ -36,7 +37,7 @@ export async function getProviderReviews(
   }
 }
 
-export type AdminReviewFilters = { status?: string; author?: string; page?: number };
+export type AdminReviewFilters = ListParams & { status?: string; author?: string; page?: number };
 
 /** All reviews for moderation; null without permission or when the API is unavailable. */
 export async function getAdminReviews(filters: AdminReviewFilters): Promise<ReviewPage<AdminReview> | null> {
@@ -44,7 +45,7 @@ export async function getAdminReviews(filters: AdminReviewFilters): Promise<Revi
     const { data } = await (
       await getServerApi()
     ).GET("/api/v1/admin/reviews", {
-      params: { query: { status: filters.status, author: filters.author, page: filters.page } },
+      params: { query: { ...filters } },
     });
     return data ? toPage(data) : null;
   } catch {

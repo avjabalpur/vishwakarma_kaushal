@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { PanelContentSkeleton } from "@/components/shared/panel-page-skeleton";
 import { AdminBookingList, ADMIN_BOOKING_VIEWS, type AdminBookingViewName } from "@/features/bookings/server";
 import { readSearchParam } from "@/features/search";
+import { readListParams } from "@/lib/list-query";
 
 type SearchParams = PageProps<"/[locale]/admin/bookings">["searchParams"];
 
@@ -34,7 +35,7 @@ async function Bookings({ searchParams }: { searchParams: SearchParams }) {
           ? (view as AdminBookingViewName)
           : "current",
         status: readSearchParam(params.status),
-        search: readSearchParam(params.search),
+        ...readListParams(params),
       }}
     />
   );

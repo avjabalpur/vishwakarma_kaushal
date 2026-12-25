@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { PanelContentSkeleton } from "@/components/shared/panel-page-skeleton";
 import { ApplicationsList } from "@/features/admin";
 import { readSearchParam } from "@/features/search";
+import { readListParams } from "@/lib/list-query";
 
 type SearchParams = PageProps<"/[locale]/admin/applications">["searchParams"];
 
@@ -28,5 +29,5 @@ export default async function AdminApplicationsPage({
 
 async function Applications({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
-  return <ApplicationsList status={readSearchParam(params.status)} />;
+  return <ApplicationsList status={readSearchParam(params.status)} list={readListParams(params)} />;
 }

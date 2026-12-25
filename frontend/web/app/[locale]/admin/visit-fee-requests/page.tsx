@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { PanelContentSkeleton } from "@/components/shared/panel-page-skeleton";
 import { VisitFeeRequestsList } from "@/features/admin";
 import { readSearchParam } from "@/features/search";
+import { readListParams } from "@/lib/list-query";
 
 type SearchParams = PageProps<"/[locale]/admin/visit-fee-requests">["searchParams"];
 
@@ -28,5 +29,5 @@ export default async function AdminVisitFeeRequestsPage({
 
 async function Requests({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
-  return <VisitFeeRequestsList status={readSearchParam(params.status)} />;
+  return <VisitFeeRequestsList status={readSearchParam(params.status)} list={readListParams(params)} />;
 }

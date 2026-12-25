@@ -1,5 +1,6 @@
 import "server-only";
 import { getServerApi } from "@/services/api/server-client";
+import type { ListParams } from "@/lib/list-query";
 import type { AdminComplaint, BookingComplaint } from "../types/complaint";
 
 /** The signed-in customer's complaints about one booking, newest first; null when the API is unavailable. */
@@ -14,7 +15,7 @@ export async function getBookingComplaints(bookingId: string): Promise<BookingCo
   }
 }
 
-export type AdminComplaintFilters = { status?: string; page?: number };
+export type AdminComplaintFilters = ListParams & { status?: string; page?: number };
 export type AdminComplaintPage = {
   items: AdminComplaint[];
   page: number;
@@ -27,7 +28,7 @@ export async function getAdminComplaints(filters: AdminComplaintFilters): Promis
   try {
     const { data } = await (
       await getServerApi()
-    ).GET("/api/v1/admin/complaints", { params: { query: { status: filters.status, page: filters.page } } });
+    ).GET("/api/v1/admin/complaints", { params: { query: { ...filters } } });
     return data
       ? {
           items: data.items,

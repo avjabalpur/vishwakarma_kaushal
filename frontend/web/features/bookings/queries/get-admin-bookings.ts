@@ -1,13 +1,13 @@
 import "server-only";
 import { getServerApi } from "@/services/api/server-client";
+import type { ListParams } from "@/lib/list-query";
 import type { AdminBookingListItem, AdminBookingView } from "../types/booking";
 
 export const ADMIN_BOOKING_VIEWS = ["current", "upcoming", "past", "all"] as const;
 export type AdminBookingViewName = (typeof ADMIN_BOOKING_VIEWS)[number];
-export type AdminBookingFilters = {
+export type AdminBookingFilters = ListParams & {
   view: AdminBookingViewName;
   status?: string;
-  search?: string;
   page?: number;
 };
 export type AdminBookingCounts = { current: number; upcoming: number; past: number; overdue: number };
@@ -29,6 +29,8 @@ export async function getAdminBookings(filters: AdminBookingFilters): Promise<Ad
           view: filters.view === "all" ? undefined : filters.view,
           status: filters.status,
           search: filters.search,
+          sort: filters.sort,
+          dir: filters.dir,
           page: filters.page,
         },
       },

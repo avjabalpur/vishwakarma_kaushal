@@ -1,6 +1,7 @@
 "use server";
 
 import type { MorePage } from "@/components/shared/infinite-list";
+import type { ListParams } from "@/lib/list-query";
 import { hasNextPage, toPageNumber } from "@/lib/paging";
 import { AccountTypeRequestItems } from "../components/account-type-requests-list";
 import { ApplicationItems } from "../components/applications-list";
@@ -42,16 +43,23 @@ export async function loadAdminProviders(
     : null;
 }
 
-export async function loadApplications(status: string | undefined, page: number): Promise<MorePage | null> {
-  const result = await getApplications({ status, page: toPageNumber(page) }).catch(() => null);
+export async function loadApplications(
+  status: string | undefined,
+  list: ListParams,
+  page: number,
+): Promise<MorePage | null> {
+  const result = await getApplications({ status, ...list, page: toPageNumber(page) }).catch(() => null);
   return result ? { items: <ApplicationItems items={result.items} />, hasMore: hasNextPage(result) } : null;
 }
 
 export async function loadAccountTypeRequests(
   status: string | undefined,
+  list: ListParams,
   page: number,
 ): Promise<MorePage | null> {
-  const result = await getAccountTypeRequests({ status, page: toPageNumber(page) }).catch(() => null);
+  const result = await getAccountTypeRequests({ status, ...list, page: toPageNumber(page) }).catch(
+    () => null,
+  );
   return result
     ? { items: <AccountTypeRequestItems items={result.items} />, hasMore: hasNextPage(result) }
     : null;
@@ -59,15 +67,16 @@ export async function loadAccountTypeRequests(
 
 export async function loadVisitFeeRequests(
   status: string | undefined,
+  list: ListParams,
   page: number,
 ): Promise<MorePage | null> {
-  const result = await getVisitFeeRequests({ status, page: toPageNumber(page) }).catch(() => null);
+  const result = await getVisitFeeRequests({ status, ...list, page: toPageNumber(page) }).catch(() => null);
   return result
     ? { items: <VisitFeeRequestItems items={result.items} />, hasMore: hasNextPage(result) }
     : null;
 }
 
-export async function loadAuditLog(page: number): Promise<MorePage | null> {
-  const result = await getAuditLog(toPageNumber(page)).catch(() => null);
+export async function loadAuditLog(list: ListParams, page: number): Promise<MorePage | null> {
+  const result = await getAuditLog(list, toPageNumber(page)).catch(() => null);
   return result ? { items: <AuditItems items={result.items} />, hasMore: hasNextPage(result) } : null;
 }

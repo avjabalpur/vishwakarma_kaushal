@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { getServerApi } from "@/services/api/server-client";
+import type { ListParams } from "@/lib/list-query";
 import { normalizeReferralCode } from "../lib/referral-code";
 import {
   REFERRAL_COOKIE,
@@ -47,7 +48,7 @@ export async function getReferralSummary(): Promise<ReferralSummary | null> {
   return data ?? null;
 }
 
-export type ReferralFilters = { status?: string; search?: string; page?: number };
+export type ReferralFilters = ListParams & { status?: string; page?: number };
 
 export async function getReferrals(filters: ReferralFilters): Promise<{
   items: AdminReferral[];
@@ -58,7 +59,15 @@ export async function getReferrals(filters: ReferralFilters): Promise<{
   const { data } = await (
     await getServerApi()
   ).GET("/api/v1/admin/referrals", {
-    params: { query: { status: filters.status, search: filters.search, page: filters.page } },
+    params: {
+      query: {
+        status: filters.status,
+        search: filters.search,
+        sort: filters.sort,
+        dir: filters.dir,
+        page: filters.page,
+      },
+    },
   });
   return data
     ? {

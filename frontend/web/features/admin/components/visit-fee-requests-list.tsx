@@ -10,6 +10,9 @@ import { formatDateTime } from "@/lib/format-date";
 import { formatPaise } from "@/lib/format-money";
 import { formatIndianPhone } from "@/lib/format-phone";
 import { hasNextPage } from "@/lib/paging";
+import { keepListQuery, type ListParams } from "@/lib/list-query";
+import { ListToolbar } from "@/components/shared/list-toolbar";
+import { getSortOptions } from "@/lib/sort-options";
 import { loadVisitFeeRequests } from "../actions/load-admin-lists";
 import { getVisitFeeRequests } from "../queries/admin-queries";
 import type { AdminVisitFeeRequest } from "../types/admin";
@@ -32,11 +35,12 @@ function toFilter(value: string | undefined): Filter {
  * Approved professionals' requests to change their visit charge, with the reason: waiting ones (oldest first) show the
  * charge now beside the one asked for; answered ones show the change and who answered.
  */
-export async function VisitFeeRequestsList({ status }: { status?: string }) {
+export async function VisitFeeRequestsList({ status, list }: { status?: string; list: ListParams }) {
   const active = toFilter(status);
   const apiStatus = active === "pending" ? undefined : active;
-  const [result, t, tCommon] = await Promise.all([
-    getVisitFeeRequests({ status: apiStatus }),
+  const [result, sortOptions, t, tCommon] = await Promise.all([
+    getVisitFeeRequests({ status: apiStatus, ...list }),
+    getSortOptions("requests"),
     getTranslations("admin.visitFeeRequests"),
     getTranslations("common"),
   ]);
@@ -50,7 +54,7 @@ export async function VisitFeeRequestsList({ status }: { status?: string }) {
             key={filter}
             href={{
               pathname: "/admin/visit-fee-requests",
-              query: filter === "pending" ? {} : { status: filter },
+              query: { ...keepListQuery(list), ...(filter === "pending" ? {} : { status: filter }) },
             }}
             aria-current={filter === active ? "page" : undefined}
             className={cn(
@@ -64,15 +68,24 @@ export async function VisitFeeRequestsList({ status }: { status?: string }) {
           </Link>
         ))}
       </nav>
+      <Card className="p-4">
+        <ListToolbar
+          pathname="/admin/visit-fee-requests"
+          keep={{ status: apiStatus }}
+          initial={list}
+          sortOptions={sortOptions}
+          searchHint={tCommon("searchHints.people")}
+        />
+      </Card>
 
       {result.items.length === 0 ? (
         <EmptyState icon={<IndianRupee />} title={t("empty")} />
       ) : (
         <InfiniteList
-          key={active}
+          key={`${active}-${JSON.stringify(list)}`}
           className="flex flex-col gap-3"
           hasMore={hasNextPage(result)}
-          loadMore={loadVisitFeeRequests.bind(null, apiStatus)}
+          loadMore={loadVisitFeeRequests.bind(null, apiStatus, list)}
         >
           <VisitFeeRequestItems items={result.items} />
         </InfiniteList>

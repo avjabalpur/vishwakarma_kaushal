@@ -3,8 +3,10 @@
 import { Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
+import { SortSelect } from "@/components/shared/sort-select";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "@/i18n/navigation";
+import { listQuery, sortValue, type SortOption } from "@/lib/list-query";
 import { FOLLOW_UPS, PROVIDER_STATUSES } from "../lib/provider-status";
 import type { ProviderFilters } from "../types/admin";
 
@@ -18,10 +20,12 @@ export function ProvidersFilter({
   cities,
   trades,
   initial,
+  sortOptions,
 }: {
   cities: Option[];
   trades: Option[];
   initial: ProviderFilters;
+  sortOptions: SortOption[];
 }) {
   const t = useTranslations("admin.providers");
   const tCommon = useTranslations("common");
@@ -31,12 +35,14 @@ export function ProvidersFilter({
   const [regionId, setRegionId] = useState(initial.regionId ?? "");
   const [categoryId, setCategoryId] = useState(initial.categoryId ?? "");
   const [followUp, setFollowUp] = useState(initial.followUp ?? "");
+  const [sort, setSort] = useState(sortValue(initial));
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const query = Object.fromEntries(
-      Object.entries({ search: search.trim(), status, regionId, categoryId, followUp }).filter(([, v]) => v),
-    );
+    const query = {
+      ...Object.fromEntries(Object.entries({ status, regionId, categoryId, followUp }).filter(([, v]) => v)),
+      ...listQuery(search, sort),
+    };
     router.push({ pathname: "/admin/providers", query });
   }
 
@@ -55,11 +61,8 @@ export function ProvidersFilter({
   );
 
   return (
-    <form
-      onSubmit={submit}
-      className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))_auto] lg:items-end"
-    >
-      <label className="flex flex-col gap-1 text-sm font-medium sm:col-span-2 lg:col-span-1">
+    <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+      <label className="flex flex-col gap-1 text-sm font-medium sm:col-span-2">
         {t("searchLabel")}
         <input
           value={search}
@@ -82,6 +85,7 @@ export function ProvidersFilter({
         setFollowUp,
         FOLLOW_UPS.map((f) => ({ id: f, name: t(`followUps.${f}`) })),
       )}
+      <SortSelect value={sort} onChange={setSort} options={sortOptions} className="h-11 min-w-0 text-sm" />
       <Button type="submit">
         <Search className="size-4" aria-hidden="true" />
         {t("apply")}

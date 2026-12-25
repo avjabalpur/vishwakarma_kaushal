@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
 import { hasNextPage } from "@/lib/paging";
+import { getSortOptions } from "@/lib/sort-options";
 import { loadAdminBookings } from "../actions/load-admin-bookings";
 import { ADMIN_BOOKINGS_PATH } from "../lib/paths";
 import {
@@ -23,9 +24,10 @@ import { AdminBookingItems } from "./admin-booking-items";
  * load as the admin scrolls.
  */
 export async function AdminBookingList({ filters }: { filters: AdminBookingFilters }) {
-  const [result, counts, t, tCommon] = await Promise.all([
+  const [result, counts, sortOptions, t, tCommon] = await Promise.all([
     getAdminBookings(filters),
     getAdminBookingCounts(),
+    getSortOptions("bookings"),
     getTranslations("bookings.admin"),
     getTranslations("common"),
   ]);
@@ -60,7 +62,8 @@ export async function AdminBookingList({ filters }: { filters: AdminBookingFilte
       <Card className="p-4">
         <AdminBookingFilter
           view={filters.view}
-          initial={{ search: filters.search, status: filters.status }}
+          initial={{ search: filters.search, status: filters.status, sort: filters.sort, dir: filters.dir }}
+          sortOptions={sortOptions}
         />
       </Card>
 

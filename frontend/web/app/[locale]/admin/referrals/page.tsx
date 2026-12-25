@@ -7,6 +7,7 @@ import { PanelContentSkeleton } from "@/components/shared/panel-page-skeleton";
 import { ReferralRulesEditor } from "@/features/referrals";
 import { getReferralRules, ReferralsList } from "@/features/referrals/server";
 import { readSearchParam } from "@/features/search";
+import { readListParams } from "@/lib/list-query";
 
 type SearchParams = PageProps<"/[locale]/admin/referrals">["searchParams"];
 
@@ -51,7 +52,7 @@ async function Referrals({ searchParams }: { searchParams: SearchParams }) {
     <ReferralsList
       filters={{
         status: readSearchParam(params.status),
-        search: readSearchParam(params.search),
+        ...readListParams(params),
       }}
     />
   );

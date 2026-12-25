@@ -8,18 +8,21 @@ import { Link } from "@/i18n/navigation";
 import { formatDate } from "@/lib/format-date";
 import { formatIndianPhone } from "@/lib/format-phone";
 import { hasNextPage } from "@/lib/paging";
+import type { ListParams } from "@/lib/list-query";
+import { getSortOptions } from "@/lib/sort-options";
 import { loadAdminUsers } from "../actions/load-admin-lists";
 import { getAdminUsers, getRoles } from "../queries/admin-queries";
 import type { AdminUserListItem } from "../types/admin";
 import { UsersFilter } from "./users-filter";
 
-export type UserFilters = { search?: string; role?: string; status?: string };
+export type UserFilters = ListParams & { role?: string; status?: string };
 
 /** Filterable list of users; further pages load on scroll. Table on wide screens, cards on phones. */
 export async function UsersList({ filters }: { filters: UserFilters }) {
-  const [result, roles, t, tCommon] = await Promise.all([
+  const [result, roles, sortOptions, t, tCommon] = await Promise.all([
     getAdminUsers(filters),
     getRoles(),
+    getSortOptions("users"),
     getTranslations("admin.users"),
     getTranslations("common"),
   ]);
@@ -30,7 +33,11 @@ export async function UsersList({ filters }: { filters: UserFilters }) {
   return (
     <div className="flex flex-col gap-5">
       <Card className="p-4">
-        <UsersFilter roles={(roles ?? []).map((r) => ({ code: r.code, name: r.name }))} initial={filters} />
+        <UsersFilter
+          roles={(roles ?? []).map((r) => ({ code: r.code, name: r.name }))}
+          initial={filters}
+          sortOptions={sortOptions}
+        />
       </Card>
 
       {result.items.length === 0 ? (

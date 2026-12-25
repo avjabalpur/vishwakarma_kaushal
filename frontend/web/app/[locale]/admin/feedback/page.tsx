@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { PanelContentSkeleton } from "@/components/shared/panel-page-skeleton";
 import { AdminFeedbackList } from "@/features/feedback/server";
 import { readSearchParam } from "@/features/search";
+import { readListParams } from "@/lib/list-query";
 
 type SearchParams = PageProps<"/[locale]/admin/feedback">["searchParams"];
 
@@ -30,6 +31,7 @@ async function Feedback({ searchParams }: { searchParams: SearchParams }) {
     <AdminFeedbackList
       filters={{
         status: readSearchParam(params.status),
+        ...readListParams(params),
         kind: readSearchParam(params.kind),
       }}
     />

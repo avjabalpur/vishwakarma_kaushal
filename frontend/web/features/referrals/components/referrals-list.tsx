@@ -8,6 +8,7 @@ import { formatDate } from "@/lib/format-date";
 import { formatPaise } from "@/lib/format-money";
 import { formatIndianPhone } from "@/lib/format-phone";
 import { hasNextPage } from "@/lib/paging";
+import { getSortOptions } from "@/lib/sort-options";
 import { loadReferrals } from "../actions/load-referrals";
 import { getReferrals, getReferralSummary, type ReferralFilters } from "../queries/referral-queries";
 import type { AdminReferral, AdminReferralReward } from "../types/referral";
@@ -20,9 +21,10 @@ const REWARD_BADGE = { earned: "accent", paid: "success", used: "success", cance
 
 /** Referrals with their rewards, newest first, and the money still owed. */
 export async function ReferralsList({ filters }: { filters: ReferralFilters }) {
-  const [result, summary, t, tCommon, locale] = await Promise.all([
+  const [result, summary, sortOptions, t, tCommon, locale] = await Promise.all([
     getReferrals(filters),
     getReferralSummary(),
+    getSortOptions("referrals"),
     getTranslations("referrals.admin.list"),
     getTranslations("common"),
     getLocale(),
@@ -45,7 +47,7 @@ export async function ReferralsList({ filters }: { filters: ReferralFilters }) {
       </dl>
 
       <Card className="p-4">
-        <ReferralsFilter initial={filters} />
+        <ReferralsFilter initial={filters} sortOptions={sortOptions} />
       </Card>
 
       {result.items.length === 0 ? (

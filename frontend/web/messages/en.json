@@ -31,6 +31,39 @@
       "26_50": "26–50 people",
       "51_100": "51–100 people",
       "100_plus": "More than 100 people"
+    },
+    "sort": {
+      "label": "Sort by",
+      "default": "Default order",
+      "newest": "Newest first",
+      "oldest": "Oldest first",
+      "nameAsc": "Name A–Z",
+      "nameDesc": "Name Z–A",
+      "phoneAsc": "Phone number",
+      "lastLogin": "Last sign-in, recent first",
+      "approvedRecent": "Approved, recent first",
+      "cityAsc": "City A–Z",
+      "scheduleSoonest": "Date, soonest first",
+      "scheduleLatest": "Date, latest first",
+      "totalHigh": "Total, highest first",
+      "totalLow": "Total, lowest first",
+      "codeAsc": "Booking code",
+      "actionAsc": "Action A–Z",
+      "decidedRecent": "Answered, recent first",
+      "submittedOldest": "Submitted, oldest first",
+      "submittedNewest": "Submitted, newest first",
+      "resolvedRecent": "Resolved, recent first",
+      "repliedRecent": "Answered, recent first",
+      "ratingHigh": "Rating, highest first",
+      "ratingLow": "Rating, lowest first",
+      "qualifiedRecent": "Qualified, recent first"
+    },
+    "searchHints": {
+      "people": "Name or phone number",
+      "audit": "Action, record or who did it",
+      "complaints": "Booking code, what happened, name or phone",
+      "feedback": "Message, name or phone",
+      "reviews": "Comment, booking code or name"
     }
   },
   "layout": {

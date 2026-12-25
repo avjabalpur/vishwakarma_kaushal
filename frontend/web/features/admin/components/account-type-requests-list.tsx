@@ -11,6 +11,9 @@ import { formatIndianPhone } from "@/lib/format-phone";
 import { hasNextPage } from "@/lib/paging";
 import { loadAccountTypeRequests } from "../actions/load-admin-lists";
 import { isTeamSizeBand } from "@/lib/team-size";
+import { keepListQuery, type ListParams } from "@/lib/list-query";
+import { ListToolbar } from "@/components/shared/list-toolbar";
+import { getSortOptions } from "@/lib/sort-options";
 import { getAccountTypeRequests } from "../queries/admin-queries";
 import type { AdminAccountTypeRequest } from "../types/admin";
 import { RequestDecision } from "./request-decision";
@@ -32,11 +35,12 @@ function toFilter(value: string | undefined): Filter {
  * Approved professionals' requests to switch between individual and business: waiting ones (oldest first) with
  * approve / reject, and answered or withdrawn ones as history.
  */
-export async function AccountTypeRequestsList({ status }: { status?: string }) {
+export async function AccountTypeRequestsList({ status, list }: { status?: string; list: ListParams }) {
   const active = toFilter(status);
   const apiStatus = active === "pending" ? undefined : active;
-  const [result, t, tCommon] = await Promise.all([
-    getAccountTypeRequests({ status: apiStatus }),
+  const [result, sortOptions, t, tCommon] = await Promise.all([
+    getAccountTypeRequests({ status: apiStatus, ...list }),
+    getSortOptions("requests"),
     getTranslations("admin.accountTypeRequests"),
     getTranslations("common"),
   ]);
@@ -50,7 +54,7 @@ export async function AccountTypeRequestsList({ status }: { status?: string }) {
             key={filter}
             href={{
               pathname: "/admin/account-type-requests",
-              query: filter === "pending" ? {} : { status: filter },
+              query: { ...keepListQuery(list), ...(filter === "pending" ? {} : { status: filter }) },
             }}
             aria-current={filter === active ? "page" : undefined}
             className={cn(
@@ -64,15 +68,24 @@ export async function AccountTypeRequestsList({ status }: { status?: string }) {
           </Link>
         ))}
       </nav>
+      <Card className="p-4">
+        <ListToolbar
+          pathname="/admin/account-type-requests"
+          keep={{ status: apiStatus }}
+          initial={list}
+          sortOptions={sortOptions}
+          searchHint={tCommon("searchHints.people")}
+        />
+      </Card>
 
       {result.items.length === 0 ? (
         <EmptyState icon={<ArrowRightLeft />} title={t("empty")} />
       ) : (
         <InfiniteList
-          key={active}
+          key={`${active}-${JSON.stringify(list)}`}
           className="flex flex-col gap-3"
           hasMore={hasNextPage(result)}
-          loadMore={loadAccountTypeRequests.bind(null, apiStatus)}
+          loadMore={loadAccountTypeRequests.bind(null, apiStatus, list)}
         >
           <AccountTypeRequestItems items={result.items} />
         </InfiniteList>

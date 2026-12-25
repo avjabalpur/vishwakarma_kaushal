@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { PanelContentSkeleton } from "@/components/shared/panel-page-skeleton";
 import { AdminReviewsList } from "@/features/reviews/server";
 import { readSearchParam } from "@/features/search";
+import { readListParams } from "@/lib/list-query";
 
 type SearchParams = PageProps<"/[locale]/admin/reviews">["searchParams"];
 
@@ -30,6 +31,7 @@ async function Reviews({ searchParams }: { searchParams: SearchParams }) {
     <AdminReviewsList
       filters={{
         status: readSearchParam(params.status),
+        ...readListParams(params),
         author: readSearchParam(params.author),
       }}
     />

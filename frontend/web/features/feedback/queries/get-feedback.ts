@@ -1,5 +1,6 @@
 import "server-only";
 import { getServerApi } from "@/services/api/server-client";
+import type { ListParams } from "@/lib/list-query";
 import type { AdminFeedback, FeedbackPage, MyFeedback } from "../types/feedback";
 
 type RawPage<T> = {
@@ -26,7 +27,7 @@ export async function getMyFeedback(page?: number): Promise<FeedbackPage<MyFeedb
   }
 }
 
-export type AdminFeedbackFilters = { status?: string; kind?: string; page?: number };
+export type AdminFeedbackFilters = ListParams & { status?: string; kind?: string; page?: number };
 
 /** All feedback for admins; null without permission or when the API is unavailable. */
 export async function getAdminFeedback(
@@ -36,7 +37,7 @@ export async function getAdminFeedback(
     const { data } = await (
       await getServerApi()
     ).GET("/api/v1/admin/feedback", {
-      params: { query: { status: filters.status, kind: filters.kind, page: filters.page } },
+      params: { query: { ...filters } },
     });
     return data ? toPage(data) : null;
   } catch {

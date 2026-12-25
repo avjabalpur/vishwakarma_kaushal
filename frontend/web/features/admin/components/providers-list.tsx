@@ -11,6 +11,7 @@ import { formatIndianPhone } from "@/lib/format-phone";
 import { hasNextPage } from "@/lib/paging";
 import { loadAdminProviders } from "../actions/load-admin-lists";
 import { isTeamSizeBand } from "@/lib/team-size";
+import { getSortOptions } from "@/lib/sort-options";
 import { providerStatusVariant } from "../lib/provider-status";
 import { getAdminProviders, getAdminRegions, getLiveSettings } from "../queries/admin-queries";
 import type { AdminProviderListItem, ProviderFilters } from "../types/admin";
@@ -19,11 +20,12 @@ import { ProvidersFilter } from "./providers-filter";
 /** Every professional (registering, approved, suspended), filterable, newest first; more load on scroll.
  * Table on wide screens, cards on phones. */
 export async function ProvidersList({ filters }: { filters: ProviderFilters }) {
-  const [result, regions, categories, settings, t, tCommon, locale] = await Promise.all([
+  const [result, regions, categories, settings, sortOptions, t, tCommon, locale] = await Promise.all([
     getAdminProviders(filters),
     getAdminRegions(),
     getCategories(),
     getLiveSettings(),
+    getSortOptions("providers"),
     getTranslations("admin.providers"),
     getTranslations("common"),
     getLocale(),
@@ -41,7 +43,7 @@ export async function ProvidersList({ filters }: { filters: ProviderFilters }) {
   return (
     <div className="flex flex-col gap-5">
       <Card className="p-4">
-        <ProvidersFilter cities={cities} trades={trades} initial={filters} />
+        <ProvidersFilter cities={cities} trades={trades} initial={filters} sortOptions={sortOptions} />
       </Card>
 
       {result.items.length === 0 ? (

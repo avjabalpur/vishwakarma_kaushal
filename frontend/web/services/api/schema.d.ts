@@ -914,12 +914,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Users, newest first. search: phone digits or name; sort: createdAt, name, phone or lastLogin; dir: asc or desc. */
         get: {
             parameters: {
                 query?: {
                     search?: string;
                     role?: string;
                     status?: string;
+                    sort?: string;
+                    dir?: string;
                     page?: number | string;
                     pageSize?: number | string;
                 };
@@ -1363,7 +1366,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Professionals, newest first. followUp: fee_pending or kit_pending. */
+        /** Professionals, newest first. search: phone digits, name or business name; followUp: fee_pending or kit_pending; sort: createdAt, name, approvedAt or city; dir: asc or desc. */
         get: {
             parameters: {
                 query?: {
@@ -1372,6 +1375,8 @@ export interface paths {
                     regionId?: string;
                     categoryId?: string;
                     followUp?: string;
+                    sort?: string;
+                    dir?: string;
                     page?: number | string;
                     pageSize?: number | string;
                 };
@@ -1604,11 +1609,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Professionals' requests to switch individual/business. Default: waiting ones, oldest first; status filters. */
+        /** Professionals' requests to switch individual/business. Default: waiting ones, oldest first; status filters. search: name, business name or phone; sort: createdAt, decidedAt or name; dir: asc or desc. */
         get: {
             parameters: {
                 query?: {
                     status?: string;
+                    search?: string;
+                    sort?: string;
+                    dir?: string;
                     page?: number | string;
                     pageSize?: number | string;
                 };
@@ -1684,11 +1692,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Professionals' requests to change their visit charge. Default: waiting ones, oldest first; status filters. */
+        /** Professionals' requests to change their visit charge. Default: waiting ones, oldest first; status filters. search: name, business name or phone; sort: createdAt, decidedAt or name; dir: asc or desc. */
         get: {
             parameters: {
                 query?: {
                     status?: string;
+                    search?: string;
+                    sort?: string;
+                    dir?: string;
                     page?: number | string;
                     pageSize?: number | string;
                 };
@@ -2382,10 +2393,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** The audit log, newest first. search: action, entity, entity id, or the actor's phone digits or name; sort: occurredAt or action; dir: asc or desc. */
         get: {
             parameters: {
                 query?: {
                     entityType?: string;
+                    search?: string;
+                    sort?: string;
+                    dir?: string;
                     page?: number | string;
                     pageSize?: number | string;
                 };
@@ -3257,11 +3272,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Applications waiting for a decision (oldest first), or all with the given status. */
+        /** Applications waiting for a decision (oldest first), or all with the given status. search: name or phone; sort: submittedAt, createdAt or name; dir: asc or desc. */
         get: {
             parameters: {
                 query?: {
                     status?: string;
+                    search?: string;
+                    sort?: string;
+                    dir?: string;
                     page?: number | string;
                     pageSize?: number | string;
                 };
@@ -3982,12 +4000,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Referrals, newest first, with their rewards. status: pending | qualified | cancelled | to_pay (cash still to pay). */
+        /** Referrals, newest first, with their rewards. status: pending | qualified | cancelled | to_pay (cash still to pay). search: either person's name or phone; sort: createdAt or qualifiedAt; dir: asc or desc. */
         get: {
             parameters: {
                 query?: {
                     status?: string;
                     search?: string;
+                    sort?: string;
+                    dir?: string;
                     page?: number | string;
                     pageSize?: number | string;
                 };
@@ -5426,13 +5446,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Bookings, a page at a time. view: current (in progress, or due today or overdue), upcoming (later days) or past (closed), sorted by schedule; none: every booking, newest first. status: requested, confirmed, in_progress, completed, declined, cancelled or expired. search: booking code, phone number (last digits) or part of a name. */
+        /** Bookings, a page at a time. view: current (in progress, or due today or overdue), upcoming (later days) or past (closed), sorted by schedule; none: every booking, newest first. status: requested, confirmed, in_progress, completed, declined, cancelled or expired. search: booking code, phone number (last digits) or part of a name. sort (replaces the view's order): scheduled, createdAt, total or code; dir: asc or desc. */
         get: {
             parameters: {
                 query?: {
                     status?: string;
                     search?: string;
                     view?: string;
+                    sort?: string;
+                    dir?: string;
                     page?: number | string;
                     pageSize?: number | string;
                 };
@@ -5619,12 +5641,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** All reviews, newest first, a page at a time. status: published or hidden; author: customer or provider. */
+        /** All reviews, newest first, a page at a time. status: published or hidden; author: customer or provider. search: the comment, booking code, or a customer or professional name; sort: createdAt or rating; dir: asc or desc. */
         get: {
             parameters: {
                 query?: {
                     status?: string;
                     author?: string;
+                    search?: string;
+                    sort?: string;
+                    dir?: string;
                     page?: number | string;
                     pageSize?: number | string;
                 };
@@ -5797,12 +5822,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** All feedback, newest first, a page at a time. status: open, in_review, resolved or closed; kind: feedback, suggestion or complaint. */
+        /** All feedback, newest first, a page at a time. status: open, in_review, resolved or closed; kind: feedback, suggestion or complaint. search: the message, or the sender's name or phone; sort: createdAt or repliedAt; dir: asc or desc. */
         get: {
             parameters: {
                 query?: {
                     status?: string;
                     kind?: string;
+                    search?: string;
+                    sort?: string;
+                    dir?: string;
                     page?: number | string;
                     pageSize?: number | string;
                 };
@@ -5940,11 +5968,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Complaints about bookings, newest first, a page at a time. status: open, in_review, resolved or rejected. */
+        /** Complaints about bookings, newest first, a page at a time. status: open, in_review, resolved or rejected. search: booking code, what happened, or a name or phone; sort: createdAt, resolvedAt or code; dir: asc or desc. */
         get: {
             parameters: {
                 query?: {
                     status?: string;
+                    search?: string;
+                    sort?: string;
+                    dir?: string;
                     page?: number | string;
                     pageSize?: number | string;
                 };

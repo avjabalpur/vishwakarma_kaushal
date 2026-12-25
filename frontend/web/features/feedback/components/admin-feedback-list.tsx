@@ -8,6 +8,9 @@ import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
 import { formatDateTime } from "@/lib/format-date";
 import { hasNextPage } from "@/lib/paging";
+import { keepListQuery } from "@/lib/list-query";
+import { ListToolbar } from "@/components/shared/list-toolbar";
+import { getSortOptions } from "@/lib/sort-options";
 import { loadAdminFeedback } from "../actions/load-feedback";
 import { getAdminFeedback, type AdminFeedbackFilters } from "../queries/get-feedback";
 import { FEEDBACK_KINDS, FEEDBACK_STATUSES, isFeedbackKind, isFeedbackStatus } from "../types/feedback";
@@ -20,14 +23,15 @@ const PATH = "/admin/feedback";
 
 /** Feedback about the platform, newest first, filtered by status and kind (in the URL), with status and answer. */
 export async function AdminFeedbackList({ filters }: { filters: AdminFeedbackFilters }) {
-  const [result, t, tCommon] = await Promise.all([
+  const [result, sortOptions, t, tCommon] = await Promise.all([
     getAdminFeedback(filters),
+    getSortOptions("feedback"),
     getTranslations("feedback"),
     getTranslations("common"),
   ]);
   if (!result) return <EmptyState title={tCommon("noPermission")} />;
 
-  const query = { status: filters.status, kind: filters.kind };
+  const query = { ...keepListQuery(filters), status: filters.status, kind: filters.kind };
   const chip = (active: boolean) =>
     cn(
       "inline-flex h-9 items-center rounded-full border px-3 text-sm font-medium",
@@ -67,6 +71,15 @@ export async function AdminFeedbackList({ filters }: { filters: AdminFeedbackFil
         {filterRow(t("admin.kindLabel"), "kind", FEEDBACK_KINDS, (v) =>
           t(`kind.${v as (typeof FEEDBACK_KINDS)[number]}.label`),
         )}
+      </Card>
+      <Card className="p-4">
+        <ListToolbar
+          pathname={PATH}
+          keep={{ status: filters.status, kind: filters.kind }}
+          initial={filters}
+          sortOptions={sortOptions}
+          searchHint={tCommon("searchHints.feedback")}
+        />
       </Card>
 
       {result.items.length === 0 ? (

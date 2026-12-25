@@ -9,6 +9,9 @@ import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format-date";
 import { formatIndianPhone } from "@/lib/format-phone";
 import { hasNextPage } from "@/lib/paging";
+import { keepListQuery, type ListParams } from "@/lib/list-query";
+import { ListToolbar } from "@/components/shared/list-toolbar";
+import { getSortOptions } from "@/lib/sort-options";
 import { loadApplications } from "../actions/load-admin-lists";
 import { getApplications } from "../queries/admin-queries";
 import { applicationStatusVariant } from "../lib/application-status";
@@ -17,10 +20,11 @@ import type { ApplicationQueueItem } from "../types/admin";
 const FILTERS = ["waiting", "changes_requested", "approved", "rejected", "draft"] as const;
 
 /** Verification queue: waiting applications by default, other statuses through filter chips; more load on scroll. */
-export async function ApplicationsList({ status }: { status?: string }) {
+export async function ApplicationsList({ status, list }: { status?: string; list: ListParams }) {
   const apiStatus = status && status !== "waiting" ? status : undefined;
-  const [result, t, tCommon] = await Promise.all([
-    getApplications({ status: apiStatus }),
+  const [result, sortOptions, t, tCommon] = await Promise.all([
+    getApplications({ status: apiStatus, ...list }),
+    getSortOptions("applications"),
     getTranslations("admin.applications"),
     getTranslations("common"),
   ]);
@@ -33,7 +37,10 @@ export async function ApplicationsList({ status }: { status?: string }) {
         {FILTERS.map((filter) => (
           <Link
             key={filter}
-            href={{ pathname: "/admin/applications", query: filter === "waiting" ? {} : { status: filter } }}
+            href={{
+              pathname: "/admin/applications",
+              query: { ...keepListQuery(list), ...(filter === "waiting" ? {} : { status: filter }) },
+            }}
             aria-current={filter === active ? "page" : undefined}
             className={cn(
               "flex h-10 items-center rounded-full border px-4 text-sm font-medium",
@@ -46,15 +53,24 @@ export async function ApplicationsList({ status }: { status?: string }) {
           </Link>
         ))}
       </nav>
+      <Card className="p-4">
+        <ListToolbar
+          pathname="/admin/applications"
+          keep={{ status: apiStatus }}
+          initial={list}
+          sortOptions={sortOptions}
+          searchHint={tCommon("searchHints.people")}
+        />
+      </Card>
 
       {result.items.length === 0 ? (
         <EmptyState icon={<FileCheck2 />} title={t("empty")} />
       ) : (
         <InfiniteList
-          key={active}
+          key={`${active}-${JSON.stringify(list)}`}
           className="flex flex-col gap-3"
           hasMore={hasNextPage(result)}
-          loadMore={loadApplications.bind(null, apiStatus)}
+          loadMore={loadApplications.bind(null, apiStatus, list)}
         >
           <ApplicationItems items={result.items} />
         </InfiniteList>

@@ -1,6 +1,7 @@
 import "server-only";
 import { parsePublicSettings, type PublicSettings } from "@/features/settings";
 import { getServerApi } from "@/services/api/server-client";
+import type { ListParams } from "@/lib/list-query";
 import type {
   AdminCategory,
   AdminEvidenceType,
@@ -104,19 +105,21 @@ export async function getAdminSettings(): Promise<AdminSetting[] | null> {
   return data ?? null;
 }
 
-export async function getAuditLog(page?: number): Promise<Paged<AuditLogItem> | null> {
+export async function getAuditLog(list: ListParams = {}, page?: number): Promise<Paged<AuditLogItem> | null> {
   const { data } = await (
     await getServerApi()
   ).GET("/api/v1/admin/audit", {
-    params: { query: { page } },
+    params: { query: { ...list, page } },
   });
   return (data as Paged<AuditLogItem> | undefined) ?? null;
 }
 
-export async function getAccountTypeRequests(filters: {
-  status?: string;
-  page?: number;
-}): Promise<Paged<AdminAccountTypeRequest> | null> {
+export async function getAccountTypeRequests(
+  filters: ListParams & {
+    status?: string;
+    page?: number;
+  },
+): Promise<Paged<AdminAccountTypeRequest> | null> {
   const { data } = await (
     await getServerApi()
   ).GET("/api/v1/admin/account-type-requests", {
@@ -125,10 +128,12 @@ export async function getAccountTypeRequests(filters: {
   return (data as Paged<AdminAccountTypeRequest> | undefined) ?? null;
 }
 
-export async function getVisitFeeRequests(filters: {
-  status?: string;
-  page?: number;
-}): Promise<Paged<AdminVisitFeeRequest> | null> {
+export async function getVisitFeeRequests(
+  filters: ListParams & {
+    status?: string;
+    page?: number;
+  },
+): Promise<Paged<AdminVisitFeeRequest> | null> {
   const { data } = await (
     await getServerApi()
   ).GET("/api/v1/admin/visit-fee-requests", {
@@ -137,10 +142,12 @@ export async function getVisitFeeRequests(filters: {
   return (data as Paged<AdminVisitFeeRequest> | undefined) ?? null;
 }
 
-export async function getApplications(filters: {
-  status?: string;
-  page?: number;
-}): Promise<Paged<ApplicationQueueItem> | null> {
+export async function getApplications(
+  filters: ListParams & {
+    status?: string;
+    page?: number;
+  },
+): Promise<Paged<ApplicationQueueItem> | null> {
   const { data } = await (
     await getServerApi()
   ).GET("/api/v1/admin/verification/applications", {

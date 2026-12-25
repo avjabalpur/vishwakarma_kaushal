@@ -9,6 +9,9 @@ import { cn } from "@/lib/cn";
 import { formatDateTime } from "@/lib/format-date";
 import { formatIndianPhone } from "@/lib/format-phone";
 import { hasNextPage } from "@/lib/paging";
+import { keepListQuery } from "@/lib/list-query";
+import { ListToolbar } from "@/components/shared/list-toolbar";
+import { getSortOptions } from "@/lib/sort-options";
 import { loadAdminComplaints } from "../actions/load-admin-complaints";
 import { getAdminComplaints, type AdminComplaintFilters } from "../queries/get-complaints";
 import { COMPLAINT_STATUSES, isComplaintReason } from "../types/complaint";
@@ -20,8 +23,9 @@ const PATH = "/admin/complaints";
 
 /** Complaints about bookings, newest first, filtered by status (in the URL), with review and closing. */
 export async function AdminComplaintList({ filters }: { filters: AdminComplaintFilters }) {
-  const [result, t, tCommon] = await Promise.all([
+  const [result, sortOptions, t, tCommon] = await Promise.all([
     getAdminComplaints(filters),
+    getSortOptions("complaints"),
     getTranslations("complaints"),
     getTranslations("common"),
   ]);
@@ -41,13 +45,25 @@ export async function AdminComplaintList({ filters }: { filters: AdminComplaintF
         {[undefined, ...COMPLAINT_STATUSES].map((value) => (
           <Link
             key={value ?? "all"}
-            href={{ pathname: PATH, query: value ? { status: value } : {} }}
+            href={{
+              pathname: PATH,
+              query: { ...keepListQuery(filters), ...(value ? { status: value } : {}) },
+            }}
             className={chip(filters.status === value)}
             aria-current={filters.status === value ? "true" : undefined}
           >
             {value ? t(`status.${value}`) : tCommon("all")}
           </Link>
         ))}
+      </Card>
+      <Card className="p-4">
+        <ListToolbar
+          pathname={PATH}
+          keep={{ status: filters.status }}
+          initial={filters}
+          sortOptions={sortOptions}
+          searchHint={tCommon("searchHints.complaints")}
+        />
       </Card>
 
       {result.items.length === 0 ? (

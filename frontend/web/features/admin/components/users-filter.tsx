@@ -3,30 +3,33 @@
 import { Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
+import { SortSelect } from "@/components/shared/sort-select";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "@/i18n/navigation";
+import { listQuery, sortValue, type ListParams, type SortOption } from "@/lib/list-query";
 
 type UsersFilterProps = {
   roles: { code: string; name: string }[];
-  initial: { search?: string; role?: string; status?: string };
+  initial: ListParams & { role?: string; status?: string };
+  sortOptions: SortOption[];
 };
 
 const fieldClass =
   "border-border bg-surface h-11 rounded-(--radius-control) border px-3 text-sm focus-visible:outline-2 focus-visible:outline-ring";
 
 /** Filters live in the URL, so a filtered list can be shared and survives a refresh. */
-export function UsersFilter({ roles, initial }: UsersFilterProps) {
+export function UsersFilter({ roles, initial, sortOptions }: UsersFilterProps) {
   const t = useTranslations("admin.users");
   const tCommon = useTranslations("common");
   const router = useRouter();
   const [search, setSearch] = useState(initial.search ?? "");
   const [role, setRole] = useState(initial.role ?? "");
   const [status, setStatus] = useState(initial.status ?? "");
+  const [sort, setSort] = useState(sortValue(initial));
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const query: Record<string, string> = {};
-    if (search.trim()) query.search = search.trim();
+    const query = listQuery(search, sort);
     if (role) query.role = role;
     if (status) query.status = status;
     router.push({ pathname: "/admin/users", query });
@@ -62,6 +65,7 @@ export function UsersFilter({ roles, initial }: UsersFilterProps) {
           <option value="blocked">{t("statuses.blocked")}</option>
         </select>
       </label>
+      <SortSelect value={sort} onChange={setSort} options={sortOptions} className="h-11 text-sm" />
       <Button type="submit">
         <Search className="size-4" aria-hidden="true" />
         {tCommon("search")}
