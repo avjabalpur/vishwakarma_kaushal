@@ -21,6 +21,10 @@ public sealed class AdminQueries(IAdminReadRepository repository, IProviderRepos
         };
     }
 
+    /// <summary>Account type requests; status: pending (default), approved, rejected or withdrawn.</summary>
+    public Task<PagedResult<AdminAccountTypeRequest>> GetAccountTypeRequestsAsync(string? status, PageRequest page, CancellationToken ct) =>
+        repository.GetAccountTypeRequestsAsync(Clean(status), page, ct);
+
     public Task<PagedResult<AdminProviderListItem>> GetProvidersAsync(AdminProviderFilter filter, PageRequest page, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(filter);

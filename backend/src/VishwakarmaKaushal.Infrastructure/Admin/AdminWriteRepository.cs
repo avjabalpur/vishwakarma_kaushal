@@ -111,6 +111,36 @@ public sealed class AdminWriteRepository(DbSession session) : IAdminWriteReposit
             WHERE provider_id = @Id AND status = 'confirmed' AND start_code IS NOT NULL AND @Type = 'individual';
             """, new { Id = providerId, Type = accountType, Name = businessName, Band = teamSizeBand, Now = now }, cancellationToken);
 
+    public async Task<AccountTypeRequestState?> LockAccountTypeRequestAsync(Guid requestId, CancellationToken cancellationToken) =>
+        (await QueryAsync<RequestStateRow>("""
+            SELECT r.id AS Id, r.provider_id AS ProviderId, p.user_id AS ProviderUserId, r.requested_type AS RequestedType,
+                   r.business_name AS BusinessName, r.team_size_band AS TeamSizeBand, r.status AS Status
+            FROM account_type_requests r JOIN providers p ON p.id = r.provider_id
+            WHERE r.id = @Id
+            FOR UPDATE OF r
+            """, new { Id = requestId }, cancellationToken).ConfigureAwait(false))
+        .Select(r => new AccountTypeRequestState(r.Id, r.ProviderId, r.ProviderUserId, r.RequestedType, r.BusinessName, r.TeamSizeBand, r.Status))
+        .FirstOrDefault();
+
+    public Task DecideAccountTypeRequestAsync(Guid requestId, bool approved, Guid adminId, string? reason, DateTimeOffset now,
+        CancellationToken cancellationToken) =>
+        ExecuteAsync("""
+            UPDATE account_type_requests SET status = @Status, decided_by = @AdminId, decided_at = @Now, decision_reason = @Reason
+            WHERE id = @Id AND status = 'pending'
+            """, new { Id = requestId, Status = approved ? "approved" : "rejected", AdminId = adminId, Reason = reason, Now = now },
+            cancellationToken);
+
+    private sealed class RequestStateRow
+    {
+        public Guid Id { get; set; }
+        public Guid ProviderId { get; set; }
+        public Guid ProviderUserId { get; set; }
+        public string RequestedType { get; set; } = "";
+        public string? BusinessName { get; set; }
+        public string? TeamSizeBand { get; set; }
+        public string Status { get; set; } = "";
+    }
+
     private sealed class AccountTypeRow
     {
         public string AccountType { get; set; } = "";

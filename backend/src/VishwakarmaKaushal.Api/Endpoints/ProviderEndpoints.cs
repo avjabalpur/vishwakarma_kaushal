@@ -33,6 +33,10 @@ public sealed record SetProviderServicesRequest(IReadOnlyList<ProviderServiceReq
 
 public sealed record AvailabilityRequest(bool IsAvailable);
 
+/// <summary>AccountType: individual or business. A business needs BusinessName, TeamSizeBand and AcceptBusinessTerms. Note: for our team.</summary>
+public sealed record AccountTypeRequestBody(string? AccountType, string? BusinessName = null, string? TeamSizeBand = null,
+    bool AcceptBusinessTerms = false, string? Note = null);
+
 /// <summary>Title: what was made (3-100). Place: town or area only, never a customer's address. Year: when it was done.</summary>
 public sealed record PortfolioProjectRequest(string? Title, Guid? CategoryId = null, string? Description = null, string? Place = null, int? Year = null);
 
@@ -65,6 +69,18 @@ internal static class ProviderEndpoints
                     b.Latitude, b.Longitude, b.ServiceRadiusKm, b.Languages, b.AccountType, b.TeamSizeBand, b.AcceptBusinessTerms), ct), http))
             .RequirePermission(Permissions.ProviderProfileManage)
             .WithSummary("Profile, city (or GPS point), travel distance, and individual or business account (business name, team size band, terms).");
+
+        me.MapPost("/account-type-request", async Task<Results<NoContent, ProblemHttpResult>> (AccountTypeRequestBody b, ProviderOnboarding o,
+                HttpContext http, CancellationToken ct) =>
+                NoContentOr(await o.RequestAccountTypeAsync(new AccountTypeRequestInput(b.AccountType, b.BusinessName, b.TeamSizeBand,
+                    b.AcceptBusinessTerms, b.Note), ct), http))
+            .RequirePermission(Permissions.ProviderProfileManage)
+            .WithSummary("Approved professionals: asks our team to switch between individual and business. One request waits at a time.");
+
+        me.MapDelete("/account-type-request", async Task<Results<NoContent, ProblemHttpResult>> (ProviderOnboarding o, HttpContext http,
+                CancellationToken ct) => NoContentOr(await o.WithdrawAccountTypeRequestAsync(ct), http))
+            .RequirePermission(Permissions.ProviderProfileManage)
+            .WithSummary("Withdraws the account type request still waiting for our team.");
 
         me.MapPut("/services", async Task<Results<NoContent, ProblemHttpResult>> (SetProviderServicesRequest b, ProviderOnboarding o, HttpContext http, CancellationToken ct) =>
                 NoContentOr(await o.SetServicesAsync(b.Services?.Select(s => new ServiceInput(s.CategoryId, s.PricingType, s.PriceMinPaise,

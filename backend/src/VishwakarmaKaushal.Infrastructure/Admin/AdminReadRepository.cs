@@ -113,6 +113,32 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
         return rows.Select(CategorySql.Map).ToList();
     }
 
+    public async Task<PagedResult<AdminAccountTypeRequest>> GetAccountTypeRequestsAsync(string? status, PageRequest page,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        // Waiting requests oldest first (the default view); any other status newest first.
+        var rows = await QueryAsync<AccountTypeRequestRow>("""
+            SELECT r.id AS Id, r.provider_id AS ProviderId, COALESCE(u.display_name, '') AS ProviderName, u.phone_e164 AS Phone,
+                   p.account_type AS CurrentType, p.business_name AS CurrentBusinessName, p.team_size_band AS CurrentTeamSizeBand,
+                   r.requested_type AS RequestedType, r.business_name AS BusinessName, r.team_size_band AS TeamSizeBand, r.note AS Note,
+                   r.status AS Status, r.decision_reason AS DecisionReason, d.display_name AS DecidedByName,
+                   r.created_at AS CreatedAt, r.decided_at AS DecidedAt, count(*) OVER () AS Total
+            FROM account_type_requests r
+            JOIN providers p ON p.id = r.provider_id
+            JOIN users u ON u.id = p.user_id
+            LEFT JOIN users d ON d.id = r.decided_by
+            WHERE r.status = COALESCE(@Status, 'pending')
+            ORDER BY CASE WHEN COALESCE(@Status, 'pending') = 'pending' THEN r.created_at END,
+                     r.created_at DESC
+            OFFSET @Skip LIMIT @Take
+            """, new { Status = status, page.Skip, Take = page.PageSize }, cancellationToken).ConfigureAwait(false);
+        var items = rows.Select(r => new AdminAccountTypeRequest(r.Id, r.ProviderId, r.ProviderName, r.Phone, r.CurrentType, r.CurrentBusinessName,
+            r.CurrentTeamSizeBand, r.RequestedType, r.BusinessName, r.TeamSizeBand, r.Note, r.Status, r.DecisionReason, r.DecidedByName,
+            DbTime.ToOffset(r.CreatedAt), DbTime.ToOffset(r.DecidedAt))).ToList();
+        return new PagedResult<AdminAccountTypeRequest>(items, page.Page, page.PageSize, rows.Count == 0 ? 0 : rows[0].Total);
+    }
+
     public async Task<PagedResult<AdminProviderListItem>> GetProvidersAsync(AdminProviderFilter filter, PageRequest page, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(filter);
@@ -578,4 +604,25 @@ internal sealed class WelcomeKitRow
     public string? Note { get; set; }
     public string? UpdatedByName { get; set; }
     public DateTime UpdatedAt { get; set; }
+}
+
+internal sealed class AccountTypeRequestRow
+{
+    public Guid Id { get; set; }
+    public Guid ProviderId { get; set; }
+    public string ProviderName { get; set; } = "";
+    public string Phone { get; set; } = "";
+    public string CurrentType { get; set; } = "";
+    public string? CurrentBusinessName { get; set; }
+    public string? CurrentTeamSizeBand { get; set; }
+    public string RequestedType { get; set; } = "";
+    public string? BusinessName { get; set; }
+    public string? TeamSizeBand { get; set; }
+    public string? Note { get; set; }
+    public string Status { get; set; } = "";
+    public string? DecisionReason { get; set; }
+    public string? DecidedByName { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? DecidedAt { get; set; }
+    public long Total { get; set; }
 }

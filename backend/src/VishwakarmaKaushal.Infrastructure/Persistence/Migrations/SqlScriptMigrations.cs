@@ -124,3 +124,6 @@ public sealed class M0036BookingComplaints() : SqlScriptMigration("0036_booking_
 
 [Migration(2026122501, "Business accounts: account type, team size band, booking workers and start code")]
 public sealed class M0037BusinessAccounts() : SqlScriptMigration("0037_business_accounts.sql");
+
+[Migration(2026122502, "Account type requests: approved professionals ask to switch individual/business; admins decide")]
+public sealed class M0038AccountTypeRequests() : SqlScriptMigration("0038_account_type_requests.sql");

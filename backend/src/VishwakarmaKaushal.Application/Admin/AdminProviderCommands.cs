@@ -113,6 +113,48 @@ public sealed class AdminProviderCommands(
         return Result.Success();
     }
 
+    /// <summary>
+    /// Answers a professional's request to switch individual ⇄ business. Approving applies the switch exactly as
+    /// <see cref="ChangeAccountTypeAsync"/> does (the professional accepted the business terms in the request); rejecting
+    /// needs a reason. The professional is notified either way and the decision is audited.
+    /// </summary>
+    public async Task<Result> DecideAccountTypeRequestAsync(Guid requestId, bool approve, string? reason, CancellationToken ct)
+    {
+        var adminId = currentUser.RequireUserId();
+        var text = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+        if (text is { Length: > 500 } || (!approve && text is not { Length: >= 5 })) return AdminErrors.AccountTypeRequestReasonRequired;
+
+        var now = clock.UtcNow;
+        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        var request = await repository.LockAccountTypeRequestAsync(requestId, ct).ConfigureAwait(false);
+        if (request is null) return AdminErrors.AccountTypeRequestNotFound;
+        if (request.Status != "pending") return AdminErrors.AccountTypeRequestDecided;
+
+        var current = await repository.GetAccountTypeAsync(request.ProviderId, ct).ConfigureAwait(false);
+        if (current is null) return AdminErrors.ProviderNotFound;
+
+        if (approve && current.Value.AccountType != request.RequestedType)
+        {
+            await repository.ChangeAccountTypeAsync(request.ProviderId, request.RequestedType, request.BusinessName, request.TeamSizeBand, now, ct)
+                .ConfigureAwait(false);
+        }
+
+        await repository.DecideAccountTypeRequestAsync(requestId, approve, adminId, text, now, ct).ConfigureAwait(false);
+        await notifications.AddAsync(request.ProviderUserId,
+            approve ? "provider.account_type_request_approved" : "provider.account_type_request_rejected",
+            new { accountType = request.RequestedType, reason = text }, ct).ConfigureAwait(false);
+        await audit.WriteAsync(new AuditEntry(adminId, "admin",
+            approve ? "provider.account_type_request_approved" : "provider.account_type_request_rejected", "provider", request.ProviderId, new
+            {
+                requestId,
+                reason = text,
+                from = new { accountType = current.Value.AccountType, businessName = current.Value.BusinessName, teamSizeBand = current.Value.TeamSizeBand },
+                requested = new { accountType = request.RequestedType, businessName = request.BusinessName, teamSizeBand = request.TeamSizeBand },
+            }), ct).ConfigureAwait(false);
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
+        return Result.Success();
+    }
+
     public async Task<Result> ReactivateAsync(Guid providerId, CancellationToken ct)
     {
         var adminId = currentUser.RequireUserId();

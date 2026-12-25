@@ -182,3 +182,29 @@ public sealed record AdminEvidenceType(
 
 /// <summary>A city with how many approved professionals are based there (dashboard).</summary>
 public sealed record CityProviderCount(Guid RegionId, string NameEn, string NameHi, long ApprovedProviders);
+
+/// <summary>
+/// A professional's request to switch individual ⇄ business, with their current type for comparison. Status: pending,
+/// approved, rejected or withdrawn.
+/// </summary>
+public sealed record AdminAccountTypeRequest(
+    Guid Id,
+    Guid ProviderId,
+    string ProviderName,
+    string Phone,
+    string CurrentType,
+    string? CurrentBusinessName,
+    string? CurrentTeamSizeBand,
+    string RequestedType,
+    string? BusinessName,
+    string? TeamSizeBand,
+    string? Note,
+    string Status,
+    string? DecisionReason,
+    string? DecidedByName,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? DecidedAt);
+
+/// <summary>The fields a decision needs, read with a row lock.</summary>
+public sealed record AccountTypeRequestState(
+    Guid Id, Guid ProviderId, Guid ProviderUserId, string RequestedType, string? BusinessName, string? TeamSizeBand, string Status);

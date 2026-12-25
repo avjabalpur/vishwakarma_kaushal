@@ -159,6 +159,56 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
         }, ct);
     }
 
+    public async Task<AccountTypeRequestDto?> GetLatestAccountTypeRequestAsync(Guid providerId, CancellationToken ct) =>
+        (await QueryAsync<AccountTypeRequestRow>("""
+            SELECT id AS Id, requested_type AS RequestedType, business_name AS BusinessName, team_size_band AS TeamSizeBand, note AS Note,
+                   status AS Status, decision_reason AS DecisionReason, created_at AS CreatedAt, decided_at AS DecidedAt
+            FROM account_type_requests WHERE provider_id = @Id ORDER BY created_at DESC LIMIT 1
+            """, new { Id = providerId }, ct).ConfigureAwait(false))
+        .Select(r => new AccountTypeRequestDto(r.Id, r.RequestedType, r.BusinessName, r.TeamSizeBand, r.Note, r.Status, r.DecisionReason,
+            DbTime.ToOffset(r.CreatedAt), DbTime.ToOffset(r.DecidedAt))).FirstOrDefault();
+
+    public Task CreateAccountTypeRequestAsync(Guid providerId, AccountTypeRequestInput input, DateTimeOffset now, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        var business = input.AccountType == "business";
+        return ExecuteAsync("""
+            INSERT INTO account_type_requests (id, provider_id, requested_type, business_name, team_size_band, terms_accepted_at, note, status, created_at)
+            VALUES (@RequestId, @Id, @Type, @Name, @Band, @TermsAt, @Note, 'pending', @Now)
+            """, new
+        {
+            RequestId = Guid.CreateVersion7(now),
+            Id = providerId,
+            Type = input.AccountType,
+            Name = input.BusinessName,
+            Band = business ? input.TeamSizeBand : null,
+            TermsAt = business ? now : (DateTimeOffset?)null,
+            input.Note,
+            Now = now,
+        }, ct);
+    }
+
+    public async Task<bool> WithdrawAccountTypeRequestAsync(Guid providerId, CancellationToken ct)
+    {
+        var connection = await session.GetConnectionAsync(ct).ConfigureAwait(false);
+        return await connection.ExecuteAsync(new CommandDefinition(
+            "UPDATE account_type_requests SET status = 'withdrawn' WHERE provider_id = @Id AND status = 'pending'",
+            new { Id = providerId }, session.Transaction, cancellationToken: ct)).ConfigureAwait(false) == 1;
+    }
+
+    private sealed class AccountTypeRequestRow
+    {
+        public Guid Id { get; set; }
+        public string RequestedType { get; set; } = "";
+        public string? BusinessName { get; set; }
+        public string? TeamSizeBand { get; set; }
+        public string? Note { get; set; }
+        public string Status { get; set; } = "";
+        public string? DecisionReason { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public DateTime? DecidedAt { get; set; }
+    }
+
     public async Task<IReadOnlyList<Guid>> FindActiveServiceCategoriesAsync(IReadOnlyCollection<Guid> categoryIds, CancellationToken ct) =>
         await QueryAsync<Guid>("""
             SELECT c.id FROM categories c JOIN categories p ON p.id = c.parent_id

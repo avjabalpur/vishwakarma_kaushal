@@ -40,6 +40,9 @@ public interface IAdminReadRepository
     Task<AdminRegionServices?> GetRegionServicesAsync(Guid cityId, CancellationToken cancellationToken);
 
     Task<PagedResult<AuditLogItem>> GetAuditLogAsync(string? entityType, PageRequest page, CancellationToken cancellationToken);
+
+    /// <summary>Account type requests: waiting ones oldest first (default), or one status newest first.</summary>
+    Task<PagedResult<AdminAccountTypeRequest>> GetAccountTypeRequestsAsync(string? status, PageRequest page, CancellationToken cancellationToken);
 }
 
 /// <summary>Changes made from the admin panel.</summary>
@@ -131,5 +134,12 @@ public interface IAdminWriteRepository
     /// its business name as a plain shop name, and its confirmed bookings lose their start codes.
     /// </summary>
     Task ChangeAccountTypeAsync(Guid providerId, string accountType, string? businessName, string? teamSizeBand, DateTimeOffset now,
+        CancellationToken cancellationToken);
+
+    /// <summary>The account type request locked for update; null when it does not exist.</summary>
+    Task<AccountTypeRequestState?> LockAccountTypeRequestAsync(Guid requestId, CancellationToken cancellationToken);
+
+    /// <summary>Marks a pending request approved or rejected, with who decided and the reason.</summary>
+    Task DecideAccountTypeRequestAsync(Guid requestId, bool approved, Guid adminId, string? reason, DateTimeOffset now,
         CancellationToken cancellationToken);
 }

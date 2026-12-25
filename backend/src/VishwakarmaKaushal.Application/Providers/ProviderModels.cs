@@ -65,7 +65,30 @@ public sealed record OnboardingState(
     IReadOnlyList<DocumentDto> Documents,
     IReadOnlyList<EvidenceTypeDto> EvidenceTypes,
     OnboardingCompletion Completion,
-    IReadOnlyList<BusinessFee>? BusinessFees = null);
+    IReadOnlyList<BusinessFee>? BusinessFees = null,
+    AccountTypeRequestDto? AccountTypeRequest = null);
+
+/// <summary>
+/// The professional's latest request to switch individual ⇄ business. Status: pending (waiting for an admin), approved,
+/// rejected (DecisionReason says why) or withdrawn.
+/// </summary>
+public sealed record AccountTypeRequestDto(
+    Guid Id,
+    string RequestedType,
+    string? BusinessName,
+    string? TeamSizeBand,
+    string? Note,
+    string Status,
+    string? DecisionReason,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? DecidedAt);
+
+/// <summary>
+/// AccountType: the type wanted. For business: BusinessName, TeamSizeBand and AcceptBusinessTerms. Note: optional, for
+/// the admin (up to 500 characters).
+/// </summary>
+public sealed record AccountTypeRequestInput(string? AccountType, string? BusinessName, string? TeamSizeBand, bool AcceptBusinessTerms,
+    string? Note);
 
 /// <summary>The business fee admins set for a team size band (paise; 0 when not set). Shown only; not collected.</summary>
 public sealed record BusinessFee(string TeamSizeBand, long AmountPaise);

@@ -4,6 +4,14 @@ namespace VishwakarmaKaushal.Application.Admin;
 
 public static class AdminErrors
 {
+    public static readonly Error AccountTypeRequestNotFound = Error.NotFound("admin.account_type_request_not_found", "Request not found.");
+
+    public static readonly Error AccountTypeRequestDecided = Error.Conflict(
+        "admin.account_type_request_decided", "This request was already answered or withdrawn. Refresh the page.");
+
+    public static readonly Error AccountTypeRequestReasonRequired = Error.Validation(
+        "admin.account_type_request_reason", "Give a reason of 5 to 500 characters for a rejection (up to 500 for an approval); the professional sees it.");
+
     public static readonly Error InvalidAccountTypeChange = Error.Validation(
         "admin.account_type_invalid",
         "Choose a different account type and give a reason (5-500 characters). For a business, enter the business name (2-120 characters), "

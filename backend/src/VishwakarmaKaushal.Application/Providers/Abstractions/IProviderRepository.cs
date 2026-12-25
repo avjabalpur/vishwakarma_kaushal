@@ -68,6 +68,15 @@ public interface IProviderRepository
 
     /// <summary>Storage key and content type of a document owned by this provider's applications.</summary>
     Task<(string StorageKey, string ContentType)?> GetOwnDocumentFileAsync(Guid providerId, Guid documentId, CancellationToken ct);
+
+    /// <summary>The professional's most recent account type request; null when there is none.</summary>
+    Task<AccountTypeRequestDto?> GetLatestAccountTypeRequestAsync(Guid providerId, CancellationToken ct);
+
+    /// <summary>Adds a pending request (the input is already checked and cleaned).</summary>
+    Task CreateAccountTypeRequestAsync(Guid providerId, AccountTypeRequestInput input, DateTimeOffset now, CancellationToken ct);
+
+    /// <summary>Withdraws the pending request; false when there is none.</summary>
+    Task<bool> WithdrawAccountTypeRequestAsync(Guid providerId, CancellationToken ct);
 }
 
 /// <summary>In-app notifications. Text is rendered by the apps from Type + Data, in the user's language.</summary>

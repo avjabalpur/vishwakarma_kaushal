@@ -55,7 +55,9 @@ public sealed partial class ProviderOnboarding(
             Community: !string.IsNullOrWhiteSpace(community?.SubCommunity),
             Documents: evidenceTypes.Where(e => e.IsRequired).All(e => documents.Any(d => d.EvidenceTypeCode == e.Code)));
 
-        return new OnboardingState(true, profile, services, application, lastDecided, community, documents, evidenceTypes, completion, fees);
+        var accountTypeRequest = await repository.GetLatestAccountTypeRequestAsync(providerId.Value, ct).ConfigureAwait(false);
+        return new OnboardingState(true, profile, services, application, lastDecided, community, documents, evidenceTypes, completion, fees,
+            accountTypeRequest);
     }
 
     /// <summary>Creates the provider profile and grants the provider role. The customer role stays.</summary>
@@ -158,6 +160,52 @@ public sealed partial class ProviderOnboarding(
         await repository.UpdateProfileAsync(providerId.Value, clean, point.Latitude, point.Longitude, clock.UtcNow, ct).ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
         return Result.Success();
+    }
+
+    /// <summary>
+    /// After approval, asks our team to switch individual ⇄ business (before approval the professional changes it in the
+    /// profile). One request waits at a time; an admin approves (the switch applies) or rejects it with a reason.
+    /// </summary>
+    public async Task<Result> RequestAccountTypeAsync(AccountTypeRequestInput input, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        var providerId = await RequireProviderIdAsync(ct).ConfigureAwait(false);
+        if (providerId is null) return ProviderErrors.NotStarted;
+        var profile = await repository.GetProfileAsync(providerId.Value, ct).ConfigureAwait(false);
+        if (profile is null) return ProviderErrors.NotStarted;
+        if (profile.Status == "onboarding") return ProviderErrors.AccountTypeRequestNotNeeded;
+
+        var name = Clean(input.BusinessName);
+        var note = Clean(input.Note);
+        var toBusiness = input.AccountType == AccountTypes.Business;
+        if (input.AccountType is null || !AccountTypes.All.Contains(input.AccountType) || input.AccountType == profile.AccountType
+            || note is { Length: > 500 }
+            || (toBusiness && (name is not { Length: >= 2 and <= 120 } || input.TeamSizeBand is null
+                || !TeamSizeBands.All.Contains(input.TeamSizeBand) || !input.AcceptBusinessTerms)))
+        {
+            return ProviderErrors.InvalidAccountTypeRequest;
+        }
+
+        if (await repository.GetLatestAccountTypeRequestAsync(providerId.Value, ct).ConfigureAwait(false) is { Status: "pending" })
+        {
+            return ProviderErrors.AccountTypeRequestPending;
+        }
+
+        var clean = input with { BusinessName = toBusiness ? name : null, TeamSizeBand = toBusiness ? input.TeamSizeBand : null, Note = note };
+        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        await repository.CreateAccountTypeRequestAsync(providerId.Value, clean, clock.UtcNow, ct).ConfigureAwait(false);
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
+        return Result.Success();
+    }
+
+    /// <summary>Withdraws the request still waiting for our team.</summary>
+    public async Task<Result> WithdrawAccountTypeRequestAsync(CancellationToken ct)
+    {
+        var providerId = await RequireProviderIdAsync(ct).ConfigureAwait(false);
+        if (providerId is null) return ProviderErrors.NotStarted;
+        return await repository.WithdrawAccountTypeRequestAsync(providerId.Value, ct).ConfigureAwait(false)
+            ? Result.Success()
+            : ProviderErrors.NoAccountTypeRequest;
     }
 
     public async Task<Result> SetServicesAsync(IReadOnlyList<ServiceInput>? services, CancellationToken ct)

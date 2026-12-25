@@ -64,6 +64,20 @@ public static class ProviderErrors
         "provider.account_type_locked",
         "Your account is already approved, so you cannot switch between individual and business here. Contact support to change it.");
 
+    public static readonly Error InvalidAccountTypeRequest = Error.Validation(
+        "provider.account_type_request_invalid",
+        "Choose the other account type. For a business, enter the business name (2-120 characters), choose your team size and accept that you are responsible for the workers you send; keep the note under 500 characters.");
+
+    public static readonly Error AccountTypeRequestNotNeeded = Error.Conflict(
+        "provider.account_type_request_not_needed",
+        "Your account is not approved yet, so you can change the account type yourself in your profile.");
+
+    public static readonly Error AccountTypeRequestPending = Error.Conflict(
+        "provider.account_type_request_pending", "You already have a request waiting for our team. Withdraw it to send a different one.");
+
+    public static readonly Error NoAccountTypeRequest = Error.NotFound(
+        "provider.no_account_type_request", "There is no request waiting to withdraw.");
+
     public static readonly Error InvalidPricing = Error.Validation(
         "provider.invalid_pricing",
         "Check the prices: enter a starting price (unless priced after inspection), a maximum not below it, and a unit for per-unit pricing.");

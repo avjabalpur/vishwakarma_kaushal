@@ -12,6 +12,9 @@ namespace VishwakarmaKaushal.Api.Endpoints;
 
 public sealed record SetUserRolesRequest(IReadOnlyList<string>? Roles);
 
+/// <summary>Approve applies the switch; a rejection needs a reason (5-500 characters) the professional sees.</summary>
+public sealed record AccountTypeRequestDecisionRequest(bool Approve, string? Reason = null);
+
 /// <summary>AccountType: individual or business. A business needs BusinessName, TeamSizeBand and TermsConfirmed. Reason: 5-500 characters.</summary>
 public sealed record AccountTypeChangeRequest(string? AccountType, string? BusinessName = null, string? TeamSizeBand = null,
     bool TermsConfirmed = false, string? Reason = null);
@@ -150,6 +153,17 @@ internal static class AdminEndpoints
             .RequirePermission(Permissions.ProvidersManage)
             .WithSummary("Switches a professional between individual and business (with business name, team size band and the owner's "
                 + "acceptance of responsibility). Audited; the professional is notified with the reason.");
+
+        admin.MapGet("/account-type-requests", (string? status, int? page, int? pageSize, AdminQueries q, CancellationToken ct) =>
+                q.GetAccountTypeRequestsAsync(status, new PageRequest(page, pageSize), ct))
+            .RequirePermission(Permissions.ProvidersManage)
+            .WithSummary("Professionals' requests to switch individual/business. Default: waiting ones, oldest first; status filters.");
+
+        admin.MapPost("/account-type-requests/{id:guid}/decision", async Task<Results<NoContent, ProblemHttpResult>> (Guid id,
+                AccountTypeRequestDecisionRequest b, AdminProviderCommands c, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await c.DecideAccountTypeRequestAsync(id, b.Approve, b.Reason, ct), http))
+            .RequirePermission(Permissions.ProvidersManage)
+            .WithSummary("Approves (the switch applies) or rejects (reason required) a professional's account type request.");
 
         admin.MapPost("/providers/{id:guid}/reactivate", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, AdminProviderCommands c, HttpContext http, CancellationToken ct) =>
                 NoContentOr(await c.ReactivateAsync(id, ct), http))
