@@ -142,12 +142,12 @@ public sealed class ProviderBookings(
         if (booking is null || booking.ProviderId != providerId) return BookingErrors.NotFound;
         if (booking.Status != BookingStatus.Confirmed) return BookingErrors.WrongStatus;
 
-        if (booking.IsBusiness)
+        if (booking.UsesStartCode)
         {
             var workers = await bookings.GetWorkersAsync(bookingId, ct).ConfigureAwait(false);
             if (workers.Count == 0 || workers[^1].Status != BookingWorkers.Confirmed) return BookingErrors.WorkerNotConfirmed;
 
-            if (booking.StartCode is null || code?.Trim() != booking.StartCode)
+            if (code?.Trim() != booking.StartCode)
             {
                 var replace = booking.StartAttempts + 1 >= BookingWorkers.MaxStartCodeAttempts;
                 await bookings.RecordWrongStartCodeAsync(bookingId, replace ? BookingTime.NewCompletionCode() : null, ct).ConfigureAwait(false);

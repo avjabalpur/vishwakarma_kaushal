@@ -122,4 +122,14 @@ public interface IAdminWriteRepository
 
     /// <summary>Sets (adminId and now) or clears (null) the PM Vishwakarma confirmation.</summary>
     Task SetPmVishwakarmaAsync(Guid providerId, Guid? adminId, DateTimeOffset? verifiedAt, CancellationToken cancellationToken);
+
+    /// <summary>The professional's account type, business name and team size band; null when not found.</summary>
+    Task<(string AccountType, string? BusinessName, string? TeamSizeBand)?> GetAccountTypeAsync(Guid providerId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Switches individual ⇄ business. A business gets its name, band and terms acceptance (now); an individual keeps
+    /// its business name as a plain shop name, and its confirmed bookings lose their start codes.
+    /// </summary>
+    Task ChangeAccountTypeAsync(Guid providerId, string accountType, string? businessName, string? teamSizeBand, DateTimeOffset now,
+        CancellationToken cancellationToken);
 }

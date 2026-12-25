@@ -12,6 +12,10 @@ namespace VishwakarmaKaushal.Api.Endpoints;
 
 public sealed record SetUserRolesRequest(IReadOnlyList<string>? Roles);
 
+/// <summary>AccountType: individual or business. A business needs BusinessName, TeamSizeBand and TermsConfirmed. Reason: 5-500 characters.</summary>
+public sealed record AccountTypeChangeRequest(string? AccountType, string? BusinessName = null, string? TeamSizeBand = null,
+    bool TermsConfirmed = false, string? Reason = null);
+
 public sealed record CreateRoleRequest(string? Code, string? Name, string? Description = null, IReadOnlyList<string>? Permissions = null);
 
 public sealed record SetRolePermissionsRequest(IReadOnlyList<string>? Permissions);
@@ -138,6 +142,14 @@ internal static class AdminEndpoints
             .RequirePermission(Permissions.VerificationReview)
             .WithSummary("Confirms (or removes) the professional's PM Vishwakarma certificate after checking the uploaded document; "
                 + "confirmed professionals are shown first in search.");
+
+        admin.MapPut("/providers/{id:guid}/account-type", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, AccountTypeChangeRequest b,
+                AdminProviderCommands c, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await c.ChangeAccountTypeAsync(id, new AccountTypeChangeInput(b.AccountType, b.BusinessName, b.TeamSizeBand,
+                    b.TermsConfirmed, b.Reason), ct), http))
+            .RequirePermission(Permissions.ProvidersManage)
+            .WithSummary("Switches a professional between individual and business (with business name, team size band and the owner's "
+                + "acceptance of responsibility). Audited; the professional is notified with the reason.");
 
         admin.MapPost("/providers/{id:guid}/reactivate", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, AdminProviderCommands c, HttpContext http, CancellationToken ct) =>
                 NoContentOr(await c.ReactivateAsync(id, ct), http))

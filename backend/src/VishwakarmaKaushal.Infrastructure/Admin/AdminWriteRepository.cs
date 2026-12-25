@@ -91,6 +91,33 @@ public sealed class AdminWriteRepository(DbSession session) : IAdminWriteReposit
             WHERE id = @Id
             """, new { Id = providerId, AdminId = adminId, At = verifiedAt }, cancellationToken);
 
+    public async Task<(string AccountType, string? BusinessName, string? TeamSizeBand)?> GetAccountTypeAsync(Guid providerId,
+        CancellationToken cancellationToken)
+    {
+        var rows = await QueryAsync<AccountTypeRow>("""
+            SELECT account_type AS AccountType, business_name AS BusinessName, team_size_band AS TeamSizeBand
+            FROM providers WHERE id = @Id AND deleted_at IS NULL
+            """, new { Id = providerId }, cancellationToken).ConfigureAwait(false);
+        return rows.Count == 0 ? null : (rows[0].AccountType, rows[0].BusinessName, rows[0].TeamSizeBand);
+    }
+
+    public Task ChangeAccountTypeAsync(Guid providerId, string accountType, string? businessName, string? teamSizeBand, DateTimeOffset now,
+        CancellationToken cancellationToken) =>
+        ExecuteAsync("""
+            UPDATE providers SET account_type = @Type, team_size_band = @Band, business_name = COALESCE(@Name, business_name),
+                   business_terms_accepted_at = CASE WHEN @Type = 'business' THEN @Now END, version = version + 1
+            WHERE id = @Id;
+            UPDATE bookings SET start_code = NULL, start_attempts = 0
+            WHERE provider_id = @Id AND status = 'confirmed' AND start_code IS NOT NULL AND @Type = 'individual';
+            """, new { Id = providerId, Type = accountType, Name = businessName, Band = teamSizeBand, Now = now }, cancellationToken);
+
+    private sealed class AccountTypeRow
+    {
+        public string AccountType { get; set; } = "";
+        public string? BusinessName { get; set; }
+        public string? TeamSizeBand { get; set; }
+    }
+
     public Task ReactivateProviderAsync(Guid providerId, CancellationToken cancellationToken) =>
         ExecuteAsync("""
             UPDATE providers SET status = 'approved', suspended_at = NULL, suspension_reason = NULL, version = version + 1

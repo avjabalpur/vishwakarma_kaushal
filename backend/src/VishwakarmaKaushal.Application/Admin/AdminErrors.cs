@@ -4,6 +4,11 @@ namespace VishwakarmaKaushal.Application.Admin;
 
 public static class AdminErrors
 {
+    public static readonly Error InvalidAccountTypeChange = Error.Validation(
+        "admin.account_type_invalid",
+        "Choose a different account type and give a reason (5-500 characters). For a business, enter the business name (2-120 characters), "
+        + "the team size, and confirm the owner accepted responsibility for the workers they send.");
+
     public static readonly Error UserNotFound = Error.NotFound("admin.user_not_found", "User not found.");
 
     public static readonly Error UnknownRole = Error.Validation("admin.unknown_role", "One or more roles do not exist.");

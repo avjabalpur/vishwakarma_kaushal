@@ -253,6 +253,12 @@ public sealed record BookingState(
     int StartAttempts = 0)
 {
     public bool IsBusiness => ProviderAccountType == Domain.Providers.AccountTypes.Business;
+
+    /// <summary>
+    /// The worker confirmation and start code apply: a business booking confirmed while it was a business (it got a start
+    /// code). A booking confirmed before an admin switched the account to business starts as before.
+    /// </summary>
+    public bool UsesStartCode => IsBusiness && StartCode is not null;
 }
 
 public sealed record NewBooking(

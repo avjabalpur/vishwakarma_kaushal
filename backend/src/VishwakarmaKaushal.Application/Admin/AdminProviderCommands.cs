@@ -2,11 +2,18 @@ using VishwakarmaKaushal.Application.Admin.Abstractions;
 using VishwakarmaKaushal.Application.Common.Abstractions;
 using VishwakarmaKaushal.Application.Providers.Abstractions;
 using VishwakarmaKaushal.Domain.Common;
+using VishwakarmaKaushal.Domain.Providers;
 
 namespace VishwakarmaKaushal.Application.Admin;
 
 /// <summary>Received: amount, method and date are required. Waived: only an optional note.</summary>
 public sealed record JoiningFeeInput(string? Status, long? AmountPaise, string? Method, string? Reference, DateOnly? ReceivedOn, string? Note);
+
+/// <summary>
+/// AccountType: individual or business. For a business: BusinessName, TeamSizeBand and TermsConfirmed (the owner
+/// accepted responsibility for the workers they send). Reason: why, kept in the audit log and shown to the professional.
+/// </summary>
+public sealed record AccountTypeChangeInput(string? AccountType, string? BusinessName, string? TeamSizeBand, bool TermsConfirmed, string? Reason);
 
 /// <summary>Sent: sent date. Delivered: sent and delivery dates.</summary>
 public sealed record WelcomeKitInput(string? Status, DateOnly? SentOn, DateOnly? DeliveredOn, string? Note);
@@ -62,6 +69,46 @@ public sealed class AdminProviderCommands(
         await repository.SetPmVishwakarmaAsync(providerId, verified ? adminId : null, verified ? clock.UtcNow : null, ct).ConfigureAwait(false);
         await audit.WriteAsync(new AuditEntry(adminId, "admin",
             verified ? "provider.pm_vishwakarma_verified" : "provider.pm_vishwakarma_removed", "provider", providerId), ct).ConfigureAwait(false);
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Switches an approved (or any) professional between individual and business (docs/architecture/business-accounts.md).
+    /// Ratings, reviews, documents and past bookings stay. Bookings already confirmed keep the flow they started with:
+    /// switching to business adds no worker step or start code to them; switching to individual removes their start codes.
+    /// The professional is notified and the change is audited with the old and new values.
+    /// </summary>
+    public async Task<Result> ChangeAccountTypeAsync(Guid providerId, AccountTypeChangeInput input, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        var adminId = currentUser.RequireUserId();
+        var reason = input.Reason?.Trim() ?? "";
+        var name = string.IsNullOrWhiteSpace(input.BusinessName) ? null : input.BusinessName.Trim();
+        var toBusiness = input.AccountType == AccountTypes.Business;
+        if (input.AccountType is null || !AccountTypes.All.Contains(input.AccountType) || reason.Length is < 5 or > 500
+            || (toBusiness && (name is not { Length: >= 2 and <= 120 } || input.TeamSizeBand is null
+                || !TeamSizeBands.All.Contains(input.TeamSizeBand) || !input.TermsConfirmed)))
+        {
+            return AdminErrors.InvalidAccountTypeChange;
+        }
+
+        var provider = await repository.GetProviderStatusAsync(providerId, ct).ConfigureAwait(false);
+        var current = await repository.GetAccountTypeAsync(providerId, ct).ConfigureAwait(false);
+        if (provider is null || current is null) return AdminErrors.ProviderNotFound;
+        if (current.Value.AccountType == input.AccountType) return AdminErrors.InvalidAccountTypeChange;
+
+        var band = toBusiness ? input.TeamSizeBand : null;
+        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        await repository.ChangeAccountTypeAsync(providerId, input.AccountType, toBusiness ? name : null, band, clock.UtcNow, ct).ConfigureAwait(false);
+        await notifications.AddAsync(provider.Value.UserId, "provider.account_type_changed", new { accountType = input.AccountType, reason }, ct)
+            .ConfigureAwait(false);
+        await audit.WriteAsync(new AuditEntry(adminId, "admin", "provider.account_type_changed", "provider", providerId, new
+        {
+            reason,
+            from = new { accountType = current.Value.AccountType, businessName = current.Value.BusinessName, teamSizeBand = current.Value.TeamSizeBand },
+            to = new { accountType = input.AccountType, businessName = toBusiness ? name : current.Value.BusinessName, teamSizeBand = band },
+        }), ct).ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
         return Result.Success();
     }
