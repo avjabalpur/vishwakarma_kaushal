@@ -18,6 +18,7 @@ export type AdminRegion = Schemas["AdminRegion"];
 export type AdminRegionServices = Schemas["AdminRegionServices"];
 export type AdminRegionService = Schemas["AdminRegionService"];
 export type AdminProviderListItem = Schemas["AdminProviderListItem"];
+export type AdminAccountTypeRequest = Schemas["AdminAccountTypeRequest"];
 export type AdminProviderDetail = Schemas["AdminProviderDetail"];
 export type AdminEvidenceType = Schemas["AdminEvidenceType"];
 export type ProviderFilters = {

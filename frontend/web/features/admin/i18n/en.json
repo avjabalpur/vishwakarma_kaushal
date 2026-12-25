@@ -19,7 +19,8 @@
     "reviews": "Reviews",
     "feedback": "Feedback",
     "bookings": "Bookings",
-    "complaints": "Complaints"
+    "complaints": "Complaints",
+    "accountTypeRequests": "Account type requests"
   },
   "gate": {
     "title": "Admin access required",
@@ -521,5 +522,29 @@
     "marketing": "Marketing",
     "people": "People & access",
     "marketplace": "Bookings & reviews"
+  },
+  "accountTypeRequests": {
+    "title": "Account type requests",
+    "description": "Approved professionals asking to switch between an individual and a business account. Approving applies the switch straight away.",
+    "filterLabel": "Filter by status",
+    "filters": {
+      "pending": "Waiting",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    },
+    "empty": "No requests here.",
+    "now": "Now",
+    "requested": "Requested",
+    "individual": "Individual professional",
+    "business": "Business: {name} · {size}",
+    "termsAccepted": "The professional accepted responsibility for the workers they send.",
+    "approve": "Approve and switch",
+    "approveHint": "Ratings, reviews, documents and past bookings stay. Bookings already confirmed keep the flow they started with.",
+    "reject": "Reject",
+    "rejectReason": "Reason for rejecting",
+    "rejectHint": "5 to 500 characters. The professional sees it.",
+    "back": "Back",
+    "decided": "Answered by {name} on {date}"
   }
 }

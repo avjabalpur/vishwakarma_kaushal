@@ -50,6 +50,8 @@
     "booking_worker_confirmed": "The customer confirmed the worker you are sending.",
     "booking_worker_change_requested": "The customer asked for a different worker. Name someone else.",
     "booking_start_code_replaced": "Your start code was changed after wrong tries. Use the new code in your booking.",
-    "provider_account_type_changed": "Our team changed your account type (individual or business). See the reason and check your profile."
+    "provider_account_type_changed": "Our team changed your account type (individual or business). See the reason and check your profile.",
+    "provider_account_type_request_approved": "Your account type request was approved. Your profile now shows the new account type.",
+    "provider_account_type_request_rejected": "Your account type request was not approved. See the reason on your profile page."
   }
 }

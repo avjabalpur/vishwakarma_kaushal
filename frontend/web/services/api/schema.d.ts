@@ -1553,6 +1553,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/account-type-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Professionals' requests to switch individual/business. Default: waiting ones, oldest first; status filters. */
+        get: {
+            parameters: {
+                query?: {
+                    status?: string;
+                    page?: number | string;
+                    pageSize?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfAdminAccountTypeRequest"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/account-type-requests/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approves (the switch applies) or rejects (reason required) a professional's account type request. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AccountTypeRequestDecisionRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/providers/{id}/reactivate": {
         parameters: {
             query?: never;
@@ -2317,6 +2397,62 @@ export interface paths {
         };
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/provider/account-type-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approved professionals: asks our team to switch between individual and business. One request waits at a time. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AccountTypeRequestBody"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /** Withdraws the account type request still waiting for our team. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -5632,6 +5768,32 @@ export interface components {
             termsConfirmed: boolean;
             reason?: null | string;
         };
+        AccountTypeRequestBody: {
+            accountType: null | string;
+            businessName?: null | string;
+            teamSizeBand?: null | string;
+            /** @default false */
+            acceptBusinessTerms: boolean;
+            note?: null | string;
+        };
+        AccountTypeRequestDecisionRequest: {
+            approve: boolean;
+            reason?: null | string;
+        };
+        AccountTypeRequestDto: {
+            /** Format: uuid */
+            id: string;
+            requestedType: string;
+            businessName: null | string;
+            teamSizeBand: null | string;
+            note: null | string;
+            status: string;
+            decisionReason: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            decidedAt: null | string;
+        };
         AddressDto: {
             /** Format: uuid */
             id: string;
@@ -5667,6 +5829,28 @@ export interface components {
             longitude?: null | number | string;
             /** @default false */
             isDefault: boolean;
+        };
+        AdminAccountTypeRequest: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            providerId: string;
+            providerName: string;
+            phone: string;
+            currentType: string;
+            currentBusinessName: null | string;
+            currentTeamSizeBand: null | string;
+            requestedType: string;
+            businessName: null | string;
+            teamSizeBand: null | string;
+            note: null | string;
+            status: string;
+            decisionReason: null | string;
+            decidedByName: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            decidedAt: null | string;
         };
         AdminAnnouncement: {
             /** Format: uuid */
@@ -6766,12 +6950,22 @@ export interface components {
             evidenceTypes: components["schemas"]["EvidenceTypeDto"][];
             completion: components["schemas"]["OnboardingCompletion"];
             businessFees?: null | components["schemas"]["BusinessFee"][];
+            accountTypeRequest?: null | components["schemas"]["AccountTypeRequestDto"];
         };
         OtpRequestedResponse: {
             /** Format: int32 */
             expiresInSeconds: number | string;
             /** Format: int32 */
             resendAfterSeconds: number | string;
+        };
+        PagedResultOfAdminAccountTypeRequest: {
+            items: components["schemas"]["AdminAccountTypeRequest"][];
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            pageSize: number | string;
+            /** Format: int64 */
+            totalCount: number | string;
         };
         PagedResultOfAdminBookingListItem: {
             items: components["schemas"]["AdminBookingListItem"][];

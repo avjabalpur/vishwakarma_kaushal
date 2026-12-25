@@ -3,7 +3,12 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { Card } from "@/components/ui/card";
 import { citiesOf } from "@/features/catalog";
 import { getRegions } from "@/features/catalog/server";
-import { ProfileForm, ProfilePhoto, ServicesForm } from "@/features/provider-onboarding";
+import {
+  AccountTypeRequestCard,
+  ProfileForm,
+  ProfilePhoto,
+  ServicesForm,
+} from "@/features/provider-onboarding";
 import { getOnboardingState, getServiceChoices } from "@/features/provider-onboarding/server";
 
 /** Profile editing in the panel: the registration form, saving in place. */
@@ -28,6 +33,15 @@ export async function ProviderProfileEditor() {
           afterSave="stay"
         />
       </Card>
+      {state.profile.status !== "onboarding" && (
+        <Card className="p-5 sm:p-6">
+          <AccountTypeRequestCard
+            profile={state.profile}
+            request={state.accountTypeRequest ?? null}
+            businessFees={state.businessFees ?? []}
+          />
+        </Card>
+      )}
     </>
   );
 }

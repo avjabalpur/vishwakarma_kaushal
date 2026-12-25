@@ -15,6 +15,8 @@ const MESSAGE_KEYS = {
   "provider.portfolio_hidden": "provider_portfolio_hidden",
   "provider.portfolio_restored": "provider_portfolio_restored",
   "provider.account_type_changed": "provider_account_type_changed",
+  "provider.account_type_request_approved": "provider_account_type_request_approved",
+  "provider.account_type_request_rejected": "provider_account_type_request_rejected",
   "booking.requested": "booking_requested",
   "booking.confirmed": "booking_confirmed",
   "booking.declined": "booking_declined",
@@ -102,7 +104,7 @@ function hrefFor(type: KnownType, data: Record<string, unknown>): string {
       : "/customer/bookings";
   }
   if (type.startsWith("feedback.")) return feedbackPath(data.source);
-  if (type === "provider.photo_removed" || type === "provider.account_type_changed")
+  if (type === "provider.photo_removed" || type.startsWith("provider.account_type_"))
     return "/provider/profile";
   if (type.startsWith("provider.portfolio_")) return PROVIDER_PORTFOLIO_PATH;
   if (type.startsWith("provider.") || type === "verification.approved") return "/provider";

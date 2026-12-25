@@ -59,7 +59,7 @@
     "teamSizePlaceholder": "Choose your team size",
     "businessFee": "Business fee for this team size: {amount}. Payments are not collected in the app yet.",
     "businessTerms": "I am responsible for the conduct and work of every worker I send to customers through Vishwakarma Kaushal.",
-    "accountTypeLocked": "Your account is approved, so the account type cannot be changed here. Contact support to change it."
+    "accountTypeLocked": "Your account is approved, so the account type cannot be changed here. Send a request below and our team will review it."
   },
   "services": {
     "heading": "Services and prices",
@@ -143,5 +143,28 @@
     "uploading": "Uploading…",
     "remove": "Remove",
     "removing": "Removing…"
+  },
+  "accountTypeRequest": {
+    "title": "Change account type",
+    "introBusiness": "Started sending workers from a team? Ask our team to make your account a business account. Your ratings, reviews and documents stay.",
+    "introIndividual": "Working on your own now? Ask our team to make your account an individual account. Your ratings, reviews and documents stay.",
+    "ask": {
+      "business": "Request a business account",
+      "individual": "Request an individual account"
+    },
+    "businessName": "Business name",
+    "teamSize": "Team size",
+    "teamSizePlaceholder": "Choose your team size",
+    "businessFee": "Business fee for this team size: {amount}. Payments are not collected in the app yet.",
+    "terms": "I am responsible for the conduct and work of every worker I send to customers through Vishwakarma Kaushal.",
+    "note": "Note for our team (optional)",
+    "noteHint": "Up to 500 characters.",
+    "send": "Send request",
+    "waiting": "Your request from {date} is waiting for our team:",
+    "withdraw": "Withdraw request",
+    "businessSummary": "business account {name} ({size}).",
+    "individualSummary": "individual account.",
+    "rejected": "Your last request was not approved ({date}): {reason}",
+    "approved": "Your last request was approved on {date}."
   }
 }
