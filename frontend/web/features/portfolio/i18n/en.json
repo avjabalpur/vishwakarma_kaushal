@@ -21,9 +21,7 @@
     "services": "Services and prices",
     "noServices": "No services listed right now.",
     "onInspection": "Price after inspection",
-    "visitWaived": "Visit charge waived on work above {amount}",
     "price": {
-      "per_visit": "{price} per visit",
       "per_hour": "{price} per hour",
       "per_day": "{price} per day",
       "fixed": "{price}",

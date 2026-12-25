@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { bookServicePath } from "@/features/bookings";
+import { bookServicePath, VisitCharge } from "@/features/bookings";
 import { ProviderAvatar, VerifiedBadge } from "@/features/providers";
 import { ProviderReviews } from "@/features/reviews/server";
 import { Link } from "@/i18n/navigation";
@@ -105,6 +105,10 @@ export async function ProviderProfile({ providerId }: { providerId: string }) {
         <h2 id="services-title" className="text-lg font-semibold">
           {t("services")}
         </h2>
+        <VisitCharge
+          visitFeePaise={profile.visitFeePaise}
+          visitFeeWaivedAbovePaise={profile.visitFeeWaivedAbovePaise}
+        />
         {profile.services.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("noServices")}</p>
         ) : (
@@ -173,11 +177,6 @@ async function ServiceRow({
           </span>
         )}
       </p>
-      {service.pricingType === "per_visit" && service.visitFeeWaivedAbovePaise != null && (
-        <p className="text-sm text-success">
-          {t("visitWaived", { amount: money(service.visitFeeWaivedAbovePaise) })}
-        </p>
-      )}
       {canBook && (
         <Link
           href={bookServicePath(service.providerServiceId)}
@@ -191,7 +190,7 @@ async function ServiceRow({
   );
 }
 
-const PRICING_KEYS = ["per_visit", "per_hour", "per_day", "fixed", "per_unit", "starting_from"] as const;
+const PRICING_KEYS = ["per_hour", "per_day", "fixed", "per_unit", "starting_from"] as const;
 
 function pricingKey(type: string): (typeof PRICING_KEYS)[number] {
   return (PRICING_KEYS as readonly string[]).includes(type)

@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { publicEnv } from "@/config/env";
+import { VisitCharge } from "@/features/bookings";
 import { Link } from "@/i18n/navigation";
 import { formatDate, formatDateTime } from "@/lib/format-date";
 import { formatPaise } from "@/lib/format-money";
@@ -164,6 +165,12 @@ async function ServicesSection({ detail, locale }: { detail: ApplicationDetail; 
 
   return (
     <Section title={t("services")}>
+      {detail.profile && (
+        <VisitCharge
+          visitFeePaise={detail.profile.visitFeePaise}
+          visitFeeWaivedAbovePaise={detail.profile.visitFeeWaivedAbovePaise}
+        />
+      )}
       <ul className="divide-y divide-border">
         {detail.services
           .filter((s) => s.isActive)
@@ -173,8 +180,6 @@ async function ServicesSection({ detail, locale }: { detail: ApplicationDetail; 
               <span className="text-muted-foreground">
                 {price(s.priceMinPaise, s.priceMaxPaise)} · {tPricing(s.pricingType as never)}
                 {s.unit && ` / ${s.unit}`}
-                {s.visitFeeWaivedAbovePaise != null &&
-                  ` · ${t("visitWaived", { amount: formatPaise(Number(s.visitFeeWaivedAbovePaise), locale) })}`}
               </span>
             </li>
           ))}

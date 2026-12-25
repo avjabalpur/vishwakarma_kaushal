@@ -80,10 +80,7 @@
     "priceMax": "Up to (₹, optional)",
     "unit": "Unit",
     "unitHint": "For example: sq ft, door, point",
-    "notes": "Note for customers (optional)",
-    "waiveVisit": "No visit charge if the customer books the work in the same visit",
-    "waiveVisitHelp": "Only when the work costs more than the amount below.",
-    "waivedAbove": "Work amount above (₹)"
+    "notes": "Note for customers (optional)"
   },
   "community": {
     "heading": "Community details",
@@ -166,5 +163,14 @@
     "individualSummary": "individual account.",
     "rejected": "Your last request was not approved ({date}): {reason}",
     "approved": "Your last request was approved on {date}."
+  },
+  "visitFee": {
+    "title": "Visit charge",
+    "help": "One charge for every visit, whichever service the customer books. It covers your travel time and distance, and customers see it before they book.",
+    "fee": "Visit charge (₹)",
+    "feeHint": "Leave empty for free visits.",
+    "waivedAbove": "No visit charge if the work costs more than (₹, optional)",
+    "waivedAboveHint": "Only when the customer books the work in the same visit.",
+    "save": "Save visit charge"
   }
 }

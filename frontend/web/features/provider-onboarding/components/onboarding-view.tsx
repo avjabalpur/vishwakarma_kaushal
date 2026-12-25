@@ -18,6 +18,7 @@ import { ProfileForm } from "./profile-form";
 import { ProfilePhoto } from "./profile-photo";
 import { ReviewSubmit } from "./review-submit";
 import { ServicesForm } from "./services-form";
+import { VisitFeeForm } from "./visit-fee-form";
 import { StartForm } from "./start-form";
 
 /** Professional registration: start, then a five-step wizard, then the application's status. */
@@ -111,6 +112,7 @@ async function StepContent({
       return (
         <>
           {heading(t("services.heading"), t("services.help"))}
+          {state.profile && <VisitFeeForm profile={state.profile} />}
           {trades.length === 0 ? (
             <p className="text-muted-foreground">{t("services.noneInCity")}</p>
           ) : (

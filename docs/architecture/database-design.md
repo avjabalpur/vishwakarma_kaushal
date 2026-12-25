@@ -462,7 +462,6 @@ CREATE TABLE provider_services (
   price_max_paise  bigint CHECK (price_max_paise >= 0),
   unit             text,                                      -- for per_unit, e.g. 'sq_ft', 'running_ft', 'point'
   notes            text CHECK (char_length(notes) <= 500),
-  visit_fee_waived_above_paise bigint CHECK (visit_fee_waived_above_paise > 0),  -- migration 0024
   is_active        boolean NOT NULL DEFAULT true,
   created_at       timestamptz NOT NULL DEFAULT now(),
   updated_at       timestamptz NOT NULL DEFAULT now(),
@@ -470,13 +469,15 @@ CREATE TABLE provider_services (
   CHECK (pricing_type = 'on_inspection' OR price_min_paise IS NOT NULL),
   CHECK (price_max_paise IS NULL OR price_max_paise >= price_min_paise),
   CHECK (pricing_type <> 'per_unit' OR unit IS NOT NULL),
-  CONSTRAINT ck_provider_services_visit_fee_waiver CHECK (visit_fee_waived_above_paise IS NULL OR pricing_type = 'per_visit')
+  CONSTRAINT ck_provider_services_no_per_visit CHECK (pricing_type <> 'per_visit')   -- migration 0039
 );
 CREATE INDEX ix_provider_services_category ON provider_services (category_id, provider_id) WHERE is_active;
--- Visit charge waiver (migration 0024, decision 2026-12-09): for a per_visit service the price is the visit charge.
--- When visit_fee_waived_above_paise is set, the visit is not charged if the customer books the work in the same visit
--- and the work costs more than that amount. The professional sets the amount per service; the rule is in
--- Domain/Providers/VisitFee.ChargePaise. Bookings must copy it when made, so a later change never alters a booking.
+-- Visit charge (migration 0039, decision 2026-12-25; replaces the per-service "per_visit" price of 0024): one charge
+-- per professional, providers.visit_fee_paise (NULL: free visits) and providers.visit_fee_waived_above_paise. It pays
+-- for the trip, so it applies to every booking whatever the service's pricing: not charged when the work booked in the
+-- same visit costs more than the waiver amount, charged alone when no work is booked. Rule:
+-- Domain/Providers/VisitFee.ChargePaise and BookingPricing.Settle. Bookings copy both values when made, so a later
+-- change never alters a booking. 'per_visit' stays allowed on bookings only, for old ones.
 
 CREATE TABLE provider_languages (
   provider_id  uuid NOT NULL REFERENCES providers (id) ON DELETE CASCADE,
@@ -626,9 +627,10 @@ CREATE INDEX ix_verification_documents_app ON verification_documents (applicatio
 > **Booking flow in use (migration 0027, decision 2026-12-09).** The customer books one professional's service directly
 > (from search). The price is agreed inside that booking: a fixed price is the agreed amount from the start; for every
 > other pricing the professional sends a quotation on the booking (`quotations.booking_id`, `quote_type = 'final'`), the
-> customer accepts or declines, and a revision withdraws the waiting one (`ux_quotations_booking_live`). Per-visit
-> services charge the visit charge copied onto the booking, waived when the accepted work costs more than the copied
-> waiver amount; a per-visit booking can also end with the visit only. Steps: `requested` → `confirmed` (or `declined`)
+> customer accepts or declines, and a revision withdraws the waiting one (`ux_quotations_booking_live`). Every
+> booking charges the professional's visit charge copied onto it (none for free visits), waived when the agreed work
+> costs more than the copied waiver amount (migration 0039); a booking with a visit charge can also end with the
+> visit only. Steps: `requested` → `confirmed` (or `declined`)
 > → `in_progress` (started) → `completed` with the customer's 4-digit `completion_code` (replaced after 5 wrong tries).
 > The customer cancels until work starts; the professional only after accepting. Phone numbers and the exact address are
 > shown to the other side only from `confirmed` on. Photos: `booking_photos` (`request` by the customer, `before` /
@@ -1250,7 +1252,7 @@ Plain SQL files in `backend/database/migrations/`, embedded into the API and app
 | `0021_promo_links.sql` | promotion QR codes, daily scan counts and the `promotions.manage` permission |
 | `0022_referrals_and_offers.sql` | referral codes, rules and rewards, welcome offers, and the `referrals.manage` permission |
 | `0023_provider_visit_fee.sql` | a provider-wide visit charge; replaced by 0024 |
-| `0024_service_visit_fee_waiver.sql` | drops the 0023 columns; `provider_services.visit_fee_waived_above_paise` (visit charge waived above a work amount, per-visit services only) |
+| `0024_service_visit_fee_waiver.sql` | drops the 0023 columns; `provider_services.visit_fee_waived_above_paise` (visit charge waived above a work amount, per-visit services only); replaced by 0039 |
 | `0025_customer_onboarding.sql` | `users.home_region_id` and `users.onboarded_at` for customer onboarding |
 | `0026_pm_vishwakarma_and_search.sql` | `providers.pm_vishwakarma_verified_at` / `_by`: admin-confirmed PM Vishwakarma certificate, shown first in search |
 | `0027_booking_flow.sql` | Direct booking flow: booking code, city, copied price and visit charge, settled charges, completion code, step times; quotations on a booking; `booking_photos`; file purpose `booking_photo` |
@@ -1263,6 +1265,9 @@ Plain SQL files in `backend/database/migrations/`, embedded into the API and app
 | `0034_booking_credit.sql` | `referral_rewards.used_paise`, `booking_credit_uses`, `bookings.credit_paise`: referral booking credit used on completed bookings |
 | `0035_admin_bookings.sql` | Permission `marketplace.booking.manage` (admin: every booking, cancel an open one) and list indexes `ix_bookings_created`, `ix_bookings_status_created` |
 | `0036_booking_complaints.sql` | Complaints about bookings: one open per booking (`ux_complaints_open_booking`), admin list index, resolution note limit |
+| `0037_business_accounts.sql` | Business accounts: `providers.account_type`, `team_size_band`, `business_terms_accepted_at`; `booking_workers`; booking start code; business evidence category; business fee settings (see `business-accounts.md`) |
+| `0038_account_type_requests.sql` | `account_type_requests`: approved professionals ask to switch individual/business; one waiting per professional (`ux_account_type_requests_pending`) |
+| `0039_provider_visit_charge.sql` | One visit charge per professional (`providers.visit_fee_paise`, `visit_fee_waived_above_paise`) for every booking; per-visit services become on inspection; drops `provider_services.visit_fee_waived_above_paise` and `ck_bookings_visit_fee` |
 
 Rules:
 - **Never edit an applied migration**; add a new one.

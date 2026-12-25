@@ -22,14 +22,12 @@
     "distance": "शहर के बीच से {km} किमी",
     "onInspection": "जांच के बाद कीमत",
     "price": {
-      "per_visit": "विज़िट शुल्क {price}",
       "per_hour": "{price} प्रति घंटा",
       "per_day": "{price} प्रति दिन",
       "fixed": "{price}",
       "per_unit": "{price} प्रति {unit}",
       "starting_from": "{price} से शुरू"
     },
-    "visitWaived": "उसी विज़िट में {amount} से ज़्यादा का काम बुक करने पर विज़िट शुल्क नहीं",
     "book": "बुक करें",
     "bookLabel": "{name} को बुक करें",
     "seeWork": "प्रोफ़ाइल और पिछला काम",

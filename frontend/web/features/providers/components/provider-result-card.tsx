@@ -3,7 +3,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { bookServicePath } from "@/features/bookings";
+import { bookServicePath, VisitCharge } from "@/features/bookings";
 import { providerProfilePath } from "@/features/portfolio";
 import { Link } from "@/i18n/navigation";
 import { formatPaise } from "@/lib/format-money";
@@ -111,11 +111,10 @@ export function ProviderResultCard({ provider }: { provider: ProviderSearchItem 
             </span>
           </span>
         )}
-        {provider.pricingType === "per_visit" && provider.visitFeeWaivedAbovePaise != null && (
-          <span className="text-success">
-            {t("visitWaived", { amount: money(provider.visitFeeWaivedAbovePaise) })}
-          </span>
-        )}
+        <VisitCharge
+          visitFeePaise={provider.visitFeePaise}
+          visitFeeWaivedAbovePaise={provider.visitFeeWaivedAbovePaise}
+        />
         <Link
           href={providerProfilePath(provider.id)}
           className={buttonVariants({ variant: "outline", width: "full", className: "mt-2" })}
@@ -134,7 +133,7 @@ export function ProviderResultCard({ provider }: { provider: ProviderSearchItem 
   );
 }
 
-const PRICING_KEYS = ["per_visit", "per_hour", "per_day", "fixed", "per_unit", "starting_from"] as const;
+const PRICING_KEYS = ["per_hour", "per_day", "fixed", "per_unit", "starting_from"] as const;
 
 function pricingKey(type: string): (typeof PRICING_KEYS)[number] {
   return (PRICING_KEYS as readonly string[]).includes(type)

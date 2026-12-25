@@ -108,7 +108,7 @@ export async function BookingReceipt({ booking }: { booking: BookingDetail }) {
           </h2>
           <dl className="flex flex-col text-sm">
             <Line label={t("work")} value={money(booking.agreedAmountPaise)} />
-            {booking.pricingType === "per_visit" && (
+            {booking.visitFeePaise != null && (
               <Line
                 label={visitCharge === 0 ? t("visitWaived") : t("visitCharge")}
                 value={money(visitCharge)}

@@ -108,7 +108,8 @@ export async function BookingDetailView({
     noMaterial: t("quotation.noMaterial"),
     finishBy: (date: string) => t("progress.finishBy", { date }),
   };
-  const isPerVisit = booking.pricingType === "per_visit";
+  // The professional's visit charge, copied when booking: with one, the booking can finish with the visit only.
+  const hasVisitFee = booking.visitFeePaise != null;
   // A business names a worker and starts with the customer's start code (see BookingWorkerSection).
   const isBusiness = booking.providerAccountType === "business";
   const open = status === "requested" || status === "confirmed" || status === "in_progress";
@@ -235,17 +236,17 @@ export async function BookingDetailView({
             <ProviderCancel bookingId={booking.id} />
           </div>
         )}
-        {!isCustomer && status === "in_progress" && (priceAgreed || isPerVisit) && (
+        {!isCustomer && status === "in_progress" && (priceAgreed || hasVisitFee) && (
           <CompleteWork
             bookingId={booking.id}
             note={
-              !priceAgreed && isPerVisit
+              !priceAgreed && hasVisitFee
                 ? t("actions.completeVisitOnly", { amount: money(booking.visitFeePaise) })
                 : undefined
             }
           />
         )}
-        {!isCustomer && status === "in_progress" && !priceAgreed && !isPerVisit && (
+        {!isCustomer && status === "in_progress" && !priceAgreed && !hasVisitFee && (
           <p className="text-sm text-muted-foreground">{t("actions.priceNeeded")}</p>
         )}
       </Card>
@@ -281,6 +282,7 @@ export async function BookingDetailView({
           priceMinPaise={booking.priceMinPaise}
           priceMaxPaise={booking.priceMaxPaise}
           unit={booking.unit}
+          visitFeePaise={booking.visitFeePaise}
           visitFeeWaivedAbovePaise={booking.visitFeeWaivedAbovePaise}
           explain={isCustomer && open && !priceAgreed}
         />
@@ -315,7 +317,7 @@ export async function BookingDetailView({
             kind={quotationKind}
             revising={waitingQuotation != null}
             hint={
-              quotationKind === "main" && isPerVisit && booking.visitFeeWaivedAbovePaise != null
+              quotationKind === "main" && hasVisitFee && booking.visitFeeWaivedAbovePaise != null
                 ? t("quotation.waiverHint", { amount: money(booking.visitFeeWaivedAbovePaise) })
                 : undefined
             }
@@ -328,7 +330,7 @@ export async function BookingDetailView({
               <dt className="text-muted-foreground">{t("detail.work")}</dt>
               <dd>{money(booking.agreedAmountPaise)}</dd>
             </div>
-            {isPerVisit && (
+            {hasVisitFee && (
               <div className="flex justify-between gap-3">
                 <dt className="text-muted-foreground">
                   {Number(booking.visitChargePaise) === 0 ? t("detail.visitWaived") : t("detail.visitCharge")}
@@ -731,9 +733,9 @@ function QuotationCard({
   );
 }
 
-/** The visit charge the booking will settle with (same rule as the API): per-visit, unless the agreed work is above the waiver. */
+/** The visit charge the booking will settle with (same rule as the API): the copied charge, unless the agreed work is above the waiver. */
 function expectedVisitCharge(booking: BookingDetail): number {
-  if (booking.pricingType !== "per_visit") return 0;
+  if (booking.visitFeePaise == null) return 0;
   const waiver = booking.visitFeeWaivedAbovePaise;
   const agreed = booking.agreedAmountPaise;
   if (waiver != null && agreed != null && Number(agreed) > Number(waiver)) return 0;

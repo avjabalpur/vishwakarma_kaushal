@@ -21,9 +21,7 @@
     "services": "सेवाएँ और दाम",
     "noServices": "अभी कोई सेवा सूचीबद्ध नहीं है।",
     "onInspection": "जाँच के बाद दाम",
-    "visitWaived": "{amount} से ऊपर के काम पर विज़िट शुल्क माफ़",
     "price": {
-      "per_visit": "{price} प्रति विज़िट",
       "per_hour": "{price} प्रति घंटा",
       "per_day": "{price} प्रति दिन",
       "fixed": "{price}",

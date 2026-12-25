@@ -132,7 +132,6 @@
       "already_started": "You have already started registration.",
       "invalid_profile": "Check your name (2–100 characters), experience (0–80 years), travel distance (1–100 km) and city.",
       "invalid_pricing": "Check the prices: enter a price (unless priced after inspection), a maximum not below it, and a unit for per-unit pricing.",
-      "invalid_visit_fee_waiver": "To make the visit free when the work is booked in the same visit, price the service per visit and enter a work amount above ₹0.",
       "invalid_services": "Choose at least one service (up to 30).",
       "invalid_community": "Fill in your sub-community; the reference mobile must be a valid 10-digit number.",
       "invalid_document": "Upload a JPG, PNG, WebP or PDF file up to 5 MB.",
@@ -149,7 +148,8 @@
       "account_type_request_invalid": "Check the request: choose the other account type, and for a business enter the business name, choose the team size and accept the responsibility terms.",
       "account_type_request_not_needed": "Your account is not approved yet, so you can change the account type in your profile.",
       "account_type_request_pending": "You already have a request waiting. Withdraw it to send a different one.",
-      "no_account_type_request": "There is no waiting request to withdraw."
+      "no_account_type_request": "There is no waiting request to withdraw.",
+      "invalid_visit_fee": "Enter a visit charge from ₹1 to ₹1,00,000, or leave it empty for free visits. The work amount needs a visit charge and must be above ₹0."
     },
     "verification": {
       "not_editable": "This application is with the review team and can't be changed now.",

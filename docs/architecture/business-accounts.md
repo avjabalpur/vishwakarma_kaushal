@@ -174,3 +174,21 @@ and `booking.worker_change_requested` (business).
 2. **Business fee:** amount per band and the period (monthly/yearly). Set in admin settings once decided.
 3. **Business documents:** should GST / Udyam / shop licence be required? It's a data change in `evidence_types`.
 4. **Responsibility terms:** the wording the business accepts needs legal review with the other legal drafts.
+
+## 10. Visit charge per professional (decision 2026-12-25)
+
+The investor asked for the visit charge to be set once per professional, not per service: it pays for the trip
+(distance and time), which does not depend on the service.
+
+- The professional sets one **visit charge** (empty: free visit) and optionally a **work amount above which it is not
+  charged** when the customer books the work in the same visit. Set on the Services step / Services page
+  (`PUT /me/provider/visit-fee`).
+- It applies to **every booking**, whatever the service's pricing: fixed ₹600 with a ₹200 visit charge and ₹1,000
+  waiver = ₹800; a ₹1,500 job = ₹1,500; inspection with no work booked = ₹200.
+- Customers see it before booking: on the search card, the public profile and the booking screen, plus "If you don't
+  book any work after the visit, you pay only the visit charge."
+- "Per visit" is no longer a service price type. Migration `0039_provider_visit_charge.sql` turned per-visit services
+  into "on inspection", set each professional's visit charge from their most common per-visit price, and sent them a
+  notification (`provider.visit_fee_moved`) to check it.
+- Bookings copy the charge when made, so changing it never alters an existing booking.
+

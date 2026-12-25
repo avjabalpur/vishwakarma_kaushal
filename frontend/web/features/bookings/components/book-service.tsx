@@ -99,6 +99,7 @@ export async function BookService({
           priceMinPaise={service.priceMinPaise}
           priceMaxPaise={service.priceMaxPaise}
           unit={service.unit}
+          visitFeePaise={service.visitFeePaise}
           visitFeeWaivedAbovePaise={service.visitFeeWaivedAbovePaise}
           explain
         />

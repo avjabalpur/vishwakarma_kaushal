@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { getCurrentUser } from "@/features/auth/server";
 import { AdminPortfolio } from "@/features/portfolio/server";
+import { VisitCharge } from "@/features/bookings";
 import { Link } from "@/i18n/navigation";
 import { formatDate, formatDateTime } from "@/lib/format-date";
 import { formatPaise } from "@/lib/format-money";
@@ -127,6 +128,10 @@ export async function ProviderDetail({ id }: { id: string }) {
           </Section>
 
           <Section title={t("services")}>
+            <VisitCharge
+              visitFeePaise={profile.visitFeePaise}
+              visitFeeWaivedAbovePaise={profile.visitFeeWaivedAbovePaise}
+            />
             {detail.services.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t("noServices")}</p>
             ) : (
@@ -140,8 +145,6 @@ export async function ProviderDetail({ id }: { id: string }) {
                     <span className="text-muted-foreground">
                       {price(s.priceMinPaise, s.priceMaxPaise)} · {tPricing(s.pricingType as never)}
                       {s.unit && ` / ${s.unit}`}
-                      {s.visitFeeWaivedAbovePaise != null &&
-                        ` · ${tApps("visitWaived", { amount: formatPaise(Number(s.visitFeeWaivedAbovePaise), locale) })}`}
                     </span>
                   </li>
                 ))}

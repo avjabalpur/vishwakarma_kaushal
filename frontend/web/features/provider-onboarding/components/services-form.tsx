@@ -22,19 +22,14 @@ type Draft = {
   max: string;
   unit: string;
   notes: string;
-  /** Per-visit only: no visit charge when work costing more than `waivedAbove` is booked in the same visit. */
-  waives: boolean;
-  waivedAbove: string;
 };
 
 const EMPTY_DRAFT: Draft = {
-  pricingType: "per_visit",
+  pricingType: "fixed",
   min: "",
   max: "",
   unit: "",
   notes: "",
-  waives: false,
-  waivedAbove: "",
 };
 
 function toDraft(service: ProviderService): Draft {
@@ -44,8 +39,6 @@ function toDraft(service: ProviderService): Draft {
     max: paiseToRupees(service.priceMaxPaise),
     unit: service.unit ?? "",
     notes: service.notes ?? "",
-    waives: service.visitFeeWaivedAbovePaise != null,
-    waivedAbove: paiseToRupees(service.visitFeeWaivedAbovePaise),
   };
 }
 
@@ -97,8 +90,6 @@ export function ServicesForm({
                   priceMaxPaise: d.pricingType === "on_inspection" ? null : rupeesToPaise(d.max),
                   unit: d.unit.trim() || null,
                   notes: d.notes.trim() || null,
-                  visitFeeWaivedAbovePaise:
-                    d.pricingType === "per_visit" && d.waives ? rupeesToPaise(d.waivedAbove) : null,
                 })),
               },
             }),
@@ -233,35 +224,6 @@ function ServiceRow({
                 onChange={(e) => onUpdate({ max: e.target.value })}
               />
             </>
-          )}
-          {draft.pricingType === "per_visit" && (
-            <div className="flex flex-col gap-3 sm:col-span-2">
-              <label className="flex cursor-pointer items-start gap-3 text-sm">
-                <input
-                  type="checkbox"
-                  checked={draft.waives}
-                  onChange={(e) => onUpdate({ waives: e.target.checked })}
-                  className="mt-0.5 size-5 shrink-0 accent-primary"
-                />
-                <span>
-                  <span className="font-medium">{t("waiveVisit")}</span>
-                  <span className="block text-muted-foreground">{t("waiveVisitHelp")}</span>
-                </span>
-              </label>
-              {draft.waives && (
-                <div className="max-w-xs">
-                  <Input
-                    label={t("waivedAbove")}
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    value={draft.waivedAbove}
-                    onChange={(e) => onUpdate({ waivedAbove: e.target.value })}
-                    required
-                  />
-                </div>
-              )}
-            </div>
           )}
           <div className="sm:col-span-2">
             <Input

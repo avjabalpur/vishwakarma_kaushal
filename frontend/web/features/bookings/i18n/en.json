@@ -17,17 +17,14 @@
     "18-20": "6 – 8 pm"
   },
   "price": {
-    "per_visit": "Visit charge {price}",
     "per_hour": "{price} per hour",
     "per_day": "{price} per day",
     "fixed": "{price}",
     "per_unit": "{price} per {unit}",
     "starting_from": "From {price}",
     "on_inspection": "Price after inspection",
-    "visitWaived": "No visit charge if work over {amount} is booked in the same visit",
     "howFixed": "This is a fixed price. You pay it when the work is finished.",
-    "howQuote": "The professional will tell you the exact price in the app (usually after seeing the work). Nothing is final until you accept it.",
-    "howVisit": "You pay the visit charge even if you don't go ahead with the work, unless the visit charge is waived."
+    "howQuote": "The professional will tell you the exact price in the app (usually after seeing the work). Nothing is final until you accept it."
   },
   "book": {
     "metaTitle": "Book a professional",
@@ -426,5 +423,11 @@
     "startCodeTitle": "Start code",
     "startCodeText": "Give this code to the worker when they arrive, only if it is the person you confirmed. You will get the completion code once the work starts.",
     "history": "Earlier workers ({count})"
+  },
+  "visit": {
+    "free": "Free visit",
+    "charge": "Visit charge {amount}",
+    "waived": "No visit charge if you book work over {amount} in the same visit",
+    "onlyVisit": "If you don't book any work after the visit, you pay only the visit charge."
   }
 }

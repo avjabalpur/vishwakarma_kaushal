@@ -116,7 +116,7 @@ export async function AdminBookingDetail({ view }: { view: AdminBookingView }) {
             label={t("agreed")}
             value={booking.agreedAmountPaise == null ? t("notAgreed") : money(booking.agreedAmountPaise)}
           />
-          {booking.pricingType === "per_visit" && booking.visitChargePaise != null && (
+          {booking.visitFeePaise != null && booking.visitChargePaise != null && (
             <Row label={tBookings("detail.visitCharge")} value={money(booking.visitChargePaise)} />
           )}
           {total != null && <Row label={tBookings("detail.total")} value={money(total)} />}

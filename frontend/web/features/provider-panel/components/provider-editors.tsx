@@ -8,6 +8,7 @@ import {
   ProfileForm,
   ProfilePhoto,
   ServicesForm,
+  VisitFeeForm,
 } from "@/features/provider-onboarding";
 import { getOnboardingState, getServiceChoices } from "@/features/provider-onboarding/server";
 
@@ -56,7 +57,8 @@ export async function ProviderServicesEditor() {
   if (!state) return <EmptyState title={tCommon("tryAgain")} />;
   const trades = await getServiceChoices(state);
   return (
-    <Card className="p-5 sm:p-6">
+    <Card className="flex flex-col gap-5 p-5 sm:p-6">
+      {state.profile && <VisitFeeForm profile={state.profile} />}
       {trades.length === 0 ? (
         <p className="text-muted-foreground">{t("noneInCity")}</p>
       ) : (
