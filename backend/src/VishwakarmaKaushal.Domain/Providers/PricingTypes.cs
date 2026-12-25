@@ -5,6 +5,7 @@ namespace VishwakarmaKaushal.Domain.Providers;
 /// <summary>How a provider prices a service. Amounts are in paise (₹1 = 100).</summary>
 public static class PricingTypes
 {
+    /// <summary>Old bookings only: the visit charge is now the professional's (see <see cref="VisitFee"/>).</summary>
     public const string PerVisit = "per_visit";
     public const string PerHour = "per_hour";
     public const string PerDay = "per_day";
@@ -13,7 +14,8 @@ public static class PricingTypes
     public const string StartingFrom = "starting_from";
     public const string OnInspection = "on_inspection";
 
-    public static readonly IReadOnlySet<string> All = new HashSet<string> { PerVisit, PerHour, PerDay, Fixed, PerUnit, StartingFrom, OnInspection };
+    /// <summary>The pricing a service can use now.</summary>
+    public static readonly IReadOnlySet<string> All = new HashSet<string> { PerHour, PerDay, Fixed, PerUnit, StartingFrom, OnInspection };
 
     /// <summary>Same rules as the database CHECK constraints, so the user gets a clear message first.</summary>
     public static Result Validate(string? pricingType, long? minPaise, long? maxPaise, string? unit)
@@ -82,9 +84,9 @@ public static class ProviderErrors
         "provider.invalid_pricing",
         "Check the prices: enter a starting price (unless priced after inspection), a maximum not below it, and a unit for per-unit pricing.");
 
-    public static readonly Error InvalidVisitFeeWaiver = Error.Validation(
-        "provider.invalid_visit_fee_waiver",
-        "To make the visit free when the work is booked in the same visit, price the service per visit and enter a work amount above ₹0.");
+    public static readonly Error InvalidVisitFee = Error.Validation(
+        "provider.invalid_visit_fee",
+        "Enter a visit charge from ₹1 to ₹1,00,000, or leave it empty for free visits. The work amount above which the visit is free needs a visit charge and must be above ₹0.");
 
     public static readonly Error InvalidServices =
         Error.Validation("provider.invalid_services", "Choose at least one service (up to 30), each only once, from the service list.");

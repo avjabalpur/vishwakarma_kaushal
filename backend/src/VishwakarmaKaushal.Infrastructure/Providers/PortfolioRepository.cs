@@ -146,7 +146,8 @@ public sealed class PortfolioRepository(DbSession session) : IPortfolioRepositor
                    en.name AS CityNameEn, COALESCE(hi.name, en.name) AS CityNameHi,
                    p.rating_avg AS RatingAvg, p.rating_count AS RatingCount, p.completed_jobs_count AS CompletedJobsCount,
                    p.pm_vishwakarma_verified_at IS NOT NULL AS PmVishwakarma, p.is_available AS TakingBookings,
-                   p.account_type AS AccountType, p.team_size_band AS TeamSizeBand
+                   p.account_type AS AccountType, p.team_size_band AS TeamSizeBand,
+                   p.visit_fee_paise AS VisitFeePaise, p.visit_fee_waived_above_paise AS VisitFeeWaivedAbovePaise
             FROM providers p
             JOIN users u ON u.id = p.user_id AND u.status = 'active'
             LEFT JOIN region_translations en ON en.region_id = p.base_region_id AND en.locale = 'en'
@@ -159,7 +160,7 @@ public sealed class PortfolioRepository(DbSession session) : IPortfolioRepositor
         var services = (await QueryAsync<ServiceRow>("""
             SELECT ps.id AS ProviderServiceId, c.id AS CategoryId, COALESCE(en.name, c.slug) AS NameEn,
                    COALESCE(hi.name, en.name, c.slug) AS NameHi, ps.pricing_type AS PricingType, ps.price_min_paise AS PriceMinPaise,
-                   ps.price_max_paise AS PriceMaxPaise, ps.unit AS Unit, ps.visit_fee_waived_above_paise AS VisitFeeWaivedAbovePaise
+                   ps.price_max_paise AS PriceMaxPaise, ps.unit AS Unit
             FROM provider_services ps
             JOIN categories c ON c.id = ps.category_id AND c.is_active
             LEFT JOIN category_translations en ON en.category_id = c.id AND en.locale = 'en'
@@ -169,12 +170,12 @@ public sealed class PortfolioRepository(DbSession session) : IPortfolioRepositor
             ORDER BY en.name
             """, new { Id = providerId }, ct).ConfigureAwait(false))
             .Select(s => new PublicProviderService(s.ProviderServiceId, s.CategoryId, s.NameEn, s.NameHi, s.PricingType, s.PriceMinPaise,
-                s.PriceMaxPaise, s.Unit, s.VisitFeeWaivedAbovePaise)).ToList();
+                s.PriceMaxPaise, s.Unit)).ToList();
 
         var r = rows[0];
         return new PublicProviderProfile(r.Id, r.DisplayName, r.BusinessName, r.PhotoId, r.Bio, r.ExperienceYears, r.Languages, r.CityNameEn,
             r.CityNameHi, r.RatingAvg, r.RatingCount, r.CompletedJobsCount, r.PmVishwakarma, r.TakingBookings, services, [],
-            r.AccountType, r.TeamSizeBand);
+            r.AccountType, r.TeamSizeBand, r.VisitFeePaise, r.VisitFeeWaivedAbovePaise);
     }
 
     private async Task<List<T>> QueryAsync<T>(string sql, object parameters, CancellationToken ct)
@@ -249,6 +250,8 @@ public sealed class PortfolioRepository(DbSession session) : IPortfolioRepositor
         public bool TakingBookings { get; set; }
         public string AccountType { get; set; } = "individual";
         public string? TeamSizeBand { get; set; }
+        public long? VisitFeePaise { get; set; }
+        public long? VisitFeeWaivedAbovePaise { get; set; }
     }
 
     private sealed class ServiceRow
@@ -261,6 +264,5 @@ public sealed class PortfolioRepository(DbSession session) : IPortfolioRepositor
         public long? PriceMinPaise { get; set; }
         public long? PriceMaxPaise { get; set; }
         public string? Unit { get; set; }
-        public long? VisitFeeWaivedAbovePaise { get; set; }
     }
 }

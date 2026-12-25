@@ -38,8 +38,7 @@ public sealed record PublicProviderService(
     string PricingType,
     long? PriceMinPaise,
     long? PriceMaxPaise,
-    string? Unit,
-    long? VisitFeeWaivedAbovePaise);
+    string? Unit);
 
 /// <summary>
 /// An approved professional's public page: who they are, their services and prices, and their published portfolio.
@@ -64,7 +63,9 @@ public sealed record PublicProviderProfile(
     IReadOnlyList<PublicProviderService> Services,
     IReadOnlyList<PortfolioProject> Projects,
     string AccountType = "individual",
-    string? TeamSizeBand = null);
+    string? TeamSizeBand = null,
+    long? VisitFeePaise = null,
+    long? VisitFeeWaivedAbovePaise = null);
 
 /// <summary>A portfolio photo file to send back. Public: anyone may see it (cacheable).</summary>
 public sealed record PortfolioPhotoFile(Stream Content, string ContentType, bool Public);

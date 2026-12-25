@@ -29,7 +29,7 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
         (await QueryAsync<BookableServiceRow>($"""
             SELECT p.id AS ProviderId, p.user_id AS ProviderUserId, s.id AS CategoryId, ps.pricing_type AS PricingType,
                    ps.price_min_paise AS PriceMinPaise, ps.price_max_paise AS PriceMaxPaise, ps.unit AS Unit,
-                   ps.visit_fee_waived_above_paise AS VisitFeeWaivedAbovePaise
+                   p.visit_fee_waived_above_paise AS VisitFeeWaivedAbovePaise, p.visit_fee_paise AS VisitFeePaise
             FROM provider_services ps
             JOIN providers p ON p.id = ps.provider_id
             JOIN users u ON u.id = p.user_id AND u.status = 'active'
@@ -42,7 +42,7 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
               AND {CatalogSql.ServiceOfferedIn("s", "r")}
             """, new { Id = providerServiceId, CityId = cityId }, ct).ConfigureAwait(false))
         .Select(r => new BookableService(r.ProviderId, r.ProviderUserId, r.CategoryId, r.PricingType, r.PriceMinPaise, r.PriceMaxPaise, r.Unit,
-            r.VisitFeeWaivedAbovePaise)).FirstOrDefault();
+            r.VisitFeeWaivedAbovePaise, r.VisitFeePaise)).FirstOrDefault();
 
     public async Task<Guid?> GetAddressCityAsync(Guid addressId, Guid customerId, CancellationToken ct) =>
         (await QueryAsync<Guid?>("""
@@ -628,7 +628,7 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
     }
 
     private sealed record BookableServiceRow(Guid ProviderId, Guid ProviderUserId, Guid CategoryId, string PricingType, long? PriceMinPaise,
-        long? PriceMaxPaise, string? Unit, long? VisitFeeWaivedAbovePaise);
+        long? PriceMaxPaise, string? Unit, long? VisitFeeWaivedAbovePaise, long? VisitFeePaise);
 
     private const string TimeProposalColumns = """
         id AS Id, scheduled_date AS ScheduledDate, time_slot AS TimeSlot, note AS Note, status AS Status, created_at AS CreatedAt,

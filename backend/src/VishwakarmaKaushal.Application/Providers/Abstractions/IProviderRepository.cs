@@ -69,6 +69,8 @@ public interface IProviderRepository
     /// <summary>Storage key and content type of a document owned by this provider's applications.</summary>
     Task<(string StorageKey, string ContentType)?> GetOwnDocumentFileAsync(Guid providerId, Guid documentId, CancellationToken ct);
 
+    Task UpdateVisitFeeAsync(Guid providerId, long? visitFeePaise, long? waivedAbovePaise, CancellationToken ct);
+
     /// <summary>The professional's most recent account type request; null when there is none.</summary>
     Task<AccountTypeRequestDto?> GetLatestAccountTypeRequestAsync(Guid providerId, CancellationToken ct);
 

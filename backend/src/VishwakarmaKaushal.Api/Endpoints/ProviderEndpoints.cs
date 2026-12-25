@@ -26,8 +26,10 @@ public sealed record ProviderProfileRequest(
     bool AcceptBusinessTerms = false);
 
 public sealed record ProviderServiceRequest(
-    Guid CategoryId, string? PricingType, long? PriceMinPaise = null, long? PriceMaxPaise = null, string? Unit = null, string? Notes = null,
-    long? VisitFeeWaivedAbovePaise = null);
+    Guid CategoryId, string? PricingType, long? PriceMinPaise = null, long? PriceMaxPaise = null, string? Unit = null, string? Notes = null);
+
+/// <summary>VisitFeePaise: the charge for every visit, null for free visits. WaivedAbovePaise: not charged when the work booked in the same visit costs more.</summary>
+public sealed record VisitFeeRequest(long? VisitFeePaise, long? WaivedAbovePaise = null);
 
 public sealed record SetProviderServicesRequest(IReadOnlyList<ProviderServiceRequest>? Services);
 
@@ -82,9 +84,14 @@ internal static class ProviderEndpoints
             .RequirePermission(Permissions.ProviderProfileManage)
             .WithSummary("Withdraws the account type request still waiting for our team.");
 
+        me.MapPut("/visit-fee", async Task<Results<NoContent, ProblemHttpResult>> (VisitFeeRequest b, ProviderOnboarding o, HttpContext http,
+                CancellationToken ct) => NoContentOr(await o.SetVisitFeeAsync(new VisitFeeInput(b.VisitFeePaise, b.WaivedAbovePaise), ct), http))
+            .RequirePermission(Permissions.ProviderProfileManage)
+            .WithSummary("Sets the visit charge for every booking (null: free visits) and the work amount above which it is not charged (paise).");
+
         me.MapPut("/services", async Task<Results<NoContent, ProblemHttpResult>> (SetProviderServicesRequest b, ProviderOnboarding o, HttpContext http, CancellationToken ct) =>
                 NoContentOr(await o.SetServicesAsync(b.Services?.Select(s => new ServiceInput(s.CategoryId, s.PricingType, s.PriceMinPaise,
-                    s.PriceMaxPaise, s.Unit, s.Notes, s.VisitFeeWaivedAbovePaise)).ToList(), ct), http))
+                    s.PriceMaxPaise, s.Unit, s.Notes)).ToList(), ct), http))
             .RequirePermission(Permissions.ProviderProfileManage)
             .WithSummary("Replaces the offered services and prices (amounts in paise). Services left out are deactivated.");
 

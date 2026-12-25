@@ -127,3 +127,6 @@ public sealed class M0037BusinessAccounts() : SqlScriptMigration("0037_business_
 
 [Migration(2026122502, "Account type requests: approved professionals ask to switch individual/business; admins decide")]
 public sealed class M0038AccountTypeRequests() : SqlScriptMigration("0038_account_type_requests.sql");
+
+[Migration(2026122503, "One visit charge per professional for every booking; per-visit services become on inspection")]
+public sealed class M0039ProviderVisitCharge() : SqlScriptMigration("0039_provider_visit_charge.sql");

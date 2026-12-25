@@ -239,8 +239,8 @@ public sealed class ProviderBookings(
     }
 
     /// <summary>
-    /// Finishes the work with the code the customer reads out. The price must be agreed (except a per-visit booking,
-    /// which can end with the visit only). After 5 wrong codes the customer gets a new code.
+    /// Finishes the work with the code the customer reads out. The price must be agreed, except when the booking has a
+    /// visit charge: then it can end with the visit only. After 5 wrong codes the customer gets a new code.
     /// </summary>
     public async Task<Result> CompleteAsync(Guid bookingId, string? code, CancellationToken ct)
     {
@@ -253,7 +253,7 @@ public sealed class ProviderBookings(
         if (booking is null || booking.ProviderId != providerId) return BookingErrors.NotFound;
         if (booking.Status != BookingStatus.InProgress) return BookingErrors.WrongStatus;
 
-        var charges = BookingPricing.Settle(booking.PricingType, booking.VisitFeePaise, booking.VisitFeeWaivedAbovePaise, booking.AgreedAmountPaise);
+        var charges = BookingPricing.Settle(booking.VisitFeePaise, booking.VisitFeeWaivedAbovePaise, booking.AgreedAmountPaise);
         if (charges is null) return BookingErrors.PriceNotAgreed;
 
         if (code?.Trim() != booking.CompletionCode)

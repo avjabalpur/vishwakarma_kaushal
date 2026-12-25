@@ -208,6 +208,20 @@ public sealed partial class ProviderOnboarding(
             : ProviderErrors.NoAccountTypeRequest;
     }
 
+    /// <summary>
+    /// Sets the visit charge for every booking (null: free visits) and the work amount above which it is not charged.
+    /// Bookings copy both when they are made, so a change never alters an existing booking.
+    /// </summary>
+    public async Task<Result> SetVisitFeeAsync(VisitFeeInput input, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        var providerId = await RequireProviderIdAsync(ct).ConfigureAwait(false);
+        if (providerId is null) return ProviderErrors.NotStarted;
+        if (!VisitFee.IsValid(input.VisitFeePaise, input.WaivedAbovePaise)) return ProviderErrors.InvalidVisitFee;
+        await repository.UpdateVisitFeeAsync(providerId.Value, input.VisitFeePaise, input.WaivedAbovePaise, ct).ConfigureAwait(false);
+        return Result.Success();
+    }
+
     public async Task<Result> SetServicesAsync(IReadOnlyList<ServiceInput>? services, CancellationToken ct)
     {
         var providerId = await RequireProviderIdAsync(ct).ConfigureAwait(false);
@@ -223,7 +237,6 @@ public sealed partial class ProviderOnboarding(
         {
             var pricing = PricingTypes.Validate(s.PricingType, s.PriceMinPaise, s.PriceMaxPaise, s.Unit);
             if (pricing.IsFailure) return pricing;
-            if (!VisitFee.IsValidWaiver(s.PricingType, s.VisitFeeWaivedAbovePaise)) return ProviderErrors.InvalidVisitFeeWaiver;
             if (s.Notes?.Length > 500 || s.Unit?.Length > 30) return ProviderErrors.InvalidPricing;
         }
 

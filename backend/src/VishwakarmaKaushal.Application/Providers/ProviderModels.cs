@@ -20,7 +20,9 @@ public sealed record ProviderProfileDto(
     Guid? PhotoId = null,
     string AccountType = "individual",
     string? TeamSizeBand = null,
-    bool BusinessTermsAccepted = false);
+    bool BusinessTermsAccepted = false,
+    long? VisitFeePaise = null,
+    long? VisitFeeWaivedAbovePaise = null);
 
 public sealed record ProviderServiceDto(
     Guid Id,
@@ -32,8 +34,7 @@ public sealed record ProviderServiceDto(
     long? PriceMaxPaise,
     string? Unit,
     string? Notes,
-    bool IsActive,
-    long? VisitFeeWaivedAbovePaise = null);
+    bool IsActive);
 
 public sealed record ApplicationDto(Guid Id, string Status, DateTimeOffset? SubmittedAt, DateTimeOffset? DecidedAt, string? DecisionReason);
 
@@ -107,9 +108,10 @@ public sealed record ProfileInput(
     string? TeamSizeBand = null,
     bool AcceptBusinessTerms = false);
 
-public sealed record ServiceInput(
-    Guid CategoryId, string? PricingType, long? PriceMinPaise, long? PriceMaxPaise, string? Unit, string? Notes,
-    long? VisitFeeWaivedAbovePaise = null);
+public sealed record ServiceInput(Guid CategoryId, string? PricingType, long? PriceMinPaise, long? PriceMaxPaise, string? Unit, string? Notes);
+
+/// <summary>The professional's visit charge (null: free visits) and the work amount above which it is not charged.</summary>
+public sealed record VisitFeeInput(long? VisitFeePaise, long? WaivedAbovePaise);
 
 public sealed record CommunityInput(string? SubCommunity, string? SamajName, string? SamajCity, string? ReferenceName, string? ReferencePhone);
 

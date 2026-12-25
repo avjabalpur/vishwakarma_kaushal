@@ -41,7 +41,8 @@ public sealed class ProviderSearchRepository(DbSession session) : IProviderSearc
                    p.account_type AS AccountType, p.team_size_band AS TeamSizeBand,
                    m.service_id AS ServiceId, m.name_en AS ServiceNameEn, m.name_hi AS ServiceNameHi,
                    m.pricing_type AS PricingType, m.price_min_paise AS PriceMinPaise, m.price_max_paise AS PriceMaxPaise,
-                   m.unit AS Unit, m.visit_fee_waived_above_paise AS VisitFeeWaivedAbovePaise, m.provider_service_id AS ProviderServiceId,
+                   m.unit AS Unit, p.visit_fee_waived_above_paise AS VisitFeeWaivedAbovePaise, p.visit_fee_paise AS VisitFeePaise,
+                   m.provider_service_id AS ProviderServiceId,
                    count(*) OVER () AS Total
             FROM r
             JOIN providers p ON ST_DWithin(p.base_location, r.center, 100000)
@@ -49,7 +50,7 @@ public sealed class ProviderSearchRepository(DbSession session) : IProviderSearc
             JOIN users u ON u.id = p.user_id AND u.status = 'active'
             CROSS JOIN LATERAL (
               SELECT ps.id AS provider_service_id, s.id AS service_id, COALESCE(en.name, s.slug) AS name_en, COALESCE(hi.name, en.name, s.slug) AS name_hi,
-                     ps.pricing_type, ps.price_min_paise, ps.price_max_paise, ps.unit, ps.visit_fee_waived_above_paise
+                     ps.pricing_type, ps.price_min_paise, ps.price_max_paise, ps.unit
               FROM provider_services ps
               JOIN categories s ON s.id = ps.category_id
               LEFT JOIN category_translations en ON en.category_id = s.id AND en.locale = 'en'
@@ -88,7 +89,8 @@ public sealed class ProviderSearchRepository(DbSession session) : IProviderSearc
                    p.account_type AS AccountType, p.team_size_band AS TeamSizeBand,
                    s.id AS ServiceId, COALESCE(en.name, s.slug) AS ServiceNameEn, COALESCE(hi.name, en.name, s.slug) AS ServiceNameHi,
                    ps.pricing_type AS PricingType, ps.price_min_paise AS PriceMinPaise, ps.price_max_paise AS PriceMaxPaise,
-                   ps.unit AS Unit, ps.visit_fee_waived_above_paise AS VisitFeeWaivedAbovePaise, ps.id AS ProviderServiceId, 1::bigint AS Total
+                   ps.unit AS Unit, p.visit_fee_waived_above_paise AS VisitFeeWaivedAbovePaise, p.visit_fee_paise AS VisitFeePaise,
+                   ps.id AS ProviderServiceId, 1::bigint AS Total
             FROM provider_services ps
             JOIN providers p ON p.id = ps.provider_id
             JOIN users u ON u.id = p.user_id AND u.status = 'active'
@@ -119,6 +121,7 @@ public sealed class ProviderSearchRepository(DbSession session) : IProviderSearc
         public long? PriceMaxPaise { get; set; }
         public string? Unit { get; set; }
         public long? VisitFeeWaivedAbovePaise { get; set; }
+        public long? VisitFeePaise { get; set; }
         public Guid ProviderServiceId { get; set; }
         public string AccountType { get; set; } = "individual";
         public string? TeamSizeBand { get; set; }
@@ -126,6 +129,6 @@ public sealed class ProviderSearchRepository(DbSession session) : IProviderSearc
 
         public ProviderSearchItem ToModel() => new(Id, DisplayName ?? "", BusinessName, PhotoId, ExperienceYears, RatingAvg, RatingCount,
             CompletedJobsCount, Math.Round(DistanceKm, 1), PmVishwakarma, ServiceId, ServiceNameEn, ServiceNameHi, PricingType,
-            PriceMinPaise, PriceMaxPaise, Unit, VisitFeeWaivedAbovePaise, ProviderServiceId, AccountType, TeamSizeBand);
+            PriceMinPaise, PriceMaxPaise, Unit, VisitFeeWaivedAbovePaise, ProviderServiceId, AccountType, TeamSizeBand, VisitFeePaise);
     }
 }

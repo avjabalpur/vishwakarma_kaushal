@@ -21,7 +21,8 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
                p.rating_avg AS RatingAvg, p.rating_count AS RatingCount, p.completed_jobs_count AS CompletedJobsCount,
                p.suspension_reason AS SuspensionReason, p.profile_photo_file_id AS PhotoId,
                p.account_type AS AccountType, p.team_size_band AS TeamSizeBand,
-               p.business_terms_accepted_at IS NOT NULL AS BusinessTermsAccepted
+               p.business_terms_accepted_at IS NOT NULL AS BusinessTermsAccepted,
+               p.visit_fee_paise AS VisitFeePaise, p.visit_fee_waived_above_paise AS VisitFeeWaivedAbovePaise
         FROM providers p
         JOIN users u ON u.id = p.user_id
         """;
@@ -30,7 +31,7 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
         SELECT s.id AS Id, s.category_id AS CategoryId,
                COALESCE(en.name, c.slug) AS CategoryNameEn, COALESCE(hi.name, en.name, c.slug) AS CategoryNameHi,
                s.pricing_type AS PricingType, s.price_min_paise AS PriceMinPaise, s.price_max_paise AS PriceMaxPaise,
-               s.unit AS Unit, s.notes AS Notes, s.is_active AS IsActive, s.visit_fee_waived_above_paise AS VisitFeeWaivedAbovePaise
+               s.unit AS Unit, s.notes AS Notes, s.is_active AS IsActive
         FROM provider_services s
         JOIN categories c ON c.id = s.category_id
         LEFT JOIN category_translations en ON en.category_id = c.id AND en.locale = 'en'
@@ -159,6 +160,10 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
         }, ct);
     }
 
+    public Task UpdateVisitFeeAsync(Guid providerId, long? visitFeePaise, long? waivedAbovePaise, CancellationToken ct) =>
+        ExecuteAsync("UPDATE providers SET visit_fee_paise = @Fee, visit_fee_waived_above_paise = @Waiver WHERE id = @Id",
+            new { Id = providerId, Fee = visitFeePaise, Waiver = waivedAbovePaise }, ct);
+
     public async Task<AccountTypeRequestDto?> GetLatestAccountTypeRequestAsync(Guid providerId, CancellationToken ct) =>
         (await QueryAsync<AccountTypeRequestRow>("""
             SELECT id AS Id, requested_type AS RequestedType, business_name AS BusinessName, team_size_band AS TeamSizeBand, note AS Note,
@@ -234,14 +239,11 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
         foreach (var s in services)
         {
             await ExecuteAsync("""
-                INSERT INTO provider_services (id, provider_id, category_id, pricing_type, price_min_paise, price_max_paise, unit, notes,
-                                               visit_fee_waived_above_paise, is_active)
-                VALUES (@NewId, @ProviderId, @CategoryId, @PricingType, @PriceMinPaise, @PriceMaxPaise, @Unit, @Notes,
-                        @VisitFeeWaivedAbovePaise, true)
+                INSERT INTO provider_services (id, provider_id, category_id, pricing_type, price_min_paise, price_max_paise, unit, notes, is_active)
+                VALUES (@NewId, @ProviderId, @CategoryId, @PricingType, @PriceMinPaise, @PriceMaxPaise, @Unit, @Notes, true)
                 ON CONFLICT (provider_id, category_id) DO UPDATE SET
                   pricing_type = EXCLUDED.pricing_type, price_min_paise = EXCLUDED.price_min_paise,
-                  price_max_paise = EXCLUDED.price_max_paise, unit = EXCLUDED.unit, notes = EXCLUDED.notes,
-                  visit_fee_waived_above_paise = EXCLUDED.visit_fee_waived_above_paise, is_active = true
+                  price_max_paise = EXCLUDED.price_max_paise, unit = EXCLUDED.unit, notes = EXCLUDED.notes, is_active = true
                 """, new
             {
                 NewId = Guid.CreateVersion7(now),
@@ -252,7 +254,6 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
                 s.PriceMaxPaise,
                 s.Unit,
                 s.Notes,
-                s.VisitFeeWaivedAbovePaise,
             }, ct).ConfigureAwait(false);
         }
     }
@@ -422,10 +423,12 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
         public string AccountType { get; set; } = "individual";
         public string? TeamSizeBand { get; set; }
         public bool BusinessTermsAccepted { get; set; }
+        public long? VisitFeePaise { get; set; }
+        public long? VisitFeeWaivedAbovePaise { get; set; }
 
         public ProviderProfileDto ToDto() => new(Id, DisplayName, BusinessName, Bio, ExperienceYears, BaseRegionId, Latitude, Longitude,
             ServiceRadiusKm, Status, IsAvailable, Languages, RatingAvg, RatingCount, CompletedJobsCount, SuspensionReason, PhotoId,
-            AccountType, TeamSizeBand, BusinessTermsAccepted);
+            AccountType, TeamSizeBand, BusinessTermsAccepted, VisitFeePaise, VisitFeeWaivedAbovePaise);
     }
 
     internal sealed class ServiceRow
@@ -440,11 +443,9 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
         public string? Unit { get; set; }
         public string? Notes { get; set; }
         public bool IsActive { get; set; }
-        public long? VisitFeeWaivedAbovePaise { get; set; }
 
         public ProviderServiceDto ToDto() =>
-            new(Id, CategoryId, CategoryNameEn, CategoryNameHi, PricingType, PriceMinPaise, PriceMaxPaise, Unit, Notes, IsActive,
-                VisitFeeWaivedAbovePaise);
+            new(Id, CategoryId, CategoryNameEn, CategoryNameHi, PricingType, PriceMinPaise, PriceMaxPaise, Unit, Notes, IsActive);
     }
 
     private sealed class ApplicationRow

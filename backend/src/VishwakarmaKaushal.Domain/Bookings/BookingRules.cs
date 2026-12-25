@@ -133,16 +133,16 @@ public static class BookingPricing
         pricingType == PricingTypes.Fixed ? priceMinPaise : null;
 
     /// <summary>
-    /// The charges at completion, or null when the work price is still not agreed. Per-visit services may finish with
-    /// the visit only (the customer declined the quotation or no further work was needed); the visit charge is waived
-    /// when the accepted work costs more than the professional's amount.
+    /// The charges at completion, or null when the work price is still not agreed and there is no visit charge. With a
+    /// visit charge (copied from the professional when booking) the booking may finish with the visit only (the customer
+    /// booked no work); the visit charge is waived when the agreed work costs more than the professional's amount.
     /// </summary>
-    public static BookingCharges? Settle(string pricingType, long? visitFeePaise, long? waivedAbovePaise, long? agreedAmountPaise)
+    public static BookingCharges? Settle(long? visitFeePaise, long? waivedAbovePaise, long? agreedAmountPaise)
     {
-        if (pricingType == PricingTypes.PerVisit)
+        if (visitFeePaise is { } fee)
         {
             var work = agreedAmountPaise ?? 0;
-            var visit = VisitFee.ChargePaise(visitFeePaise ?? 0, waivedAbovePaise, agreedAmountPaise is not null, work);
+            var visit = VisitFee.ChargePaise(fee, waivedAbovePaise, agreedAmountPaise is not null, work);
             return new BookingCharges(work, visit, work + visit);
         }
 

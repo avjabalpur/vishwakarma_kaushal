@@ -27,7 +27,8 @@ public sealed record ProviderSearchItem(
     long? VisitFeeWaivedAbovePaise,
     Guid ProviderServiceId,
     string AccountType = "individual",
-    string? TeamSizeBand = null);
+    string? TeamSizeBand = null,
+    long? VisitFeePaise = null);
 
 /// <summary>
 /// CityLive: the city is open to customers. ServiceOffered: the service (or one of the trade's services) is offered in

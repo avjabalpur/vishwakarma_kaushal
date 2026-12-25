@@ -59,7 +59,6 @@ public sealed class CustomerBookings(
 
         var responseHours = (int)await settings.GetInt64Async(AppSettingKeys.BookingResponseHours, ct).ConfigureAwait(false);
         var respondBy = BookingTime.RespondBy(now, responseHours, input.ScheduledDate, slots[^1]);
-        var isPerVisit = service.PricingType == PricingTypes.PerVisit;
         var agreed = BookingPricing.InitialAgreedAmount(service.PricingType, service.PriceMinPaise);
         var offer = await BestOfferAsync(customerId, service, cityId.Value, agreed, now, ct).ConfigureAwait(false);
         var booking = new NewBooking(
@@ -69,7 +68,7 @@ public sealed class CustomerBookings(
             input.AddressId,
             input.ProviderServiceId,
             service,
-            isPerVisit ? service.PriceMinPaise : null,
+            service.VisitFeePaise,
             agreed,
             input.ScheduledDate,
             slots,

@@ -220,7 +220,10 @@ public sealed record AdminBookingEvent(string? FromStatus, string ToStatus, stri
 /// </summary>
 public sealed record AdminBookingView(BookingDetail Booking, IReadOnlyList<AdminBookingEvent> Events);
 
-/// <summary>A professional's service the customer may book right now, with its price copied onto the booking.</summary>
+/// <summary>
+/// A professional's service the customer may book right now, with its price and the professional's visit charge, both
+/// copied onto the booking.
+/// </summary>
 public sealed record BookableService(
     Guid ProviderId,
     Guid ProviderUserId,
@@ -229,7 +232,8 @@ public sealed record BookableService(
     long? PriceMinPaise,
     long? PriceMaxPaise,
     string? Unit,
-    long? VisitFeeWaivedAbovePaise);
+    long? VisitFeeWaivedAbovePaise,
+    long? VisitFeePaise = null);
 
 /// <summary>The fields a status change needs, read with a row lock.</summary>
 public sealed record BookingState(
