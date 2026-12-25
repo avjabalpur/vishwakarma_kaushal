@@ -45,14 +45,14 @@ export async function AdminBookingList({ filters }: { filters: AdminBookingFilte
 
   return (
     <div className="flex flex-col gap-5">
-      <nav aria-label={t("views.label")} className="flex flex-wrap gap-2">
+      <nav aria-label={t("views.label")} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
         {ADMIN_BOOKING_VIEWS.map((view) => (
           <Link
             key={view}
             href={{ pathname: ADMIN_BOOKINGS_PATH, query: view === "current" ? {} : { view } }}
             aria-current={view === filters.view ? "page" : undefined}
             className={cn(
-              "flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium",
+              "flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium whitespace-nowrap",
               view === filters.view
                 ? "border-primary bg-primary text-primary-foreground"
                 : "border-border bg-surface hover:bg-background",
@@ -94,10 +94,11 @@ export async function AdminBookingList({ filters }: { filters: AdminBookingFilte
                         {t("created", { date: formatDateTime(item.createdAt, locale) })}
                       </span>
                     </div>
-                    <p className="font-semibold">
-                      {locale === "hi" ? item.serviceNameHi : item.serviceNameEn}
-                      <span className="font-normal text-muted-foreground">
-                        {" · "}
+                    <div className="flex flex-col">
+                      <p className="font-semibold">
+                        {locale === "hi" ? item.serviceNameHi : item.serviceNameEn}
+                      </p>
+                      <p className="text-sm text-muted-foreground">
                         {[
                           formatBookingDate(item.scheduledDate, locale),
                           slot ? tBookings(`slots.${slot}`) : null,
@@ -105,19 +106,21 @@ export async function AdminBookingList({ filters }: { filters: AdminBookingFilte
                         ]
                           .filter(Boolean)
                           .join(" · ")}
-                      </span>
-                    </p>
+                      </p>
+                    </div>
                     <dl className="grid gap-1 text-sm sm:grid-cols-3">
                       <div>
                         <dt className="text-muted-foreground">{t("customer")}</dt>
                         <dd>
-                          {item.customerName ?? t("unnamed")} · {formatIndianPhone(item.customerPhone)}
+                          {item.customerName ?? t("unnamed")} ·{" "}
+                          <span className="whitespace-nowrap">{formatIndianPhone(item.customerPhone)}</span>
                         </dd>
                       </div>
                       <div>
                         <dt className="text-muted-foreground">{t("professional")}</dt>
                         <dd>
-                          {item.providerName ?? t("unnamed")} · {formatIndianPhone(item.providerPhone)}
+                          {item.providerName ?? t("unnamed")} ·{" "}
+                          <span className="whitespace-nowrap">{formatIndianPhone(item.providerPhone)}</span>
                         </dd>
                       </div>
                       {item.totalPaise != null && (

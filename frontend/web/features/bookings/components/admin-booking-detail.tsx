@@ -91,15 +91,18 @@ export async function AdminBookingDetail({ view }: { view: AdminBookingView }) {
         </Block>
 
         <Block title={t("people")}>
-          <Row
-            label={t("customer")}
-            value={[
-              booking.customerName ?? t("unnamed"),
-              booking.customerPhone ? formatIndianPhone(booking.customerPhone) : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          />
+          <div className="flex flex-col">
+            <dt className="text-muted-foreground">{t("customer")}</dt>
+            <dd>
+              {booking.customerName ?? t("unnamed")}
+              {booking.customerPhone && (
+                <>
+                  {" · "}
+                  <span className="whitespace-nowrap">{formatIndianPhone(booking.customerPhone)}</span>
+                </>
+              )}
+            </dd>
+          </div>
           <div className="flex flex-col">
             <dt className="text-muted-foreground">{t("professional")}</dt>
             <dd>
@@ -109,7 +112,12 @@ export async function AdminBookingDetail({ view }: { view: AdminBookingView }) {
               >
                 {booking.providerBusinessName ?? booking.providerName ?? t("unnamed")}
               </Link>
-              {booking.providerPhone && ` · ${formatIndianPhone(booking.providerPhone)}`}
+              {booking.providerPhone && (
+                <>
+                  {" · "}
+                  <span className="whitespace-nowrap">{formatIndianPhone(booking.providerPhone)}</span>
+                </>
+              )}
             </dd>
           </div>
         </Block>

@@ -40,7 +40,7 @@ export function AdminBookingFilter({
       <div className="flex-1">
         <Input
           label={t("searchLabel")}
-          hint={t("searchHint")}
+          placeholder={t("searchHint")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           inputMode="search"
