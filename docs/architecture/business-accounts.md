@@ -191,4 +191,16 @@ The investor asked for the visit charge to be set once per professional, not per
   into "on inspection", set each professional's visit charge from their most common per-visit price, and sent them a
   notification (`provider.visit_fee_moved`) to check it.
 - Bookings copy the charge when made, so changing it never alters an existing booking.
+- **Changes after approval need an admin** (decision 2026-12-25), so a charge set low at onboarding cannot be raised
+  unseen. Before approval the professional sets it freely; the admin sees it in the application. After approval the
+  Services page shows the current charge and a **Request a change** form: new charge (or free), the waiver amount and a
+  reason (5-500 characters). One request waits at a time and can be withdrawn. Admins answer in **Visit charge
+  requests**, which shows the charge now beside the one asked for and the reason: approve (new bookings use it) or reject
+  with a reason the professional sees. Notified and audited (`provider.visit_fee_request_approved` / `_rejected`, with the
+  old and new charge). Table `visit_fee_requests` (migration `0040_visit_fee_requests.sql`) keeps the charge each
+  request replaced.
+- API: `PUT /me/provider/visit-fee` (before approval only; afterwards `provider.visit_fee_locked`),
+  `POST`/`DELETE /me/provider/visit-fee-request` (latest in `GET /me/provider/onboarding` as `visitFeeRequest`),
+  `GET /admin/visit-fee-requests?status=`, `POST /admin/visit-fee-requests/{id}/decision` `{ approve, reason? }`
+  (permission `providers.manage`).
 

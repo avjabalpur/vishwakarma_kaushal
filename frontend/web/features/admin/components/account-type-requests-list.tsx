@@ -11,7 +11,7 @@ import { formatIndianPhone } from "@/lib/format-phone";
 import { isTeamSizeBand } from "@/lib/team-size";
 import { getAccountTypeRequests } from "../queries/admin-queries";
 import type { AdminAccountTypeRequest } from "../types/admin";
-import { AccountTypeRequestDecision } from "./account-type-request-decision";
+import { RequestDecision } from "./request-decision";
 
 const FILTERS = ["pending", "approved", "rejected", "withdrawn"] as const;
 type Filter = (typeof FILTERS)[number];
@@ -113,7 +113,7 @@ export async function AccountTypeRequestsList({ status, page }: { status?: strin
                   )}
                   {item.note && <p className="text-sm whitespace-pre-line">“{item.note}”</p>}
                   {item.status === "pending" ? (
-                    <AccountTypeRequestDecision requestId={item.id} />
+                    <RequestDecision requestId={item.id} kind="accountType" />
                   ) : (
                     item.decidedAt && (
                       <p className="text-sm text-muted-foreground">

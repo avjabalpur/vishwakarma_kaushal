@@ -171,6 +171,21 @@
     "feeHint": "Leave empty for free visits.",
     "waivedAbove": "No visit charge if the work costs more than (₹, optional)",
     "waivedAboveHint": "Only when the customer books the work in the same visit.",
-    "save": "Save visit charge"
+    "save": "Save visit charge",
+    "current": "Your visit charge now:",
+    "free": "Free visits",
+    "amount": "{fee}",
+    "amountWithWaiver": "{fee}, free if the work booked in the same visit is over {waiver}",
+    "lockedHelp": "Your account is approved, so a change to your visit charge needs our team's approval. Tell us why you want to change it.",
+    "ask": "Request a change",
+    "newFee": "New visit charge (₹)",
+    "reason": "Why do you want to change it?",
+    "reasonHint": "5 to 500 characters. For example: I now travel further, or fuel costs went up.",
+    "bookingsNote": "Once approved, new bookings use the new charge. Bookings already made keep their charge.",
+    "send": "Send request",
+    "waiting": "Your request from {date} is waiting for our team:",
+    "withdraw": "Withdraw request",
+    "rejected": "Your last request was not approved ({date}): {reason}",
+    "approved": "Your last request was approved on {date}."
   }
 }

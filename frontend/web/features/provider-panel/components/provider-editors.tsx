@@ -9,6 +9,7 @@ import {
   ProfilePhoto,
   ServicesForm,
   VisitFeeForm,
+  VisitFeeRequestCard,
 } from "@/features/provider-onboarding";
 import { getOnboardingState, getServiceChoices } from "@/features/provider-onboarding/server";
 
@@ -58,7 +59,12 @@ export async function ProviderServicesEditor() {
   const trades = await getServiceChoices(state);
   return (
     <Card className="flex flex-col gap-5 p-5 sm:p-6">
-      {state.profile && <VisitFeeForm profile={state.profile} />}
+      {state.profile &&
+        (state.profile.status === "onboarding" ? (
+          <VisitFeeForm profile={state.profile} />
+        ) : (
+          <VisitFeeRequestCard profile={state.profile} request={state.visitFeeRequest ?? null} />
+        ))}
       {trades.length === 0 ? (
         <p className="text-muted-foreground">{t("noneInCity")}</p>
       ) : (

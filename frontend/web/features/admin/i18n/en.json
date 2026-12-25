@@ -20,7 +20,8 @@
     "feedback": "Feedback",
     "bookings": "Bookings",
     "complaints": "Complaints",
-    "accountTypeRequests": "Account type requests"
+    "accountTypeRequests": "Account type requests",
+    "visitFeeRequests": "Visit charge requests"
   },
   "gate": {
     "title": "Admin access required",
@@ -540,6 +541,32 @@
     "termsAccepted": "The professional accepted responsibility for the workers they send.",
     "approve": "Approve and switch",
     "approveHint": "Ratings, reviews, documents and past bookings stay. Bookings already confirmed keep the flow they started with.",
+    "reject": "Reject",
+    "rejectReason": "Reason for rejecting",
+    "rejectHint": "5 to 500 characters. The professional sees it.",
+    "back": "Back",
+    "decided": "Answered by {name} on {date}"
+  },
+  "visitFeeRequests": {
+    "title": "Visit charge requests",
+    "description": "Approved professionals asking to change their visit charge, with their reason. Approving applies the new charge to new bookings.",
+    "filterLabel": "Filter by status",
+    "filters": {
+      "pending": "Waiting",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    },
+    "empty": "No requests here.",
+    "now": "Now",
+    "before": "Before",
+    "requested": "Requested",
+    "reason": "Reason",
+    "free": "Free visits",
+    "fee": "Visit charge {fee}",
+    "feeWithWaiver": "Visit charge {fee}, free above {waiver}",
+    "approve": "Approve new charge",
+    "approveHint": "New bookings use the new charge. Bookings already made keep theirs.",
     "reject": "Reject",
     "rejectReason": "Reason for rejecting",
     "rejectHint": "5 to 500 characters. The professional sees it.",

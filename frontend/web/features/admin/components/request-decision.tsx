@@ -8,19 +8,24 @@ import { Textarea } from "@/components/ui/textarea";
 import { useMutation } from "@/hooks/use-mutation";
 import { browserApi } from "@/services/api/browser-client";
 
-/** Approve (the switch applies at once) or reject with a reason the professional sees. */
-export function AccountTypeRequestDecision({ requestId }: { requestId: string }) {
-  const t = useTranslations("admin.accountTypeRequests");
+type RequestKind = "accountType" | "visitFee";
+
+/** Approve a professional's change request (it applies at once) or reject it with a reason they see. */
+export function RequestDecision({ requestId, kind }: { requestId: string; kind: RequestKind }) {
+  const tAccount = useTranslations("admin.accountTypeRequests");
+  const tVisit = useTranslations("admin.visitFeeRequests");
+  const t = kind === "accountType" ? tAccount : tVisit;
   const { run, pending, error } = useMutation();
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
-  const decide = (approve: boolean, text: string | null) =>
-    run(() =>
-      browserApi.POST("/api/v1/admin/account-type-requests/{id}/decision", {
-        params: { path: { id: requestId } },
-        body: { approve, reason: text },
-      }),
+  const decide = (approve: boolean, text: string | null) => {
+    const options = { params: { path: { id: requestId } }, body: { approve, reason: text } };
+    return run(() =>
+      kind === "accountType"
+        ? browserApi.POST("/api/v1/admin/account-type-requests/{id}/decision", options)
+        : browserApi.POST("/api/v1/admin/visit-fee-requests/{id}/decision", options),
     );
+  };
 
   if (rejecting) {
     return (

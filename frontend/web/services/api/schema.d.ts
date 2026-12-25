@@ -1633,6 +1633,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/visit-fee-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Professionals' requests to change their visit charge. Default: waiting ones, oldest first; status filters. */
+        get: {
+            parameters: {
+                query?: {
+                    status?: string;
+                    page?: number | string;
+                    pageSize?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfAdminVisitFeeRequest"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/visit-fee-requests/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approves (the new visit charge applies to new bookings) or rejects (reason required) a visit charge request. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AccountTypeRequestDecisionRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/providers/{id}/reactivate": {
         parameters: {
             query?: never;
@@ -2466,7 +2546,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Sets the visit charge for every booking (null: free visits) and the work amount above which it is not charged (paise). */
+        /** Before approval: sets the visit charge for every booking (null: free visits) and the work amount above which it is not charged (paise). After approval send a request. */
         put: {
             parameters: {
                 query?: never;
@@ -2491,6 +2571,62 @@ export interface paths {
         };
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/provider/visit-fee-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approved professionals: asks our team to change the visit charge, with the reason. One request waits at a time. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VisitFeeChangeRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /** Withdraws the visit charge request still waiting for our team. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -6326,6 +6462,35 @@ export interface components {
             /** Format: date-time */
             lastLoginAt: null | string;
         };
+        AdminVisitFeeRequest: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            providerId: string;
+            providerName: string;
+            businessName: null | string;
+            phone: string;
+            /** Format: int64 */
+            currentVisitFeePaise: null | number | string;
+            /** Format: int64 */
+            currentWaivedAbovePaise: null | number | string;
+            /** Format: int64 */
+            fromVisitFeePaise: null | number | string;
+            /** Format: int64 */
+            fromWaivedAbovePaise: null | number | string;
+            /** Format: int64 */
+            visitFeePaise: null | number | string;
+            /** Format: int64 */
+            waivedAbovePaise: null | number | string;
+            reason: string;
+            status: string;
+            decisionReason: null | string;
+            decidedByName: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            decidedAt: null | string;
+        };
         AnnouncementRequest: {
             titleEn: null | string;
             titleHi?: null | string;
@@ -6989,6 +7154,7 @@ export interface components {
             completion: components["schemas"]["OnboardingCompletion"];
             businessFees?: null | components["schemas"]["BusinessFee"][];
             accountTypeRequest?: null | components["schemas"]["AccountTypeRequestDto"];
+            visitFeeRequest?: null | components["schemas"]["VisitFeeRequestDto"];
         };
         OtpRequestedResponse: {
             /** Format: int32 */
@@ -7061,6 +7227,15 @@ export interface components {
         };
         PagedResultOfAdminUserListItem: {
             items: components["schemas"]["AdminUserListItem"][];
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            pageSize: number | string;
+            /** Format: int64 */
+            totalCount: number | string;
+        };
+        PagedResultOfAdminVisitFeeRequest: {
+            items: components["schemas"]["AdminVisitFeeRequest"][];
             /** Format: int32 */
             page: number | string;
             /** Format: int32 */
@@ -7580,11 +7755,37 @@ export interface components {
             code: null | string;
             referralCode?: null | string;
         };
+        VisitFeeChangeRequest: {
+            /** Format: int64 */
+            visitFeePaise: null | number | string;
+            /** Format: int64 */
+            waivedAbovePaise?: null | number | string;
+            reason?: null | string;
+        };
         VisitFeeRequest: {
             /** Format: int64 */
             visitFeePaise: null | number | string;
             /** Format: int64 */
             waivedAbovePaise?: null | number | string;
+        };
+        VisitFeeRequestDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            fromVisitFeePaise: null | number | string;
+            /** Format: int64 */
+            fromWaivedAbovePaise: null | number | string;
+            /** Format: int64 */
+            visitFeePaise: null | number | string;
+            /** Format: int64 */
+            waivedAbovePaise: null | number | string;
+            reason: string;
+            status: string;
+            decisionReason: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            decidedAt: null | string;
         };
         WelcomeKitDto: {
             status: string;

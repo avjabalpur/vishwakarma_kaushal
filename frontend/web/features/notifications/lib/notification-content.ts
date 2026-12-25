@@ -16,6 +16,8 @@ const MESSAGE_KEYS = {
   "provider.portfolio_restored": "provider_portfolio_restored",
   "provider.account_type_changed": "provider_account_type_changed",
   "provider.visit_fee_moved": "provider_visit_fee_moved",
+  "provider.visit_fee_request_approved": "provider_visit_fee_request_approved",
+  "provider.visit_fee_request_rejected": "provider_visit_fee_request_rejected",
   "provider.account_type_request_approved": "provider_account_type_request_approved",
   "provider.account_type_request_rejected": "provider_account_type_request_rejected",
   "booking.requested": "booking_requested",
@@ -108,7 +110,7 @@ function hrefFor(type: KnownType, data: Record<string, unknown>): string {
   if (type === "provider.photo_removed" || type.startsWith("provider.account_type_"))
     return "/provider/profile";
   if (type.startsWith("provider.portfolio_")) return PROVIDER_PORTFOLIO_PATH;
-  if (type === "provider.visit_fee_moved") return "/provider/services";
+  if (type.startsWith("provider.visit_fee_")) return "/provider/services";
   if (type.startsWith("provider.") || type === "verification.approved") return "/provider";
   return "/provider/onboarding";
 }

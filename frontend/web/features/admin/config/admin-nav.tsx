@@ -47,6 +47,11 @@ export async function getAdminNav(): Promise<{
             permissions: ["providers.manage"],
           },
           {
+            href: "/admin/visit-fee-requests",
+            label: t("nav.visitFeeRequests"),
+            permissions: ["providers.manage"],
+          },
+          {
             href: "/admin/document-types",
             label: t("nav.documentTypes"),
             permissions: ["verification.types.manage"],

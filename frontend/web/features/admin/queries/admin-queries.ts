@@ -19,6 +19,7 @@ import type {
   PermissionDto,
   RoleDto,
   AdminAccountTypeRequest,
+  AdminVisitFeeRequest,
 } from "../types/admin";
 
 /**
@@ -122,6 +123,18 @@ export async function getAccountTypeRequests(filters: {
     params: { query: { ...filters, pageSize: 20 } },
   });
   return (data as Paged<AdminAccountTypeRequest> | undefined) ?? null;
+}
+
+export async function getVisitFeeRequests(filters: {
+  status?: string;
+  page?: number;
+}): Promise<Paged<AdminVisitFeeRequest> | null> {
+  const { data } = await (
+    await getServerApi()
+  ).GET("/api/v1/admin/visit-fee-requests", {
+    params: { query: { ...filters, pageSize: 20 } },
+  });
+  return (data as Paged<AdminVisitFeeRequest> | undefined) ?? null;
 }
 
 export async function getApplications(filters: {

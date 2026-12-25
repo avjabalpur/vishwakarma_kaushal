@@ -53,6 +53,8 @@
     "provider_account_type_changed": "Our team changed your account type (individual or business). See the reason and check your profile.",
     "provider_account_type_request_approved": "Your account type request was approved. Your profile now shows the new account type.",
     "provider_account_type_request_rejected": "Your account type request was not approved. See the reason on your profile page.",
-    "provider_visit_fee_moved": "Your visit charge is now set once for all your services. Services priced per visit are now priced after inspection. Please check your visit charge and prices."
+    "provider_visit_fee_moved": "Your visit charge is now set once for all your services. Services priced per visit are now priced after inspection. Please check your visit charge and prices.",
+    "provider_visit_fee_request_approved": "Your visit charge change was approved. New bookings use the new charge.",
+    "provider_visit_fee_request_rejected": "Your visit charge change was not approved. See the reason on your Services page."
   }
 }

@@ -14,4 +14,5 @@ export { AuditList } from "./components/audit-list";
 export { hasAdminAccess } from "./lib/access";
 export { ApplicationsList } from "./components/applications-list";
 export { AccountTypeRequestsList } from "./components/account-type-requests-list";
+export { VisitFeeRequestsList } from "./components/visit-fee-requests-list";
 export { ApplicationReview } from "./components/application-review";
