@@ -1,0 +1,168 @@
+# Business accounts (companies with a team)
+
+Status: **design accepted 2026-12-25, in build** on branch `feat/business-accounts`.
+Requested by an investor after the demo. It sits alongside `database-design.md`, `backend-api-architecture.md` and
+`web-architecture.md`. When this ships, the decisions below move into those documents and `CLAUDE.md` §9.
+
+## 1. Problem
+
+Some professionals run a company with a team of 10–100 workers (fabrication, construction, carpentry, painting).
+Workers change often, so:
+
+- registering every worker as a provider is too much work and goes out of date within weeks;
+- an employee list kept in the app would always be wrong.
+
+The investor's proposal: the company registers **once**, declares its **team size**, the platform works out the
+company's fee from the team size, and gives one ID to the **company**, not to each employee. For each job the company
+tells the customer who will come, and sends that worker only after the customer agrees.
+
+## 2. Decisions
+
+| # | Decision |
+|---|---|
+| B1 | A company is a **provider with `account_type = 'business'`**. It reuses everything a professional has: one login, profile, services and prices, slots, search, bookings, quotations, reviews, complaints, portfolio, referrals. There is no separate "organization" entity and no employee accounts. |
+| B2 | The **owner** goes through the same verification as an individual professional: community details and the full Aadhaar card. Business documents (GST, Udyam, shop licence) are **optional** evidence types, stored as data, so admins can make them required without a code change. |
+| B3 | **Workers are not verified individually.** The business is responsible for anyone it sends, and accepts that in the terms when it chooses the business account. *This changes the product rule "only approved Vishwakarma community members may be service providers": the approved member is the owner, not every worker. It needs explicit sign-off from the owner/investor before launch (§9).* |
+| B4 | The business declares a **team size band**: `1_10`, `11_25`, `26_50`, `51_100`, `100_plus`. Bands, not exact numbers, because the number changes every month. It is self-declared and the business can change it any time. |
+| B5 | The **business fee for each band is an admin setting** (`app_settings`, money, default ₹0). Subscription pricing is still undecided (`CLAUDE.md` §9), so nothing is hard-coded and **no payment is collected**. The amount is only shown to the business. Whether it is monthly or yearly is part of the same open pricing decision. |
+| B6 | For every booking of a business, the business **assigns a worker in the app** (name + phone number) after accepting. The customer sees the worker and taps **Confirm** or **Ask for someone else** (optional reason). This is the record a complaint relies on, so a phone call alone is not enough. |
+| B7 | The customer can ask for someone else **up to 3 times** per booking. After that they can still cancel the booking as today. |
+| B8 | A business booking can **start only after the customer confirms the worker**, and only with a **4-digit start code** the customer gives the worker at the door. The business enters it to start. 5 wrong codes replace the code (same rule as the completion code). Individual professionals start without a code, as today. |
+| B9 | The worker can be changed (reassigned) until the work starts. After that the worker on record is fixed for the booking. Every assignment is kept as history (who was proposed, the customer's answer) and shown to admins. |
+| B10 | Customers see a **"Verified business"** badge (vs. "Verified professional") and the team size band on cards and the public page. The worker's name is shown on the booking, never on public pages. |
+| B11 | Account type can be changed only **before approval**. After approval a switch goes through an admin (not built now). |
+| B12 | Reviews and ratings belong to the business. The worker's name stays on the booking, for the business's own use and for complaints. |
+
+## 3. What changes for each person
+
+**Business owner (provider portal)**
+1. When registering, chooses *Individual professional* or *Business with a team*. For a business: the business name
+   (required), team size band, and acceptance of the responsibility-for-workers terms. Sees the business fee for the
+   band, if the admin has set one.
+2. Completes community details and Aadhaar as the owner, and can upload GST / Udyam / shop licence.
+3. On each accepted booking: **Assign worker** (name, phone). Waits for the customer's answer; reassigns if asked.
+4. At the door: enters the customer's **start code** to start the work. The rest (quotation, updates, payments,
+   completion code) is unchanged.
+
+**Customer**
+1. Sees "Verified business · 26–50 people" on search cards and the public page.
+2. After the business accepts: a notification "*Ramesh* will come for your booking", with the worker's name and
+   phone number on the booking page. **Confirm** or **Ask for someone else**.
+3. Once confirmed, the booking shows the **start code** to give the worker on arrival, then later the completion code
+   as today.
+
+**Admin**
+- Provider list and detail show the account type and team size band.
+- The booking page shows the worker history.
+- Business fee per band in *Settings → Professionals*.
+
+## 4. Data model (migration `0037_business_accounts.sql`)
+
+```sql
+ALTER TABLE providers
+  ADD COLUMN account_type   text NOT NULL DEFAULT 'individual' CHECK (account_type IN ('individual', 'business')),
+  ADD COLUMN team_size_band text CHECK (team_size_band IN ('1_10', '11_25', '26_50', '51_100', '100_plus')),
+  ADD COLUMN business_terms_accepted_at timestamptz,
+  ADD CONSTRAINT ck_providers_business CHECK (
+    account_type = 'individual'
+    OR (team_size_band IS NOT NULL AND business_name IS NOT NULL AND business_terms_accepted_at IS NOT NULL)),
+  ADD CONSTRAINT ck_providers_individual CHECK (account_type = 'business' OR team_size_band IS NULL);
+
+-- The worker a business sends to a booking. One live row (pending or confirmed) per booking; earlier rows are history.
+CREATE TABLE booking_workers (
+  id              uuid PRIMARY KEY DEFAULT uuidv7(),
+  booking_id      uuid NOT NULL REFERENCES bookings (id),
+  worker_name     text NOT NULL CHECK (char_length(worker_name) BETWEEN 2 AND 100),
+  worker_phone_e164 text NOT NULL CHECK (worker_phone_e164 ~ '^\+[1-9][0-9]{7,14}$'),
+  status          text NOT NULL DEFAULT 'pending'
+                    CHECK (status IN ('pending', 'confirmed', 'change_requested', 'replaced')),
+  customer_note   text CHECK (char_length(customer_note) <= 300),   -- reason when asking for someone else
+  assigned_by     uuid NOT NULL REFERENCES users (id),
+  created_at      timestamptz NOT NULL DEFAULT now(),
+  responded_at    timestamptz,
+  CHECK (status <> 'pending' OR responded_at IS NULL),
+  CHECK (status NOT IN ('confirmed', 'change_requested') OR responded_at IS NOT NULL)
+);
+CREATE UNIQUE INDEX ux_booking_workers_live ON booking_workers (booking_id) WHERE status IN ('pending', 'confirmed');
+CREATE INDEX ix_booking_workers_booking ON booking_workers (booking_id, created_at);
+CREATE INDEX ix_booking_workers_assigned_by ON booking_workers (assigned_by);
+
+ALTER TABLE bookings
+  ADD COLUMN start_code     text CHECK (start_code ~ '^[0-9]{4}$'),   -- business bookings, from confirmation to start
+  ADD COLUMN start_attempts integer NOT NULL DEFAULT 0 CHECK (start_attempts >= 0);
+```
+
+- `evidence_types.category` gains `'business'`, with new optional rows `gst_certificate`, `udyam_certificate`,
+  `shop_licence` (English names reviewed, Hindi drafts).
+- New settings (group `provider`, money, public, default 0): `provider.business_fee.band_1_10_paise`,
+  `…band_11_25_paise`, `…band_26_50_paise`, `…band_51_100_paise`, `…band_100_plus_paise`.
+- Worker phone numbers are personal data of a third party: shown only to the booking's customer (while the booking
+  is open), the business, and admins. Never logged, never on public pages. Kept with the booking under the same
+  retention as bookings.
+- No worker photo for now: it needs consent handling for a person who has no account (§8).
+
+## 5. Rules (Domain/Application)
+
+- `AccountTypes` (`individual`, `business`) and `TeamSizeBands` (`1_10` … `100_plus`) in `Domain/Providers`.
+- `BookingWorkers` in `Domain/Bookings`: statuses, `MaxChangeRequests = 3`, and when assigning is allowed (status
+  `confirmed`, the business account type, no live confirmed worker unless reassigning before start).
+- `ProviderBookings.AcceptAsync`: a business booking also gets a `start_code`.
+- `ProviderBookings.AssignWorkerAsync(bookingId, name, phone)`: business only; booking `confirmed`; marks the live
+  row (if any) `replaced` and inserts a `pending` row. The business may also replace a worker on its own (for example
+  the worker left) until the work starts. Notifies `booking.worker_assigned`.
+- `CustomerBookings.RespondToWorkerAsync(bookingId, confirm, note)`: needs a `pending` worker. Confirm → `confirmed`
+  (`booking.worker_confirmed` to the business). Ask for someone else → `change_requested`
+  (`booking.worker_change_requested`); refused once 3 change requests have been made.
+- `ProviderBookings.StartAsync(bookingId, code)`: for a business, the live worker must be `confirmed` and the code
+  must match `start_code`. A wrong code counts an attempt; the 5th replaces the code and tells the customer
+  (`booking.start_code_replaced`). On start, `start_code` is cleared.
+- Cancel, decline and expiry clear `start_code`, as they do the completion code.
+
+## 6. API (`/api/v1`)
+
+| Method | Route | Who | Body |
+|---|---|---|---|
+| `PUT` | `/provider/profile` | provider | adds `accountType`, `teamSizeBand`, `acceptBusinessTerms` |
+| `PUT` | `/provider/bookings/{id}/worker` | provider (business) | `{ name, phone }` |
+| `POST` | `/provider/bookings/{id}/start` | provider | `{ code }` (required for a business) |
+| `POST` | `/bookings/{id}/worker/confirm` | customer | — |
+| `POST` | `/bookings/{id}/worker/change` | customer | `{ note? }` |
+
+Responses add:
+- Provider profile / onboarding: `accountType`, `teamSizeBand`; onboarding state adds `businessFeePaise` for the band.
+- Search items and public provider page: `accountType`, `teamSizeBand`.
+- Booking detail: `providerAccountType`, `worker` (`name`, `phone`, `status`, `changeRequestsLeft`), `workerHistory`
+  (provider and admin only), `startCode` (customer only, while confirmed with a confirmed worker).
+
+New errors: `booking.not_business`, `booking.worker_invalid`, `booking.no_worker_waiting`,
+`booking.worker_changes_used`, `booking.worker_not_confirmed`, `booking.wrong_start_code`,
+`booking.start_code_replaced`, `provider.business_invalid`, `provider.account_type_locked`.
+
+## 7. Web
+
+- `provider-onboarding`: account type choice in the profile step, business name required for a business, team size
+  band, terms checkbox, business fee for the band.
+- `bookings`:
+  - provider booking page: *Assign worker* form (confirmed business bookings), the worker's status, and the start
+    form with the code field for a business;
+  - customer booking page: worker card with Confirm / Ask for someone else, and the start code panel.
+- `search` / `providers` / `portfolio` public page: "Verified business" badge and team size.
+- `notifications`: text for the 4 new notification types.
+- `admin`: account type and band on the provider list and detail, worker history on the booking page.
+- All text through next-intl, English and Hindi (Hindi drafts tracked as unreviewed).
+
+## 8. Not in this build
+
+- Manager logins for a business (more than one person managing the account).
+- Worker photo, and a check that the worker's phone answers (OTP to the worker).
+- Collecting the business fee (payments are deferred).
+- Admin tools to change an approved provider's account type, or flag a band that looks too small.
+- Different badges or ranking rules for businesses in search.
+
+## 9. Open questions for the owner / investor
+
+1. **Community rule (B3):** do workers of a business need to be Vishwakarma community members, or only the owner?
+   Built as "owner only". Changing that would need worker verification, which this design avoids.
+2. **Business fee:** amount per band and the period (monthly/yearly). Set in admin settings once decided.
+3. **Business documents:** should GST / Udyam / shop licence be required? It's a data change in `evidence_types`.
+4. **Responsibility terms:** the wording the business accepts needs legal review with the other legal drafts.
