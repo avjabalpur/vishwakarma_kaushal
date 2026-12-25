@@ -40,7 +40,7 @@ export async function getAdminUsers(filters: {
   const { data } = await (
     await getServerApi()
   ).GET("/api/v1/admin/users", {
-    params: { query: { ...filters, pageSize: 20 } },
+    params: { query: { ...filters } },
   });
   return (data as Paged<AdminUserListItem> | undefined) ?? null;
 }
@@ -77,7 +77,7 @@ export async function getAdminProviders(
   const { data } = await (
     await getServerApi()
   ).GET("/api/v1/admin/providers", {
-    params: { query: { ...filters, pageSize: 20 } },
+    params: { query: { ...filters } },
   });
   return (data as Paged<AdminProviderListItem> | undefined) ?? null;
 }
@@ -108,7 +108,7 @@ export async function getAuditLog(page?: number): Promise<Paged<AuditLogItem> | 
   const { data } = await (
     await getServerApi()
   ).GET("/api/v1/admin/audit", {
-    params: { query: { page, pageSize: 25 } },
+    params: { query: { page } },
   });
   return (data as Paged<AuditLogItem> | undefined) ?? null;
 }
@@ -120,7 +120,7 @@ export async function getAccountTypeRequests(filters: {
   const { data } = await (
     await getServerApi()
   ).GET("/api/v1/admin/account-type-requests", {
-    params: { query: { ...filters, pageSize: 20 } },
+    params: { query: { ...filters } },
   });
   return (data as Paged<AdminAccountTypeRequest> | undefined) ?? null;
 }
@@ -132,7 +132,7 @@ export async function getVisitFeeRequests(filters: {
   const { data } = await (
     await getServerApi()
   ).GET("/api/v1/admin/visit-fee-requests", {
-    params: { query: { ...filters, pageSize: 20 } },
+    params: { query: { ...filters } },
   });
   return (data as Paged<AdminVisitFeeRequest> | undefined) ?? null;
 }
@@ -144,7 +144,7 @@ export async function getApplications(filters: {
   const { data } = await (
     await getServerApi()
   ).GET("/api/v1/admin/verification/applications", {
-    params: { query: { ...filters, pageSize: 20 } },
+    params: { query: { ...filters } },
   });
   return (data as Paged<ApplicationQueueItem> | undefined) ?? null;
 }

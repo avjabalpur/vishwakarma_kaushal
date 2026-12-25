@@ -32,7 +32,6 @@ async function Users({ searchParams }: { searchParams: SearchParams }) {
         search: readSearchParam(params.search),
         role: readSearchParam(params.role),
         status: readSearchParam(params.status),
-        page: Number(readSearchParam(params.page)) || undefined,
       }}
     />
   );

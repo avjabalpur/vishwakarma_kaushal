@@ -338,13 +338,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Approved professionals for a service or trade (categoryId) in a live city (regionId), 20 per page. PM Vishwakarma confirmed first, then rating and distance. Empty when the city or service is not available. */
+        /** Approved professionals for a service or trade (categoryId) in a live city (regionId), a page at a time. PM Vishwakarma confirmed first, then rating and distance. Empty when the city or service is not available. */
         get: {
             parameters: {
                 query: {
                     categoryId: string;
                     regionId: string;
                     page?: number | string;
+                    pageSize?: number | string;
                 };
                 header?: never;
                 path?: never;
@@ -682,6 +683,7 @@ export interface paths {
                 query?: {
                     past?: boolean;
                     page?: number | string;
+                    pageSize?: number | string;
                 };
                 header?: never;
                 path?: never;
@@ -762,6 +764,7 @@ export interface paths {
                 query?: {
                     past?: boolean;
                     page?: number | string;
+                    pageSize?: number | string;
                 };
                 header?: never;
                 path?: never;
@@ -835,11 +838,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** What customers said about an approved professional: published reviews, newest first, 10 per page. Only the customer's first name is shown. */
+        /** What customers said about an approved professional: published reviews, newest first, a page at a time. Only the customer's first name is shown. */
         get: {
             parameters: {
                 query?: {
                     page?: number | string;
+                    pageSize?: number | string;
                 };
                 header?: never;
                 path: {
@@ -5422,7 +5426,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Bookings, 20 per page. view: current (in progress, or due today or overdue), upcoming (later days) or past (closed), sorted by schedule; none: every booking, newest first. status: requested, confirmed, in_progress, completed, declined, cancelled or expired. search: booking code, phone number (last digits) or part of a name. */
+        /** Bookings, a page at a time. view: current (in progress, or due today or overdue), upcoming (later days) or past (closed), sorted by schedule; none: every booking, newest first. status: requested, confirmed, in_progress, completed, declined, cancelled or expired. search: booking code, phone number (last digits) or part of a name. */
         get: {
             parameters: {
                 query?: {
@@ -5430,6 +5434,7 @@ export interface paths {
                     search?: string;
                     view?: string;
                     page?: number | string;
+                    pageSize?: number | string;
                 };
                 header?: never;
                 path?: never;
@@ -5614,13 +5619,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** All reviews, newest first, 20 per page. status: published or hidden; author: customer or provider. */
+        /** All reviews, newest first, a page at a time. status: published or hidden; author: customer or provider. */
         get: {
             parameters: {
                 query?: {
                     status?: string;
                     author?: string;
                     page?: number | string;
+                    pageSize?: number | string;
                 };
                 header?: never;
                 path?: never;
@@ -5730,11 +5736,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The signed-in person's feedback with the admins' answers, newest first, 10 per page. */
+        /** The signed-in person's feedback with the admins' answers, newest first, a page at a time. */
         get: {
             parameters: {
                 query?: {
                     page?: number | string;
+                    pageSize?: number | string;
                 };
                 header?: never;
                 path?: never;
@@ -5790,13 +5797,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** All feedback, newest first, 20 per page. status: open, in_review, resolved or closed; kind: feedback, suggestion or complaint. */
+        /** All feedback, newest first, a page at a time. status: open, in_review, resolved or closed; kind: feedback, suggestion or complaint. */
         get: {
             parameters: {
                 query?: {
                     status?: string;
                     kind?: string;
                     page?: number | string;
+                    pageSize?: number | string;
                 };
                 header?: never;
                 path?: never;
@@ -5932,12 +5940,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Complaints about bookings, newest first, 20 per page. status: open, in_review, resolved or rejected. */
+        /** Complaints about bookings, newest first, a page at a time. status: open, in_review, resolved or rejected. */
         get: {
             parameters: {
                 query?: {
                     status?: string;
                     page?: number | string;
+                    pageSize?: number | string;
                 };
                 header?: never;
                 path?: never;
@@ -7572,6 +7581,10 @@ export interface components {
             /** Format: int32 */
             total: number | string;
             items: components["schemas"]["ProviderSearchItem"][];
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            pageSize: number | string;
         };
         ProviderServiceDto: {
             /** Format: uuid */

@@ -52,7 +52,6 @@ async function Referrals({ searchParams }: { searchParams: SearchParams }) {
       filters={{
         status: readSearchParam(params.status),
         search: readSearchParam(params.search),
-        page: Number(readSearchParam(params.page)) || undefined,
       }}
     />
   );

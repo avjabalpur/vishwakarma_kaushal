@@ -58,7 +58,7 @@ export async function getReferrals(filters: ReferralFilters): Promise<{
   const { data } = await (
     await getServerApi()
   ).GET("/api/v1/admin/referrals", {
-    params: { query: { status: filters.status, search: filters.search, page: filters.page, pageSize: 20 } },
+    params: { query: { status: filters.status, search: filters.search, page: filters.page } },
   });
   return data
     ? {

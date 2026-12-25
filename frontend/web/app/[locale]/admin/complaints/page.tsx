@@ -30,7 +30,6 @@ async function Complaints({ searchParams }: { searchParams: SearchParams }) {
     <AdminComplaintList
       filters={{
         status: readSearchParam(params.status),
-        page: Number(readSearchParam(params.page)) || undefined,
       }}
     />
   );

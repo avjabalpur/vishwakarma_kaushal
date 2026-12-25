@@ -28,10 +28,5 @@ export default async function AdminApplicationsPage({
 
 async function Applications({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
-  return (
-    <ApplicationsList
-      status={readSearchParam(params.status)}
-      page={Number(readSearchParam(params.page)) || undefined}
-    />
-  );
+  return <ApplicationsList status={readSearchParam(params.status)} />;
 }

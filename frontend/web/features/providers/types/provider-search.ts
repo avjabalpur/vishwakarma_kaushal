@@ -3,5 +3,7 @@ import type { components } from "@/services/api/schema";
 export type ProviderSearchResult = components["schemas"]["ProviderSearchResult"];
 export type ProviderSearchItem = components["schemas"]["ProviderSearchItem"];
 
-/** Results per page (same as the API). */
-export const PROVIDER_SEARCH_PAGE_SIZE = 20;
+/** Whether more search results follow this page (the API decides the page size). */
+export function hasMoreResults(result: ProviderSearchResult): boolean {
+  return Number(result.page) * Number(result.pageSize) < Number(result.total);
+}

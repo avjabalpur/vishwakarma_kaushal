@@ -35,7 +35,6 @@ async function Bookings({ searchParams }: { searchParams: SearchParams }) {
           : "current",
         status: readSearchParam(params.status),
         search: readSearchParam(params.search),
-        page: Number(readSearchParam(params.page)) || undefined,
       }}
     />
   );

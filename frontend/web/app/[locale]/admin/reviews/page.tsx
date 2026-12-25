@@ -31,7 +31,6 @@ async function Reviews({ searchParams }: { searchParams: SearchParams }) {
       filters={{
         status: readSearchParam(params.status),
         author: readSearchParam(params.author),
-        page: Number(readSearchParam(params.page)) || undefined,
       }}
     />
   );

@@ -28,10 +28,5 @@ export default async function AdminVisitFeeRequestsPage({
 
 async function Requests({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
-  return (
-    <VisitFeeRequestsList
-      status={readSearchParam(params.status)}
-      page={Number(readSearchParam(params.page)) || undefined}
-    />
-  );
+  return <VisitFeeRequestsList status={readSearchParam(params.status)} />;
 }

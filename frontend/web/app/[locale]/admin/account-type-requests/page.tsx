@@ -28,10 +28,5 @@ export default async function AdminAccountTypeRequestsPage({
 
 async function Requests({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
-  return (
-    <AccountTypeRequestsList
-      status={readSearchParam(params.status)}
-      page={Number(readSearchParam(params.page)) || undefined}
-    />
-  );
+  return <AccountTypeRequestsList status={readSearchParam(params.status)} />;
 }

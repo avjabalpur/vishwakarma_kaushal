@@ -8,10 +8,10 @@
     "demoProfile": "Demo profile",
     "demoNotice": "Sample profiles for preview only. Real, verified professionals will appear here after launch.",
     "pagination": {
-      "label": "Pagination",
-      "previous": "Previous",
-      "next": "Next",
-      "status": "Page {page} of {pages} · {total} total"
+      "loadMore": "Load more",
+      "loading": "Loading more…",
+      "loadError": "Could not load more. Check your connection.",
+      "retry": "Try again"
     },
     "save": "Save",
     "saved": "Saved",

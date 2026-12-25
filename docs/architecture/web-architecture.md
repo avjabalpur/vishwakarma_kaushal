@@ -360,6 +360,7 @@ Regenerate the types with `pnpm api:types` whenever the backend contract changes
 | **Read data to render a page** | Server Component → `getServerApi()` | Provider profile page, provider dashboard |
 | **Submit a form** | **Server Action** → `getServerApi()`, then revalidate or redirect | Save onboarding step, approve application |
 | **Interactive client data** (live filters, polling, login) | **TanStack Query** / direct call → `browserApi` | Admin queue auto-refresh, search-as-you-type, OTP login |
+| **Long lists** (infinite scroll) | Server Component renders page 1; `InfiniteList` (`components/shared/infinite-list.tsx`) calls a **Server Action** bound to the list's filters for page 2, 3, … when the user nears the end (IntersectionObserver, with a "Load more" button for keyboard users). The action returns the rendered items (the same `<XItems>` server component as page 1) and `hasMore`. The web sends no page size: the API's `PaginationPolicy` decides. Filters stay in the URL; the list gets a `key` from them so a new search starts at page 1 | Every admin list, bookings, notifications, feedback, search results |
 
 ```mermaid
 sequenceDiagram

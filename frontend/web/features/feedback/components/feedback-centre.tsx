@@ -1,15 +1,17 @@
 import { MessageSquareText } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/shared/empty-state";
-import { Pagination } from "@/components/shared/pagination";
+import { InfiniteList } from "@/components/shared/infinite-list";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { LOGIN_PATH } from "@/features/auth";
 import { redirect } from "@/i18n/navigation";
 import { formatDate, formatDateTime } from "@/lib/format-date";
+import { hasNextPage } from "@/lib/paging";
+import { loadMyFeedback } from "../actions/load-feedback";
 import { FEEDBACK_PATHS } from "../lib/paths";
 import { getMyFeedback } from "../queries/get-feedback";
-import { isFeedbackKind, type FeedbackSource } from "../types/feedback";
+import { isFeedbackKind, type FeedbackSource, type MyFeedback } from "../types/feedback";
 import { FeedbackForm } from "./feedback-form";
 import { FeedbackReply } from "./feedback-reply";
 import { FeedbackStatusBadge } from "./feedback-status-badge";
@@ -18,13 +20,9 @@ import { FeedbackStatusBadge } from "./feedback-status-badge";
  * Send feedback, a suggestion or a complaint about the platform, and read what you sent with our answers.
  * Used on the website account area and in the professional panel. Reads the session: render inside <Suspense>.
  */
-export async function FeedbackCentre({ source, page }: { source: FeedbackSource; page?: number }) {
+export async function FeedbackCentre({ source }: { source: FeedbackSource }) {
   const pathname = FEEDBACK_PATHS[source];
-  const [result, t, locale] = await Promise.all([
-    getMyFeedback(page),
-    getTranslations("feedback"),
-    getLocale(),
-  ]);
+  const [result, t, locale] = await Promise.all([getMyFeedback(), getTranslations("feedback"), getLocale()]);
   if (!result) {
     redirect({ href: { pathname: LOGIN_PATH, query: { next: pathname } }, locale });
     return null;
@@ -47,36 +45,40 @@ export async function FeedbackCentre({ source, page }: { source: FeedbackSource;
         {result.items.length === 0 ? (
           <EmptyState icon={<MessageSquareText />} title={t("mine.empty")} text={t("mine.emptyText")} />
         ) : (
-          <ul className="flex flex-col gap-3">
-            {result.items.map((item) => (
-              <li key={item.id}>
-                <Card className="flex flex-col gap-3 p-4">
-                  <div className="flex flex-wrap items-center gap-2 text-sm">
-                    <FeedbackStatusBadge status={item.status} />
-                    <Badge>{t(`kind.${isFeedbackKind(item.kind) ? item.kind : "feedback"}.label`)}</Badge>
-                    <span className="text-muted-foreground">{formatDate(item.createdAt, locale)}</span>
-                  </div>
-                  <p className="whitespace-pre-line">{item.message}</p>
-                  {item.adminReply ? (
-                    <FeedbackReply
-                      reply={item.adminReply}
-                      meta={t("repliedOn", { date: formatDateTime(item.repliedAt, locale) })}
-                    />
-                  ) : (
-                    <p className="text-sm text-muted-foreground">{t("mine.noReply")}</p>
-                  )}
-                </Card>
-              </li>
-            ))}
-          </ul>
+          <InfiniteList
+            className="flex flex-col gap-3"
+            hasMore={hasNextPage(result)}
+            loadMore={loadMyFeedback}
+          >
+            <MyFeedbackItems items={result.items} />
+          </InfiniteList>
         )}
-        <Pagination
-          page={result.page}
-          pageSize={result.pageSize}
-          totalCount={result.totalCount}
-          pathname={pathname}
-        />
       </section>
     </div>
   );
+}
+
+/** One page of the signed-in person's feedback, as list items: the first page and each page loaded on scroll. */
+export async function MyFeedbackItems({ items }: { items: MyFeedback[] }) {
+  const [t, locale] = await Promise.all([getTranslations("feedback"), getLocale()]);
+  return items.map((item) => (
+    <li key={item.id}>
+      <Card className="flex flex-col gap-3 p-4">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <FeedbackStatusBadge status={item.status} />
+          <Badge>{t(`kind.${isFeedbackKind(item.kind) ? item.kind : "feedback"}.label`)}</Badge>
+          <span className="text-muted-foreground">{formatDate(item.createdAt, locale)}</span>
+        </div>
+        <p className="whitespace-pre-line">{item.message}</p>
+        {item.adminReply ? (
+          <FeedbackReply
+            reply={item.adminReply}
+            meta={t("repliedOn", { date: formatDateTime(item.repliedAt, locale) })}
+          />
+        ) : (
+          <p className="text-sm text-muted-foreground">{t("mine.noReply")}</p>
+        )}
+      </Card>
+    </li>
+  ));
 }

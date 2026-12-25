@@ -31,7 +31,6 @@ async function Feedback({ searchParams }: { searchParams: SearchParams }) {
       filters={{
         status: readSearchParam(params.status),
         kind: readSearchParam(params.kind),
-        page: Number(readSearchParam(params.page)) || undefined,
       }}
     />
   );

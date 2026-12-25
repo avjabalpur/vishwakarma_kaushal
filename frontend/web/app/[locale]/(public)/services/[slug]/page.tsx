@@ -100,12 +100,11 @@ async function ServiceInCity({
   }
 
   const offered = await getCategories({ regionId: city.id, audience: "customers" });
-  const page = Math.max(1, Number.parseInt(readSearchParam(query.page) ?? "1", 10) || 1);
   return (
     <div className="flex flex-col gap-6">
       <CityPicker cities={cities} selected={city} />
       {offered.some((c) => c.id === service.id) ? (
-        <ProviderResults service={service} city={city} page={page} />
+        <ProviderResults service={service} city={city} />
       ) : (
         <ServiceUnavailable service={service} city={city} />
       )}

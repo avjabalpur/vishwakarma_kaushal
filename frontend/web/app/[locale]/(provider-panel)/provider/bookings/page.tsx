@@ -26,11 +26,5 @@ export default async function ProviderBookingsPage({ searchParams }: Props) {
 
 async function List({ searchParams }: Pick<Props, "searchParams">) {
   const query = await searchParams;
-  return (
-    <BookingList
-      viewer="provider"
-      past={readSearchParam(query.past) === "true"}
-      page={Math.max(1, Number(readSearchParam(query.page)) || 1)}
-    />
-  );
+  return <BookingList viewer="provider" past={readSearchParam(query.past) === "true"} />;
 }

@@ -1,12 +1,14 @@
 import { Gift } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/shared/empty-state";
-import { Pagination } from "@/components/shared/pagination";
+import { InfiniteList } from "@/components/shared/infinite-list";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { formatDate } from "@/lib/format-date";
 import { formatPaise } from "@/lib/format-money";
 import { formatIndianPhone } from "@/lib/format-phone";
+import { hasNextPage } from "@/lib/paging";
+import { loadReferrals } from "../actions/load-referrals";
 import { getReferrals, getReferralSummary, type ReferralFilters } from "../queries/referral-queries";
 import type { AdminReferral, AdminReferralReward } from "../types/referral";
 import { ReferralAction } from "./referral-actions";
@@ -49,22 +51,15 @@ export async function ReferralsList({ filters }: { filters: ReferralFilters }) {
       {result.items.length === 0 ? (
         <EmptyState icon={<Gift />} title={t("empty")} />
       ) : (
-        <ul className="flex flex-col gap-3">
-          {result.items.map((referral) => (
-            <li key={referral.id}>
-              <ReferralRow referral={referral} locale={locale} />
-            </li>
-          ))}
-        </ul>
+        <InfiniteList
+          key={JSON.stringify(filters)}
+          className="flex flex-col gap-3"
+          hasMore={hasNextPage(result)}
+          loadMore={loadReferrals.bind(null, filters)}
+        >
+          <ReferralItems items={result.items} />
+        </InfiniteList>
       )}
-
-      <Pagination
-        page={result.page}
-        pageSize={result.pageSize}
-        totalCount={result.totalCount}
-        pathname="/admin/referrals"
-        query={{ status: filters.status, search: filters.search }}
-      />
     </div>
   );
 }
@@ -158,4 +153,14 @@ async function RewardRow({ reward }: { reward: AdminReferralReward }) {
       )}
     </li>
   );
+}
+
+/** One page of referrals, as list items: the first page and each page loaded on scroll. */
+export async function ReferralItems({ items }: { items: AdminReferral[] }) {
+  const locale = await getLocale();
+  return items.map((referral) => (
+    <li key={referral.id}>
+      <ReferralRow referral={referral} locale={locale} />
+    </li>
+  ));
 }
