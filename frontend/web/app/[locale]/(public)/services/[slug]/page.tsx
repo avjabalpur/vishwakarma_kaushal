@@ -8,6 +8,7 @@ import { localizedName } from "@/features/catalog";
 import { getCategories } from "@/features/catalog/server";
 import { ProviderResults } from "@/features/providers/server";
 import { readSearchParam } from "@/features/search";
+import { readListParams } from "@/lib/list-query";
 import { CityPicker, getSelectedCity, ServiceUnavailable } from "@/features/services/server";
 import { Link } from "@/i18n/navigation";
 
@@ -104,7 +105,12 @@ async function ServiceInCity({
     <div className="flex flex-col gap-6">
       <CityPicker cities={cities} selected={city} />
       {offered.some((c) => c.id === service.id) ? (
-        <ProviderResults service={service} city={city} />
+        <ProviderResults
+          service={service}
+          city={city}
+          pathname={`/services/${slug}`}
+          list={readListParams(query)}
+        />
       ) : (
         <ServiceUnavailable service={service} city={city} />
       )}

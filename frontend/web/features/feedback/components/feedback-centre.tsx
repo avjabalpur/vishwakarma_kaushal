@@ -1,4 +1,4 @@
-import { MessageSquareText } from "lucide-react";
+import { MessageSquareText, SearchX } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/shared/empty-state";
 import { InfiniteList } from "@/components/shared/infinite-list";
@@ -8,6 +8,9 @@ import { LOGIN_PATH } from "@/features/auth";
 import { redirect } from "@/i18n/navigation";
 import { formatDate, formatDateTime } from "@/lib/format-date";
 import { hasNextPage } from "@/lib/paging";
+import { ListToolbar } from "@/components/shared/list-toolbar";
+import type { ListParams } from "@/lib/list-query";
+import { getSortOptions } from "@/lib/sort-options";
 import { loadMyFeedback } from "../actions/load-feedback";
 import { FEEDBACK_PATHS } from "../lib/paths";
 import { getMyFeedback } from "../queries/get-feedback";
@@ -18,15 +21,23 @@ import { FeedbackStatusBadge } from "./feedback-status-badge";
 
 /**
  * Send feedback, a suggestion or a complaint about the platform, and read what you sent with our answers.
- * Used on the website account area and in the professional panel. Reads the session: render inside <Suspense>.
+ * Used on the website account area and in the professional panel. Search and sort are in the URL. Reads the session: render
+ * inside <Suspense>.
  */
-export async function FeedbackCentre({ source }: { source: FeedbackSource }) {
+export async function FeedbackCentre({ source, list }: { source: FeedbackSource; list: ListParams }) {
   const pathname = FEEDBACK_PATHS[source];
-  const [result, t, locale] = await Promise.all([getMyFeedback(), getTranslations("feedback"), getLocale()]);
+  const [result, sortOptions, t, tCommon, locale] = await Promise.all([
+    getMyFeedback(list),
+    getSortOptions("myFeedback"),
+    getTranslations("feedback"),
+    getTranslations("common"),
+    getLocale(),
+  ]);
   if (!result) {
     redirect({ href: { pathname: LOGIN_PATH, query: { next: pathname } }, locale });
     return null;
   }
+  const filtered = Boolean(list.search || list.sort);
 
   return (
     <div className="flex flex-col gap-8">
@@ -42,13 +53,25 @@ export async function FeedbackCentre({ source }: { source: FeedbackSource }) {
         <h2 id="my-feedback" className="text-lg font-bold">
           {t("mine.title")}
         </h2>
-        {result.items.length === 0 ? (
+        {(result.totalCount > 0 || filtered) && (
+          <ListToolbar
+            pathname={pathname}
+            initial={list}
+            sortOptions={sortOptions}
+            defaultLabel={tCommon("sort.newest")}
+            searchHint={tCommon("searchHints.myFeedback")}
+          />
+        )}
+        {result.items.length === 0 && filtered ? (
+          <EmptyState icon={<SearchX />} title={tCommon("noMatches")} />
+        ) : result.items.length === 0 ? (
           <EmptyState icon={<MessageSquareText />} title={t("mine.empty")} text={t("mine.emptyText")} />
         ) : (
           <InfiniteList
+            key={JSON.stringify(list)}
             className="flex flex-col gap-3"
             hasMore={hasNextPage(result)}
-            loadMore={loadMyFeedback}
+            loadMore={loadMyFeedback.bind(null, list)}
           >
             <MyFeedbackItems items={result.items} />
           </InfiniteList>

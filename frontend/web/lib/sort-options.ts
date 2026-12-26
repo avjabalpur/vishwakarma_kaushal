@@ -23,9 +23,16 @@ type SortLabel =
   | "repliedRecent"
   | "ratingHigh"
   | "ratingLow"
-  | "qualifiedRecent";
+  | "qualifiedRecent"
+  | "priceLow"
+  | "nearest"
+  | "experienceMost"
+  | "jobsMost";
 
-/** Each admin list's "Sort by" choices (`field:dir`); the fields match the API's ListSorts. */
+/**
+ * Each list's "Sort by" choices (`field:dir`); the fields match the API's ListSorts. Lists whose own order has a clear name
+ * (shown as the menu's first choice) leave that order out.
+ */
 const SORTS = {
   users: [
     ["createdAt:desc", "newest"],
@@ -89,9 +96,45 @@ const SORTS = {
     ["createdAt:asc", "oldest"],
     ["qualifiedAt:desc", "qualifiedRecent"],
   ],
+  // Own bookings: open ones are soonest first, past ones newest first.
+  myBookingsOpen: [
+    ["scheduled:desc", "scheduleLatest"],
+    ["createdAt:desc", "newest"],
+    ["createdAt:asc", "oldest"],
+    ["total:desc", "totalHigh"],
+    ["total:asc", "totalLow"],
+    ["code:asc", "codeAsc"],
+  ],
+  myBookingsPast: [
+    ["createdAt:asc", "oldest"],
+    ["scheduled:desc", "scheduleLatest"],
+    ["scheduled:asc", "scheduleSoonest"],
+    ["total:desc", "totalHigh"],
+    ["total:asc", "totalLow"],
+    ["code:asc", "codeAsc"],
+  ],
+  // Newest first by default.
+  myFeedback: [
+    ["createdAt:asc", "oldest"],
+    ["repliedAt:desc", "repliedRecent"],
+  ],
+  // Recommended by default (PM Vishwakarma first, then rating and distance).
+  providerResults: [
+    ["rating:desc", "ratingHigh"],
+    ["price:asc", "priceLow"],
+    ["distance:asc", "nearest"],
+    ["experience:desc", "experienceMost"],
+    ["jobs:desc", "jobsMost"],
+  ],
+  // Newest first by default.
+  publicReviews: [
+    ["createdAt:asc", "oldest"],
+    ["rating:desc", "ratingHigh"],
+    ["rating:asc", "ratingLow"],
+  ],
 } satisfies Record<string, [string, SortLabel][]>;
 
-/** The translated sort choices of an admin list. */
+/** The translated sort choices of a list. */
 export async function getSortOptions(list: keyof typeof SORTS): Promise<SortOption[]> {
   const t = await getTranslations("common.sort");
   return SORTS[list].map(([value, label]) => ({ value, label: t(label) }));

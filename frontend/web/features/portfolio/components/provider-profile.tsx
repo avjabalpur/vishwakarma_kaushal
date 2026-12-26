@@ -10,6 +10,7 @@ import { ProviderAvatar, VerifiedBadge } from "@/features/providers";
 import { ProviderReviews } from "@/features/reviews/server";
 import { Link } from "@/i18n/navigation";
 import { formatPaise } from "@/lib/format-money";
+import type { ListParams } from "@/lib/list-query";
 import { getPublicProfile } from "../queries/get-portfolio";
 import type { PublicProviderService } from "../types/portfolio";
 import { PortfolioGallery } from "./portfolio-gallery";
@@ -18,7 +19,13 @@ import { PortfolioGallery } from "./portfolio-gallery";
  * An approved professional's public page: who they are, their services with prices (each bookable), their past work
  * and what customers said. No phone number or address: those are shared once a booking is confirmed.
  */
-export async function ProviderProfile({ providerId }: { providerId: string }) {
+export async function ProviderProfile({
+  providerId,
+  reviewSort,
+}: {
+  providerId: string;
+  reviewSort: ListParams;
+}) {
   const [profile, t, locale] = await Promise.all([
     getPublicProfile(providerId),
     getTranslations("portfolio.profile"),
@@ -138,6 +145,8 @@ export async function ProviderProfile({ providerId }: { providerId: string }) {
           providerId={profile.id}
           ratingAvg={profile.ratingAvg}
           ratingCount={profile.ratingCount}
+          pathname={`/professionals/${profile.id}`}
+          list={reviewSort}
         />
       </Suspense>
     </div>

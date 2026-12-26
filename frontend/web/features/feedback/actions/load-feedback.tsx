@@ -1,6 +1,7 @@
 "use server";
 
 import type { MorePage } from "@/components/shared/infinite-list";
+import type { ListParams } from "@/lib/list-query";
 import { hasNextPage, toPageNumber } from "@/lib/paging";
 import { AdminFeedbackItems } from "../components/admin-feedback-list";
 import { MyFeedbackItems } from "../components/feedback-centre";
@@ -16,7 +17,7 @@ export async function loadAdminFeedback(
 }
 
 /** The next page of the signed-in person's own feedback, rendered. Null on errors. */
-export async function loadMyFeedback(page: number): Promise<MorePage | null> {
-  const result = await getMyFeedback(toPageNumber(page)).catch(() => null);
+export async function loadMyFeedback(list: ListParams, page: number): Promise<MorePage | null> {
+  const result = await getMyFeedback(list, toPageNumber(page)).catch(() => null);
   return result ? { items: <MyFeedbackItems items={result.items} />, hasMore: hasNextPage(result) } : null;
 }

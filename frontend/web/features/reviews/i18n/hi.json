@@ -43,8 +43,7 @@
     "title": "ग्राहक क्या कहते हैं",
     "empty": "अभी कोई समीक्षा नहीं।",
     "anonymous": "एक ग्राहक",
-    "byline": "{name} · {service} · {date}",
-    "more": "{total} में से नवीनतम {shown} समीक्षाएँ दिखाई जा रही हैं।"
+    "byline": "{name} · {service} · {date}"
   },
   "counterpart": {
     "provider": "ग्राहकों से रेटिंग",

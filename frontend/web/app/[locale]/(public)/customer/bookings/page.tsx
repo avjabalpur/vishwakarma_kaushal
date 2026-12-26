@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Container } from "@/components/shared/container";
 import { BookingList } from "@/features/bookings/server";
 import { readSearchParam } from "@/features/search";
+import { readListParams } from "@/lib/list-query";
 
 type Props = PageProps<"/[locale]/customer/bookings">;
 
@@ -32,5 +33,11 @@ export default async function CustomerBookingsPage({ searchParams }: Props) {
 
 async function List({ searchParams }: Pick<Props, "searchParams">) {
   const query = await searchParams;
-  return <BookingList viewer="customer" past={readSearchParam(query.past) === "true"} />;
+  return (
+    <BookingList
+      viewer="customer"
+      past={readSearchParam(query.past) === "true"}
+      list={readListParams(query)}
+    />
+  );
 }

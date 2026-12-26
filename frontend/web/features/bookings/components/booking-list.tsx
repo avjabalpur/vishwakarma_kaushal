@@ -1,4 +1,4 @@
-import { CalendarCheck, CalendarClock, ChevronRight, MessageSquareQuote } from "lucide-react";
+import { CalendarCheck, CalendarClock, ChevronRight, MessageSquareQuote, SearchX } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/shared/empty-state";
 import { InfiniteList } from "@/components/shared/infinite-list";
@@ -9,6 +9,9 @@ import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
 import { formatPaise } from "@/lib/format-money";
 import { hasNextPage } from "@/lib/paging";
+import { ListToolbar } from "@/components/shared/list-toolbar";
+import type { ListParams } from "@/lib/list-query";
+import { getSortOptions } from "@/lib/sort-options";
 import { loadBookings } from "../actions/load-bookings";
 import { formatBookingDate, indiaDate } from "../lib/dates";
 import { bookingPath, CUSTOMER_BOOKINGS_PATH, PROVIDER_BOOKINGS_PATH } from "../lib/paths";
@@ -16,17 +19,35 @@ import { getMyBookings, getProviderBookings } from "../queries/get-booking";
 import { toTimeSlot, type BookingListItem, type BookingViewer } from "../types/booking";
 import { BookingStatusBadge } from "./booking-status-badge";
 
-/** Open or past bookings for the customer or the professional, with tabs; more load on scroll. Render inside <Suspense>. */
-export async function BookingList({ viewer, past }: { viewer: BookingViewer; past: boolean }) {
-  const [data, t] = await Promise.all([
-    viewer === "customer" ? getMyBookings(past, 1) : getProviderBookings(past, 1),
+/**
+ * Open or past bookings for the customer or the professional, with tabs, search and sort (in the URL); more load on scroll.
+ * Render inside <Suspense>.
+ */
+export async function BookingList({
+  viewer,
+  past,
+  list,
+}: {
+  viewer: BookingViewer;
+  past: boolean;
+  list: ListParams;
+}) {
+  const [data, sortOptions, t, tCommon] = await Promise.all([
+    viewer === "customer" ? getMyBookings(past, list, 1) : getProviderBookings(past, list, 1),
+    getSortOptions(past ? "myBookingsPast" : "myBookingsOpen"),
     getTranslations("bookings"),
+    getTranslations("common"),
   ]);
   const base = viewer === "customer" ? CUSTOMER_BOOKINGS_PATH : PROVIDER_BOOKINGS_PATH;
+  const filtered = Boolean(list.search || list.sort);
 
+  // Tabs keep the search; each tab has its own sort choices.
   const tab = (isPast: boolean, label: string) => (
     <Link
-      href={isPast ? { pathname: base, query: { past: "true" } } : base}
+      href={{
+        pathname: base,
+        query: { ...(isPast ? { past: "true" } : {}), ...(list.search ? { search: list.search } : {}) },
+      }}
       aria-current={past === isPast ? "page" : undefined}
       className={cn(
         "flex h-10 items-center rounded-full px-4 text-sm font-medium",
@@ -46,10 +67,28 @@ export async function BookingList({ viewer, past }: { viewer: BookingViewer; pas
         {tab(true, t("list.past"))}
       </nav>
 
+      {data && (data.totalCount > 0 || filtered) && (
+        <Card className="p-4">
+          <ListToolbar
+            key={`${past}-${JSON.stringify(list)}`}
+            pathname={base}
+            keep={{ past: past ? "true" : undefined }}
+            initial={list}
+            sortOptions={sortOptions}
+            defaultLabel={tCommon(past ? "sort.newest" : "sort.scheduleSoonest")}
+            searchHint={tCommon(
+              viewer === "customer" ? "searchHints.myBookingsCustomer" : "searchHints.myBookingsProvider",
+            )}
+          />
+        </Card>
+      )}
+
       {!data ? (
         <p role="alert" className="text-sm text-danger">
           {t("list.unavailable")}
         </p>
+      ) : data.items.length === 0 && filtered ? (
+        <EmptyState icon={<SearchX />} title={tCommon("noMatches")} />
       ) : data.items.length === 0 ? (
         <EmptyState
           icon={<CalendarCheck />}
@@ -66,10 +105,10 @@ export async function BookingList({ viewer, past }: { viewer: BookingViewer; pas
       ) : (
         <>
           <InfiniteList
-            key={`${viewer}-${past}`}
+            key={`${viewer}-${past}-${JSON.stringify(list)}`}
             className="flex flex-col gap-3"
             hasMore={hasNextPage(data)}
-            loadMore={loadBookings.bind(null, viewer, past)}
+            loadMore={loadBookings.bind(null, viewer, past, list)}
           >
             <BookingItems viewer={viewer} items={data.items} />
           </InfiniteList>

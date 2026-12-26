@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Container } from "@/components/shared/container";
 import { FeedbackCentre } from "@/features/feedback/server";
+import { readListParams } from "@/lib/list-query";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("feedback");
@@ -10,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** Feedback, suggestions and complaints about the platform. proxy.ts redirects visitors without a session. */
-export default async function AccountFeedbackPage() {
+export default async function AccountFeedbackPage({ searchParams }: PageProps<"/[locale]/account/feedback">) {
   const t = await getTranslations("feedback");
   return (
     <Container className="flex max-w-3xl flex-col gap-6 py-10 sm:py-14">
@@ -23,8 +24,12 @@ export default async function AccountFeedbackPage() {
           <div className="h-96 animate-pulse rounded-(--radius-card) bg-border/60" aria-hidden="true" />
         }
       >
-        <FeedbackCentre source="website" />
+        <Centre searchParams={searchParams} />
       </Suspense>
     </Container>
   );
+}
+
+async function Centre({ searchParams }: Pick<PageProps<"/[locale]/account/feedback">, "searchParams">) {
+  return <FeedbackCentre source="website" list={readListParams(await searchParams)} />;
 }

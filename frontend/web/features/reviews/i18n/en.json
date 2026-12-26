@@ -43,8 +43,7 @@
     "title": "What customers say",
     "empty": "No reviews yet.",
     "anonymous": "A customer",
-    "byline": "{name} · {service} · {date}",
-    "more": "Showing the latest {shown} of {total} reviews."
+    "byline": "{name} · {service} · {date}"
   },
   "counterpart": {
     "provider": "Rating from customers",

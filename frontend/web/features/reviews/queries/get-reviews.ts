@@ -19,16 +19,17 @@ const toPage = <T>(data: RawPage<T>): ReviewPage<T> => ({
   totalCount: Number(data.totalCount),
 });
 
-/** What customers said about a professional, newest first; null when the API is unavailable. */
+/** What customers said about a professional, newest first unless sorted; null when the API is unavailable. */
 export async function getProviderReviews(
   providerId: string,
+  list: ListParams = {},
   page = 1,
 ): Promise<ReviewPage<ProviderReview> | null> {
   // Request-time data: reviews arrive at any moment.
   await connection();
   try {
     const { data } = await publicApi.GET("/api/v1/providers/{id}/reviews", {
-      params: { path: { id: providerId }, query: { page } },
+      params: { path: { id: providerId }, query: { sort: list.sort, dir: list.dir, page } },
       cache: "no-store",
     });
     return data ? toPage(data) : null;

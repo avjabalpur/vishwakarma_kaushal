@@ -18,9 +18,14 @@ const toPage = <T>(data: RawPage<T>): FeedbackPage<T> => ({
 });
 
 /** The signed-in person's feedback with the answers, newest first; null when signed out or the API is unavailable. */
-export async function getMyFeedback(page?: number): Promise<FeedbackPage<MyFeedback> | null> {
+export async function getMyFeedback(
+  list: ListParams = {},
+  page?: number,
+): Promise<FeedbackPage<MyFeedback> | null> {
   try {
-    const { data } = await (await getServerApi()).GET("/api/v1/me/feedback", { params: { query: { page } } });
+    const { data } = await (
+      await getServerApi()
+    ).GET("/api/v1/me/feedback", { params: { query: { ...list, page } } });
     return data ? toPage(data) : null;
   } catch {
     return null;

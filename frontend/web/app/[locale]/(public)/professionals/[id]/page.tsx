@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Container } from "@/components/shared/container";
 import { getPublicProfile, ProviderProfile } from "@/features/portfolio/server";
+import { readListParams } from "@/lib/list-query";
 
 export async function generateMetadata({
   params,
@@ -17,7 +18,10 @@ export async function generateMetadata({
 }
 
 /** A professional's public page: profile, services, past work and reviews. */
-export default function ProfessionalPage({ params }: PageProps<"/[locale]/professionals/[id]">) {
+export default function ProfessionalPage({
+  params,
+  searchParams,
+}: PageProps<"/[locale]/professionals/[id]">) {
   return (
     <Container className="flex max-w-4xl flex-col gap-6 py-8 sm:py-12">
       <Suspense
@@ -25,13 +29,18 @@ export default function ProfessionalPage({ params }: PageProps<"/[locale]/profes
           <div className="h-96 animate-pulse rounded-(--radius-card) bg-border/60" aria-hidden="true" />
         }
       >
-        <Profile params={params} />
+        <Profile params={params} searchParams={searchParams} />
       </Suspense>
     </Container>
   );
 }
 
-async function Profile({ params }: { params: PageProps<"/[locale]/professionals/[id]">["params"] }) {
-  const { id } = await params;
-  return <ProviderProfile providerId={id} />;
+async function Profile({
+  params,
+  searchParams,
+}: Pick<PageProps<"/[locale]/professionals/[id]">, "params" | "searchParams">) {
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  // Only the reviews' sort: the profile itself takes no other options.
+  const { sort, dir } = readListParams(query);
+  return <ProviderProfile providerId={id} reviewSort={{ sort, dir }} />;
 }

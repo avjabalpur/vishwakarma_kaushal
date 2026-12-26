@@ -338,12 +338,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Approved professionals for a service or trade (categoryId) in a live city (regionId), a page at a time. PM Vishwakarma confirmed first, then rating and distance. Empty when the city or service is not available. */
+        /** Approved professionals for a service or trade (categoryId) in a live city (regionId), a page at a time. PM Vishwakarma confirmed first, then rating and distance. Empty when the city or service is not available. search: name or business name; sort: rating, price, distance, experience or jobs, dir: asc or desc. */
         get: {
             parameters: {
                 query: {
                     categoryId: string;
                     regionId: string;
+                    search?: string;
+                    sort?: string;
+                    dir?: string;
                     page?: number | string;
                     pageSize?: number | string;
                 };
@@ -677,11 +680,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Your bookings as a customer: open ones (soonest first) or, with past=true, finished and cancelled ones. */
+        /** Your bookings as a customer: open ones (soonest first) or, with past=true, finished and cancelled ones. search: booking code, service, professional, city or area; sort: scheduled, createdAt, total or code, dir: asc or desc. */
         get: {
             parameters: {
                 query?: {
                     past?: boolean;
+                    search?: string;
+                    sort?: string;
+                    dir?: string;
                     page?: number | string;
                     pageSize?: number | string;
                 };
@@ -758,11 +764,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Your bookings as a professional: open ones (soonest first) or, with past=true, finished ones. */
+        /** Your bookings as a professional: open ones (soonest first) or, with past=true, finished ones. search: booking code, service, customer, city or area; sort: scheduled, createdAt, total or code, dir: asc or desc. */
         get: {
             parameters: {
                 query?: {
                     past?: boolean;
+                    search?: string;
+                    sort?: string;
+                    dir?: string;
                     page?: number | string;
                     pageSize?: number | string;
                 };
@@ -838,10 +847,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** What customers said about an approved professional: published reviews, newest first, a page at a time. Only the customer's first name is shown. */
+        /** What customers said about an approved professional: published reviews, newest first, a page at a time. Only the customer's first name is shown. sort: createdAt or rating, dir: asc or desc. */
         get: {
             parameters: {
                 query?: {
+                    sort?: string;
+                    dir?: string;
                     page?: number | string;
                     pageSize?: number | string;
                 };
@@ -5761,10 +5772,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The signed-in person's feedback with the admins' answers, newest first, a page at a time. */
+        /** The signed-in person's feedback with the admins' answers, newest first, a page at a time. search: the message or the answer; sort: createdAt or repliedAt, dir: asc or desc. */
         get: {
             parameters: {
                 query?: {
+                    search?: string;
+                    sort?: string;
+                    dir?: string;
                     page?: number | string;
                     pageSize?: number | string;
                 };

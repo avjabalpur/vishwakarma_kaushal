@@ -56,15 +56,26 @@
       "repliedRecent": "Answered, recent first",
       "ratingHigh": "Rating, highest first",
       "ratingLow": "Rating, lowest first",
-      "qualifiedRecent": "Qualified, recent first"
+      "qualifiedRecent": "Qualified, recent first",
+      "recommended": "Recommended",
+      "priceLow": "Price, lowest first",
+      "nearest": "Nearest first",
+      "experienceMost": "Most experienced first",
+      "jobsMost": "Most jobs done first",
+      "apply": "Apply"
     },
     "searchHints": {
       "people": "Name or phone number",
       "audit": "Action, record or who did it",
       "complaints": "Booking code, what happened, name or phone",
       "feedback": "Message, name or phone",
-      "reviews": "Comment, booking code or name"
-    }
+      "reviews": "Comment, booking code or name",
+      "myBookingsCustomer": "Booking code, service, professional or area",
+      "myBookingsProvider": "Booking code, service, customer or area",
+      "myFeedback": "Your message or our answer",
+      "professionals": "Professional or business name"
+    },
+    "noMatches": "Nothing matches your search."
   },
   "layout": {
     "nav": {
