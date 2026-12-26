@@ -664,7 +664,7 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
             LEFT JOIN category_translations en ON en.category_id = c.id AND en.locale = 'en'
             LEFT JOIN category_translations hi ON hi.category_id = c.id AND hi.locale = 'hi'
             WHERE {ownerFilter} AND {statusFilter}
-              AND (@Search::text IS NULL OR b.code = upper(@Search) OR en.name ILIKE @Text OR hi.name ILIKE @Text
+              AND (@Search::text IS NULL OR b.code ILIKE @Text OR en.name ILIKE @Text OR hi.name ILIKE @Text
                    OR b.city ILIKE @Text OR b.locality ILIKE @Text OR {counterpartSearch})
             ORDER BY {order}
             OFFSET @Skip LIMIT @Take
