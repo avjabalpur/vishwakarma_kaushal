@@ -155,7 +155,8 @@ public sealed record BookingPlatformFee(
     long AmountPaise,
     DateOnly? DueOn,
     long OfferCreditPaise,
-    long ReferralCreditPaise);
+    long ReferralCreditPaise,
+    bool Reversed = false);
 
 /// <summary>The rule in force, for the professional's page and the booking request screen.</summary>
 public sealed record CommissionRule(int RateBps, long MinPaise, long MaxPaise, int DueDays, int WarningDays);
@@ -187,6 +188,8 @@ public static class CommissionErrors
         "Give a reason (5 to 500 characters).");
     public static readonly Domain.Common.Error InvalidKind = Domain.Common.Error.Validation("commission.invalid_kind",
         "Choose waiver, adjustment or reversal.");
+    public static readonly Domain.Common.Error WaiverTooLarge = Domain.Common.Error.Conflict("commission.waiver_too_large",
+        "A waiver can be at most what the professional owes. To take off more, use an adjustment.");
     public static readonly Domain.Common.Error PayoutTooLarge = Domain.Common.Error.Conflict("commission.payout_too_large",
         "A payout can be at most what the platform owes this professional.");
     public static readonly Domain.Common.Error CannotReverse = Domain.Common.Error.Conflict("commission.cannot_reverse",

@@ -429,7 +429,8 @@
         "overdue": "Overdue: it was due {when} and the work has not started. Contact the professional or the customer."
       }
     },
-    "platformFee": "Platform fee ({rate}%)"
+    "platformFee": "Platform fee ({rate}%)",
+    "platformFeeReversed": "reversed"
   },
   "worker": {
     "title": "Who is coming",
@@ -478,6 +479,7 @@
     "dueOn": "Due by {date}.",
     "open": "Payments to the platform",
     "rule": "Platform fee at completion: {rate}% of the work amount (the visit charge is not included), at least {min} and at most {max}.",
-    "ruleNoMax": "Platform fee at completion: {rate}% of the work amount (the visit charge is not included), at least {min}."
+    "ruleNoMax": "Platform fee at completion: {rate}% of the work amount (the visit charge is not included), at least {min}.",
+    "reversed": "This fee was reversed and is no longer owed."
   }
 }

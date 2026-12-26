@@ -10,7 +10,7 @@ namespace VishwakarmaKaushal.Application.Commission;
 /// account type, within the minimum and maximum. The platform funds welcome offers and referral credit, so those are
 /// credited to the professional.
 /// </summary>
-public sealed class CommissionCharging(ICommissionRepository commission, IAppSettings settings)
+public sealed class CommissionCharging(ICommissionRepository commission, IAppSettings settings, CommissionStanding standing)
 {
     public async Task ChargeAsync(Guid bookingId, Guid providerId, string accountType, long totalPaise, long visitChargePaise,
         long offerDiscountPaise, long creditPaise, DateTimeOffset now, CancellationToken ct)
@@ -29,5 +29,8 @@ public sealed class CommissionCharging(ICommissionRepository commission, IAppSet
         await commission.ChargeAsync(new CommissionCharge(bookingId, providerId, business ? AccountTypes.Business : AccountTypes.Individual,
             basePaise, rate, min, max, amount, BookingTime.TodayInIndia(now).AddDays(dueDays), Math.Max(0, offerDiscountPaise),
             Math.Max(0, creditPaise), now), ct).ConfigureAwait(false);
+
+        // Credits lower the balance and may clear an overdue amount: lift a block now rather than at the hourly check.
+        if (offerDiscountPaise > 0 || creditPaise > 0) await standing.ApplyAsync(providerId, ct).ConfigureAwait(false);
     }
 }

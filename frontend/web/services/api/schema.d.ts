@@ -7341,6 +7341,8 @@ export interface components {
             offerCreditPaise: number | string;
             /** Format: int64 */
             referralCreditPaise: number | string;
+            /** @default false */
+            reversed: boolean;
         };
         BookingQuotation: {
             /** Format: uuid */

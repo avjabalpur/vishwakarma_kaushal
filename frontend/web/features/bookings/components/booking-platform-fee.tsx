@@ -32,8 +32,9 @@ export async function BookingPlatformFee({ booking }: { booking: BookingDetail }
               ? t("charged", { rate: percent(fee.rateBps), base: money(fee.basePaise) })
               : t("none")}
           </dt>
-          <dd>{money(fee.amountPaise)}</dd>
+          <dd className={fee.reversed ? "line-through" : undefined}>{money(fee.amountPaise)}</dd>
         </div>
+        {fee.reversed && <p className="text-muted-foreground">{t("reversed")}</p>}
         {credits.map(
           ([key, paise]) =>
             paise > 0 && (
@@ -46,6 +47,7 @@ export async function BookingPlatformFee({ booking }: { booking: BookingDetail }
         <p className="text-muted-foreground">
           {fee.dueOn &&
             Number(fee.amountPaise) > 0 &&
+            !fee.reversed &&
             `${t("dueOn", { date: formatDate(fee.dueOn, locale) })} `}
           <Link href={PROVIDER_PAYMENTS_PATH} className="font-semibold text-primary underline">
             {t("open")}

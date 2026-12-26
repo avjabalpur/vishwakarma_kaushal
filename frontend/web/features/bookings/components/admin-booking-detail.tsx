@@ -155,6 +155,7 @@ export async function AdminBookingDetail({ view }: { view: AdminBookingView }) {
                   className="font-medium text-primary underline"
                 >
                   {money(booking.platformFee.amountPaise)}
+                  {booking.platformFee.reversed && ` (${t("platformFeeReversed")})`}
                 </Link>
               }
             />

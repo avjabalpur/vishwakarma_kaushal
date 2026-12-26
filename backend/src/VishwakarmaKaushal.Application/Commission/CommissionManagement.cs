@@ -92,6 +92,9 @@ public sealed class CommissionManagement(
             return CommissionErrors.ProviderNotFound;
         }
 
+        // A waiver forgives what is owed, never more (taking off more is an adjustment, made on purpose).
+        if (input.Kind == LedgerKinds.Waiver && input.AmountPaise > s.BalancePaise) return CommissionErrors.WaiverTooLarge;
+
         long amount;
         Guid? reverses = null;
         if (input.Kind == LedgerKinds.Reversal)
