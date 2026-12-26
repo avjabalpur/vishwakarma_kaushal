@@ -44,6 +44,7 @@ public static class DependencyInjection
         services.AddScoped<Commission.CommissionCharging>();
         services.AddScoped<Commission.CommissionStanding>();
         services.AddScoped<Commission.ProviderCommission>();
+        services.AddScoped<Commission.CommissionManagement>();
         services.AddScoped<Referrals.ReferralQueries>();
         services.AddScoped<Referrals.ReferralCommands>();
         services.AddScoped<Offers.OfferCommands>();

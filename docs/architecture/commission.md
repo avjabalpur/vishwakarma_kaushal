@@ -1,7 +1,7 @@
 # Platform commission (running balance per professional)
 
-Status: **design, decisions taken 2026-12-27**; not built yet. Branch `feat/commission` (from `feat/business-accounts`,
-which it depends on: account types, welcome offers and booking credit).
+Status: **decisions taken 2026-12-27; API built** on branch `feat/business-accounts` (migration `0042_commission.sql`),
+which it depends on (account types, welcome offers and booking credit).
 It sits alongside `database-design.md`, `backend-api-architecture.md` and `web-architecture.md`. When this ships, the
 decisions below move into those documents, and `CLAUDE.md` §9 no longer lists the commission percentage as undecided
 (the rates stay admin settings, never code).
@@ -76,8 +76,8 @@ Basis points avoid decimals in settings (the settings table holds whole numbers)
   - `commission` (+): at completion.
   - `offer_credit` (−) and `referral_credit` (−): at completion, from the booking's offer discount and credit used.
   - `payment` (−): the professional paid the platform; recorded by an admin.
-  - `payout` (+): the platform paid the professional (when the platform owes them, e.g. offer credits larger than
-    commission).
+  - `payout` (+): the platform paid the professional; at most what the platform owes them (a negative balance), e.g.
+    offer credits larger than commission.
   - `waiver` (−), `adjustment` (±), `reversal` (∓ of an earlier entry): admin corrections, reason required.
   Indexes: `(provider_id, created_at)`, `booking_id`, `recorded_by`.
 - The **balance** is the sum of a professional's entries. Kept as a column on `providers` (`balance_paise`), updated
@@ -122,20 +122,25 @@ professional gets `commission.blocked`; when they pay, `commission.unblocked`.
 - **Complaint upheld or booking refunded after completion:** an admin adds a `reversal` of the commission (and of the
   offer credit, if the discount no longer applies). Reason required.
 - **Waivers** (e.g. a launch goodwill gesture): `waiver` with a reason.
-- All are audited (`provider.ledger_entry_added`) with permission `commission.manage`.
+- All are audited (`provider.ledger_entry_added`) with permission `commission.manage`, and the professional is told
+  (`commission.entry_added`).
+- A positive adjustment and anything not covered by commission that is not yet due counts as **due at once**, so it can
+  block the professional straight away. Admins should prefer a waiver or reversal where possible.
 
 ## 6. API (`/api/v1`)
 
 | Method | Path | Who | What |
 |---|---|---|---|
-| GET | `/me/provider/commission` | professional | Balance, overdue, next due date, blocked flag, current rates. |
-| GET | `/me/provider/commission/entries` | professional | Ledger entries, newest first; search and sort like other lists. |
-| GET | `/admin/commission` | `commission.view` | Professionals with a balance: owed, overdue, blocked, oldest due date; search, sort, filter (overdue / blocked / platform owes). |
-| GET | `/admin/providers/{id}/ledger` | `commission.view` | One professional's ledger. |
-| POST | `/admin/providers/{id}/ledger/payments` | `commission.manage` | Record a payment received (amount, method, reference, date). |
-| POST | `/admin/providers/{id}/ledger/payouts` | `commission.manage` | Record money paid to the professional. |
-| POST | `/admin/providers/{id}/ledger/adjustments` | `commission.manage` | Waiver, adjustment or reversal, with a reason. |
-| GET | `/admin/commission/summary` | `commission.view` | Per month: completed bookings, work value, commission charged, credits, collected. |
+| GET | `/me/provider/commission` | professional | Balance, overdue, next amount and due date, blocked flag, the rule in force, how to pay. |
+| GET | `/me/provider/commission/entries` | professional | Ledger entries, newest first; search (booking code, reason, reference) and sort (createdAt, amount). |
+| GET | `/admin/commission` | `commission.view` | Professionals with a balance or a block, most overdue first; filter owed / overdue / blocked / credit; search; sort (balance, overdue, name, blockedAt). |
+| GET | `/admin/commission/totals` | `commission.view` | Owed by professionals, owed to them, overdue, blocked count. |
+| GET | `/admin/commission/months` | `commission.view` | Per month (India time, default 6): bookings charged, work value, commission, credits, collected, paid out, waived. |
+| GET | `/admin/providers/{id}/commission` | `commission.view` | One professional's balance, overdue, next due, block and rule. |
+| GET | `/admin/providers/{id}/commission/entries` | `commission.view` | Their ledger, with who recorded each entry. |
+| POST | `/admin/providers/{id}/commission/payments` | `commission.manage` | Payment received (amount, method, reference, date, note). Unblocks at once when nothing is overdue. |
+| POST | `/admin/providers/{id}/commission/payouts` | `commission.manage` | Money paid to the professional, at most what the platform owes. |
+| POST | `/admin/providers/{id}/commission/corrections` | `commission.manage` | Waiver, adjustment or reversal, with a reason. |
 
 The booking detail gains the commission (amount, rate, credits) for the professional and admins, never the customer.
 The booking request screen shows the professional "Platform fee 5% (min ₹20, max ₹2,000)".

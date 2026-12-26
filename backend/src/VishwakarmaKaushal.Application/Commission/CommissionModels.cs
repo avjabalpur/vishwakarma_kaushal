@@ -41,7 +41,81 @@ public interface ICommissionRepository
     Task<PagedResult<LedgerEntry>> ListEntriesAsync(Guid providerId, ListQuery list, PageRequest page, CancellationToken ct);
 
     Task<BookingPlatformFee?> GetBookingFeeAsync(Guid bookingId, CancellationToken ct);
+
+    /// <summary>Writes an admin's entry and updates the balance, in the caller's transaction.</summary>
+    Task<Guid> AddEntryAsync(LedgerEntryInput entry, CancellationToken ct);
+
+    /// <summary>An entry of the professional, with whether it was already reversed.</summary>
+    Task<(string Kind, long AmountPaise, bool Reversed)?> GetEntryAsync(Guid providerId, Guid entryId, CancellationToken ct);
+
+    Task<PagedResult<CommissionBalanceItem>> ListBalancesAsync(string? filter, DateOnly today, ListQuery list, PageRequest page,
+        CancellationToken ct);
+
+    Task<CommissionTotals> GetTotalsAsync(DateOnly today, CancellationToken ct);
+
+    Task<IReadOnlyList<CommissionMonth>> GetMonthsAsync(DateTimeOffset from, CancellationToken ct);
+
+    /// <summary>The professional's display name, business name and phone, for the admin page.</summary>
+    Task<(string? Name, string? BusinessName, string Phone)?> GetProviderNameAsync(Guid providerId, CancellationToken ct);
 }
+
+/// <summary>An entry an admin adds: amount signed as stored (positive: the professional owes more).</summary>
+public sealed record LedgerEntryInput(
+    Guid ProviderId,
+    string Kind,
+    long AmountPaise,
+    string? Method,
+    string? Reference,
+    DateOnly? PaidOn,
+    string? Reason,
+    Guid? ReversesId,
+    Guid RecordedBy,
+    DateTimeOffset Now);
+
+/// <summary>A professional on the admin commission list.</summary>
+public sealed record CommissionBalanceItem(
+    Guid ProviderId,
+    string? Name,
+    string? BusinessName,
+    string Phone,
+    string AccountType,
+    long BalancePaise,
+    long OverduePaise,
+    DateTimeOffset? BlockedAt);
+
+/// <summary>Platform-wide: owed by professionals, owed to professionals, overdue and how many are blocked.</summary>
+public sealed record CommissionTotals(long OwedPaise, long CreditPaise, long OverduePaise, int BlockedCount);
+
+/// <summary>One month (India time): bookings charged, their work value, commission, credits, payments and payouts.</summary>
+public sealed record CommissionMonth(
+    string Month,
+    int Bookings,
+    long WorkPaise,
+    long CommissionPaise,
+    long CreditsPaise,
+    long CollectedPaise,
+    long PaidOutPaise,
+    long WaivedPaise);
+
+/// <summary>A professional's commission for admins.</summary>
+public sealed record AdminProviderCommission(
+    Guid ProviderId,
+    string? Name,
+    string? BusinessName,
+    string Phone,
+    string AccountType,
+    long BalancePaise,
+    long OverduePaise,
+    DateOnly? NextDueOn,
+    long NextDuePaise,
+    DateTimeOffset? BlockedAt,
+    CommissionRule Rule);
+
+/// <summary>Money received from or paid to a professional.</summary>
+public sealed record LedgerMoneyInput(long AmountPaise, string? Method, string? Reference, DateOnly? PaidOn, string? Note);
+
+/// <summary>A correction: waiver (reduces what is owed), adjustment (signed) or reversal of an earlier entry.</summary>
+public sealed record LedgerCorrectionInput(string? Kind, long AmountPaise, string? Reason, Guid? ReversesId);
 
 /// <summary>
 /// A professional's standing with the platform: the running balance, commission not yet due, the oldest unpaid due
@@ -98,6 +172,25 @@ public sealed record ProviderCommissionSummary(
 
 public static class CommissionErrors
 {
+    public static readonly Domain.Common.Error ProviderNotFound = Domain.Common.Error.NotFound("commission.provider_not_found", "Professional not found.");
+    public static readonly Domain.Common.Error EntryNotFound = Domain.Common.Error.NotFound("commission.entry_not_found", "Entry not found.");
+    public static readonly Domain.Common.Error InvalidAmount = Domain.Common.Error.Validation("commission.invalid_amount",
+        "Enter an amount above zero and up to ₹1,00,00,000.");
+    public static readonly Domain.Common.Error InvalidMethod = Domain.Common.Error.Validation("commission.invalid_method",
+        "Choose how the money was paid: cash, UPI, bank transfer or other.");
+    public static readonly Domain.Common.Error InvalidDate = Domain.Common.Error.Validation("commission.invalid_date",
+        "Enter the date the money was paid: today or up to a year ago.");
+    public static readonly Domain.Common.Error InvalidText = Domain.Common.Error.Validation("commission.invalid_text",
+        "The reference can be up to 100 characters and the note up to 500.");
+    public static readonly Domain.Common.Error ReasonRequired = Domain.Common.Error.Validation("commission.reason_required",
+        "Give a reason (5 to 500 characters).");
+    public static readonly Domain.Common.Error InvalidKind = Domain.Common.Error.Validation("commission.invalid_kind",
+        "Choose waiver, adjustment or reversal.");
+    public static readonly Domain.Common.Error PayoutTooLarge = Domain.Common.Error.Conflict("commission.payout_too_large",
+        "A payout can be at most what the platform owes this professional.");
+    public static readonly Domain.Common.Error CannotReverse = Domain.Common.Error.Conflict("commission.cannot_reverse",
+        "This entry is already reversed, or is itself a reversal.");
+
     public static readonly Domain.Common.Error Blocked = Domain.Common.Error.Conflict("commission.blocked",
         "Your platform fee is overdue. Pay it to get new bookings again.");
 }

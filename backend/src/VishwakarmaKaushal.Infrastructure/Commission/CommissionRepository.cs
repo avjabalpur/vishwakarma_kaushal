@@ -159,6 +159,141 @@ public sealed class CommissionRepository(DbSession session) : ICommissionReposit
             r.OfferCreditPaise, r.ReferralCreditPaise);
     }
 
+    public async Task<Guid> AddEntryAsync(LedgerEntryInput entry, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        var id = (await QueryAsync<Guid>("""
+            INSERT INTO provider_ledger (provider_id, kind, amount_paise, method, reference, paid_on, reason, reverses_id, recorded_by, created_at)
+            VALUES (@ProviderId, @Kind, @AmountPaise, @Method, @Reference, @PaidOn::date, @Reason, @ReversesId, @RecordedBy, @Now)
+            RETURNING id
+            """, new
+        {
+            entry.ProviderId,
+            entry.Kind,
+            entry.AmountPaise,
+            entry.Method,
+            entry.Reference,
+            PaidOn = entry.PaidOn?.ToDateTime(TimeOnly.MinValue),
+            entry.Reason,
+            entry.ReversesId,
+            entry.RecordedBy,
+            entry.Now,
+        }, ct).ConfigureAwait(false))[0];
+        await ExecuteAsync("UPDATE providers SET commission_balance_paise = commission_balance_paise + @AmountPaise WHERE id = @ProviderId",
+            new { entry.ProviderId, entry.AmountPaise }, ct).ConfigureAwait(false);
+        return id;
+    }
+
+    public async Task<(string Kind, long AmountPaise, bool Reversed)?> GetEntryAsync(Guid providerId, Guid entryId, CancellationToken ct)
+    {
+        var rows = await QueryAsync<(string Kind, long AmountPaise, bool Reversed)>("""
+            SELECT l.kind, l.amount_paise, EXISTS (SELECT 1 FROM provider_ledger r WHERE r.reverses_id = l.id)
+            FROM provider_ledger l WHERE l.id = @EntryId AND l.provider_id = @ProviderId
+            """, new { ProviderId = providerId, EntryId = entryId }, ct).ConfigureAwait(false);
+        return rows.Count == 0 ? null : rows[0];
+    }
+
+    // Overdue: the balance not covered by commission that is not yet due (payments pay the oldest first).
+    private const string BalancesSql = """
+        SELECT p.id AS ProviderId, u.display_name AS Name, p.business_name AS BusinessName, u.phone_e164 AS Phone,
+               p.account_type AS AccountType, p.commission_balance_paise AS BalancePaise, p.commission_blocked_at AS BlockedAt,
+               COALESCE(p.business_name, u.display_name, u.phone_e164) AS SortName,
+               GREATEST(0, p.commission_balance_paise - COALESCE((SELECT sum(l.amount_paise) FROM provider_ledger l
+                    WHERE l.provider_id = p.id AND l.kind = 'commission' AND l.due_on >= @Today::date), 0))::bigint AS OverduePaise
+        FROM providers p
+        JOIN users u ON u.id = p.user_id
+        WHERE p.commission_balance_paise <> 0 OR p.commission_blocked_at IS NOT NULL
+        """;
+
+    private static readonly Dictionary<string, string> BalanceColumns = new()
+    {
+        ["balance"] = "b.BalancePaise",
+        ["overdue"] = "b.OverduePaise",
+        ["name"] = "b.SortName",
+        ["blockedAt"] = "b.BlockedAt",
+    };
+
+    public async Task<PagedResult<CommissionBalanceItem>> ListBalancesAsync(string? filter, DateOnly today, ListQuery list, PageRequest page,
+        CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+        ArgumentNullException.ThrowIfNull(page);
+        var rows = await QueryAsync<BalanceRow>($$"""
+            WITH b AS ({{BalancesSql}})
+            SELECT b.*, count(*) OVER () AS Total FROM b
+            WHERE (@Filter::text IS NULL
+                   OR (@Filter = 'owed' AND b.BalancePaise > 0)
+                   OR (@Filter = 'overdue' AND b.OverduePaise > 0)
+                   OR (@Filter = 'blocked' AND b.BlockedAt IS NOT NULL)
+                   OR (@Filter = 'credit' AND b.BalancePaise < 0))
+              AND (@Search::text IS NULL OR b.Name ILIKE @Search OR b.BusinessName ILIKE @Search OR b.Phone LIKE @Digits)
+            ORDER BY {{SqlSort.OrderBy(list.Sort, BalanceColumns, "b.OverduePaise DESC, b.BalancePaise DESC, b.ProviderId", "b.ProviderId")}}
+            OFFSET @Skip LIMIT @Take
+            """, new
+        {
+            Filter = filter,
+            Today = today.ToDateTime(TimeOnly.MinValue),
+            Search = SqlSort.Contains(list.Search),
+            Digits = SqlSort.Digits(list.Search),
+            page.Skip,
+            Take = page.PageSize,
+        }, ct).ConfigureAwait(false);
+        var items = rows.Select(r => new CommissionBalanceItem(r.ProviderId, r.Name, r.BusinessName, r.Phone, r.AccountType, r.BalancePaise,
+            r.OverduePaise, DbTime.ToOffset(r.BlockedAt))).ToList();
+        return new PagedResult<CommissionBalanceItem>(items, page.Page, page.PageSize, rows.Count == 0 ? 0 : rows[0].Total);
+    }
+
+    public async Task<CommissionTotals> GetTotalsAsync(DateOnly today, CancellationToken ct) =>
+        (await QueryAsync<CommissionTotals>($$"""
+            WITH b AS ({{BalancesSql}})
+            SELECT COALESCE(sum(b.BalancePaise) FILTER (WHERE b.BalancePaise > 0), 0)::bigint AS OwedPaise,
+                   COALESCE(-sum(b.BalancePaise) FILTER (WHERE b.BalancePaise < 0), 0)::bigint AS CreditPaise,
+                   COALESCE(sum(b.OverduePaise), 0)::bigint AS OverduePaise,
+                   count(*) FILTER (WHERE b.BlockedAt IS NOT NULL)::int AS BlockedCount
+            FROM b
+            """, new { Today = today.ToDateTime(TimeOnly.MinValue) }, ct).ConfigureAwait(false))[0];
+
+    public async Task<IReadOnlyList<CommissionMonth>> GetMonthsAsync(DateTimeOffset from, CancellationToken ct) =>
+        await QueryAsync<CommissionMonth>("""
+            WITH l AS (
+              SELECT to_char(created_at AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM') AS month, kind, amount_paise
+              FROM provider_ledger WHERE created_at >= @From),
+            w AS (
+              SELECT to_char(created_at AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM') AS month, count(*)::int AS bookings, sum(base_paise)::bigint AS work
+              FROM booking_commissions WHERE created_at >= @From GROUP BY 1),
+            months AS (SELECT month FROM l UNION SELECT month FROM w)
+            SELECT m.month AS Month, COALESCE(w.bookings, 0) AS Bookings, COALESCE(w.work, 0) AS WorkPaise,
+                   COALESCE((SELECT sum(amount_paise) FROM l WHERE l.month = m.month AND kind = 'commission'), 0)::bigint AS CommissionPaise,
+                   COALESCE((SELECT -sum(amount_paise) FROM l WHERE l.month = m.month AND kind IN ('offer_credit', 'referral_credit')), 0)::bigint AS CreditsPaise,
+                   COALESCE((SELECT -sum(amount_paise) FROM l WHERE l.month = m.month AND kind = 'payment'), 0)::bigint AS CollectedPaise,
+                   COALESCE((SELECT sum(amount_paise) FROM l WHERE l.month = m.month AND kind = 'payout'), 0)::bigint AS PaidOutPaise,
+                   COALESCE((SELECT -sum(amount_paise) FROM l WHERE l.month = m.month AND kind = 'waiver'), 0)::bigint AS WaivedPaise
+            FROM months m LEFT JOIN w ON w.month = m.month
+            ORDER BY m.month DESC
+            """, new { From = from }, ct).ConfigureAwait(false);
+
+    public async Task<(string? Name, string? BusinessName, string Phone)?> GetProviderNameAsync(Guid providerId, CancellationToken ct)
+    {
+        var rows = await QueryAsync<(string? Name, string? BusinessName, string Phone)>("""
+            SELECT u.display_name, p.business_name, u.phone_e164 FROM providers p JOIN users u ON u.id = p.user_id WHERE p.id = @Id
+            """, new { Id = providerId }, ct).ConfigureAwait(false);
+        return rows.Count == 0 ? null : rows[0];
+    }
+
+    private sealed class BalanceRow
+    {
+        public Guid ProviderId { get; set; }
+        public string? Name { get; set; }
+        public string? BusinessName { get; set; }
+        public string Phone { get; set; } = "";
+        public string AccountType { get; set; } = "";
+        public long BalancePaise { get; set; }
+        public long OverduePaise { get; set; }
+        public DateTime? BlockedAt { get; set; }
+        public string? SortName { get; set; }
+        public long Total { get; set; }
+    }
+
     private sealed class StandingRow
     {
         public Guid ProviderId { get; set; }
