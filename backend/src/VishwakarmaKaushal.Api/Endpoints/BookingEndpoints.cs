@@ -83,11 +83,13 @@ internal static class BookingEndpoints
             .WithSummary("Books a professional's service (from search) at one of your saved addresses, for every time that suits you. "
                 + "The professional accepts one of them, declines, or suggests another time before the answer deadline.");
 
-        api.MapGet("/me/bookings", (bool? past, int? page, int? pageSize, PaginationPolicy paging, CustomerBookings c, CancellationToken ct) =>
-                c.ListAsync(past != true, paging.Request(page, pageSize), ct))
+        api.MapGet("/me/bookings", (bool? past, string? search, string? sort, string? dir, int? page, int? pageSize, PaginationPolicy paging,
+                CustomerBookings c, CancellationToken ct) =>
+                c.ListAsync(past != true, ListSorts.MyBookings.Query(search, sort, dir), paging.Request(page, pageSize), ct))
             .WithTags("Bookings")
             .RequireAuthorization()
-            .WithSummary("Your bookings as a customer: open ones (soonest first) or, with past=true, finished and cancelled ones.");
+            .WithSummary("Your bookings as a customer: open ones (soonest first) or, with past=true, finished and cancelled ones. "
+                + "search: booking code, service, professional, city or area; sort: scheduled, createdAt, total or code, dir: asc or desc.");
 
         bookings.MapPost("/{id:guid}/cancel", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, BookingReasonRequest b,
                 CustomerBookings c, HttpContext http, CancellationToken ct) => NoContentOr(await c.CancelAsync(id, b.Reason, ct), http))
@@ -115,15 +117,17 @@ internal static class BookingEndpoints
                 + "available, busy (full), blocked (away) or past.");
 
         // professional
-        api.MapGet("/me/provider/bookings", async Task<Results<Ok<PagedResult<BookingListItem>>, ProblemHttpResult>> (bool? past, int? page,
-                int? pageSize, PaginationPolicy paging, ProviderBookings p, HttpContext http, CancellationToken ct) =>
+        api.MapGet("/me/provider/bookings", async Task<Results<Ok<PagedResult<BookingListItem>>, ProblemHttpResult>> (bool? past,
+                string? search, string? sort, string? dir, int? page, int? pageSize, PaginationPolicy paging, ProviderBookings p, HttpContext http,
+                CancellationToken ct) =>
             {
-                var result = await p.ListAsync(past != true, paging.Request(page, pageSize), ct);
+                var result = await p.ListAsync(past != true, ListSorts.MyBookings.Query(search, sort, dir), paging.Request(page, pageSize), ct);
                 return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Error!.ToProblem(http);
             })
             .WithTags("Bookings")
             .RequirePermission(Permissions.BookingFulfil)
-            .WithSummary("Your bookings as a professional: open ones (soonest first) or, with past=true, finished ones.");
+            .WithSummary("Your bookings as a professional: open ones (soonest first) or, with past=true, finished ones. "
+                + "search: booking code, service, customer, city or area; sort: scheduled, createdAt, total or code, dir: asc or desc.");
 
         bookings.MapPost("/{id:guid}/accept", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, AcceptBookingRequest b,
                 ProviderBookings p, HttpContext http, CancellationToken ct) => NoContentOr(await p.AcceptAsync(id, b.TimeSlot, ct), http))

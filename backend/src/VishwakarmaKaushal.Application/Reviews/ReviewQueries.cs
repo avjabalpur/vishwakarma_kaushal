@@ -6,9 +6,10 @@ namespace VishwakarmaKaushal.Application.Reviews;
 public sealed class ReviewQueries(IReviewRepository reviews)
 {
     /// <summary>What customers said about an approved professional (published reviews, newest first).</summary>
-    public async Task<Result<PagedResult<ProviderReview>>> ListForProviderAsync(Guid providerId, PageRequest page, CancellationToken ct)
+    public async Task<Result<PagedResult<ProviderReview>>> ListForProviderAsync(Guid providerId, SortRequest? sort, PageRequest page,
+        CancellationToken ct)
     {
-        var result = await reviews.ListForProviderAsync(providerId, page, ct).ConfigureAwait(false);
+        var result = await reviews.ListForProviderAsync(providerId, sort, page, ct).ConfigureAwait(false);
         return result is null ? ReviewErrors.NotFound : result;
     }
 

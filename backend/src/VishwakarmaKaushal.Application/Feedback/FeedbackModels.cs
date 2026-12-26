@@ -103,7 +103,7 @@ public interface IFeedbackRepository
     Task<int> CountSinceAsync(Guid userId, DateTimeOffset since, CancellationToken ct);
 
     /// <summary>The person's own messages, newest first.</summary>
-    Task<PagedResult<MyFeedback>> ListForUserAsync(Guid userId, PageRequest page, CancellationToken ct);
+    Task<PagedResult<MyFeedback>> ListForUserAsync(Guid userId, ListQuery list, PageRequest page, CancellationToken ct);
 
     /// <summary>All messages, newest first. Status and kind filter when given.</summary>
     Task<PagedResult<AdminFeedback>> ListForAdminAsync(string? status, string? kind, ListQuery list, PageRequest page, CancellationToken ct);

@@ -105,8 +105,8 @@ public sealed class CustomerBookings(
             .FirstOrDefault();
     }
 
-    public Task<PagedResult<BookingListItem>> ListAsync(bool active, PageRequest page, CancellationToken ct) =>
-        bookings.ListForCustomerAsync(currentUser.RequireUserId(), active, page, ct);
+    public Task<PagedResult<BookingListItem>> ListAsync(bool active, ListQuery list, PageRequest page, CancellationToken ct) =>
+        bookings.ListForCustomerAsync(currentUser.RequireUserId(), active, list, page, ct);
 
     /// <summary>Cancels before the work has started. The professional is told.</summary>
     public async Task<Result> CancelAsync(Guid bookingId, string? reason, CancellationToken ct)

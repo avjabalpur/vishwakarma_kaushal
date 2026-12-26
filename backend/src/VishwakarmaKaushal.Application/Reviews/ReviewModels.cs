@@ -151,7 +151,7 @@ public interface IReviewRepository
     Task<(decimal Avg, int Count)> GetCustomerRatingAsync(Guid customerId, CancellationToken ct);
 
     /// <summary>Customers' published reviews of an approved professional, newest first; null when there is no such professional.</summary>
-    Task<PagedResult<ProviderReview>?> ListForProviderAsync(Guid providerId, PageRequest page, CancellationToken ct);
+    Task<PagedResult<ProviderReview>?> ListForProviderAsync(Guid providerId, SortRequest? sort, PageRequest page, CancellationToken ct);
 
     /// <summary>All reviews, newest first. Status and author filter when given.</summary>
     Task<PagedResult<AdminReview>> ListForAdminAsync(string? status, string? author, ListQuery list, PageRequest page, CancellationToken ct);

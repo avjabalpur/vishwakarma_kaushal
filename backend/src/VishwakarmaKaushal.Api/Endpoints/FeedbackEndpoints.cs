@@ -31,9 +31,10 @@ internal static class FeedbackEndpoints
             .WithSummary("Sends feedback, a suggestion or a complaint about the platform. "
                 + "At most feedback.daily_limit (admin setting) per person in 24 hours.");
 
-        mine.MapGet("", (int? page, int? pageSize, PaginationPolicy paging, FeedbackSubmission s, CancellationToken ct) =>
-                s.ListMineAsync(paging.Request(page, pageSize), ct))
-            .WithSummary("The signed-in person's feedback with the admins' answers, newest first, a page at a time.");
+        mine.MapGet("", (string? search, string? sort, string? dir, int? page, int? pageSize, PaginationPolicy paging, FeedbackSubmission s,
+                CancellationToken ct) => s.ListMineAsync(ListSorts.MyFeedback.Query(search, sort, dir), paging.Request(page, pageSize), ct))
+            .WithSummary("The signed-in person's feedback with the admins' answers, newest first, a page at a time. "
+                + "search: the message or the answer; sort: createdAt or repliedAt, dir: asc or desc.");
 
         var admin = api.MapGroup("/admin/feedback").WithTags("Admin").RequirePermission(Permissions.FeedbackManage);
 

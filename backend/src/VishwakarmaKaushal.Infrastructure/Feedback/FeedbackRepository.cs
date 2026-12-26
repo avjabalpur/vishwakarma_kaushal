@@ -21,22 +21,29 @@ public sealed class FeedbackRepository(DbSession session) : IFeedbackRepository
         (await QueryAsync<int>("SELECT count(*)::int FROM app_feedback WHERE user_id = @UserId AND created_at > @Since",
             new { UserId = userId, Since = since }, ct).ConfigureAwait(false))[0];
 
-    public async Task<PagedResult<MyFeedback>> ListForUserAsync(Guid userId, PageRequest page, CancellationToken ct)
+    public async Task<PagedResult<MyFeedback>> ListForUserAsync(Guid userId, ListQuery list, PageRequest page, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(list);
         ArgumentNullException.ThrowIfNull(page);
-        var rows = await QueryAsync<FeedbackRow>("""
+        var rows = await QueryAsync<FeedbackRow>($$"""
             SELECT id AS Id, kind AS Kind, message AS Message, source AS Source, status AS Status, admin_reply AS AdminReply,
                    replied_at AS RepliedAt, created_at AS CreatedAt, updated_at AS UpdatedAt, count(*) OVER () AS Total
             FROM app_feedback
-            WHERE user_id = @UserId
-            ORDER BY created_at DESC
+            WHERE user_id = @UserId AND (@Search::text IS NULL OR message ILIKE @Search OR admin_reply ILIKE @Search)
+            ORDER BY {{SqlSort.OrderBy(list.Sort, OwnColumns, "created_at DESC, id", "id")}}
             OFFSET @Skip LIMIT @Take
-            """, new { UserId = userId, page.Skip, Take = page.PageSize }, ct).ConfigureAwait(false);
+            """, new { UserId = userId, Search = SqlSort.Contains(list.Search), page.Skip, Take = page.PageSize }, ct).ConfigureAwait(false);
 
         var items = rows.Select(r => new MyFeedback(r.Id, r.Kind, r.Message, r.Source, r.Status, r.AdminReply,
             DbTime.ToOffset(r.RepliedAt), DbTime.ToOffset(r.CreatedAt))).ToList();
         return new PagedResult<MyFeedback>(items, page.Page, page.PageSize, rows.Count == 0 ? 0 : rows[0].Total);
     }
+
+    private static readonly Dictionary<string, string> OwnColumns = new()
+    {
+        ["createdAt"] = "created_at",
+        ["repliedAt"] = "replied_at",
+    };
 
     private static readonly Dictionary<string, string> AdminColumns = new()
     {

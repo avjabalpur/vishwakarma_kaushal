@@ -159,12 +159,14 @@ internal static class ProviderEndpoints
                 NoContentOr(await p.RemoveOwnAsync(ct), http))
             .RequirePermission(Permissions.ProviderProfileManage);
 
-        api.MapGet("/providers/search", (Guid categoryId, Guid regionId, int? page, int? pageSize, PaginationPolicy paging, ProviderSearch search,
-                CancellationToken ct) => search.SearchAsync(categoryId, regionId, paging.Request(page, pageSize), ct))
+        api.MapGet("/providers/search", (Guid categoryId, Guid regionId, string? search, string? sort, string? dir, int? page, int? pageSize,
+                PaginationPolicy paging, ProviderSearch providerSearch, CancellationToken ct) =>
+                providerSearch.SearchAsync(categoryId, regionId, ListSorts.ProviderResults.Query(search, sort, dir), paging.Request(page, pageSize), ct))
             .WithTags("Providers")
             .AllowAnonymous()
             .WithSummary("Approved professionals for a service or trade (categoryId) in a live city (regionId), a page at a time. "
-                + "PM Vishwakarma confirmed first, then rating and distance. Empty when the city or service is not available.");
+                + "PM Vishwakarma confirmed first, then rating and distance. Empty when the city or service is not available. "
+                + "search: name or business name; sort: rating, price, distance, experience or jobs, dir: asc or desc.");
 
         api.MapGet("/provider-services/{id:guid}", async Task<Results<Ok<ProviderSearchItem>, ProblemHttpResult>> (Guid id,
                 ProviderSearch search, HttpContext http, CancellationToken ct) =>

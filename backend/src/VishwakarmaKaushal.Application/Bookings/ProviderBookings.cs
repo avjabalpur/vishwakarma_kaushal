@@ -33,11 +33,11 @@ public sealed class ProviderBookings(
     /// <summary>Largest quotation: ₹1,00,00,000.</summary>
     public const long MaxQuotationPaise = 1_00_00_000L * 100;
 
-    public async Task<Result<PagedResult<BookingListItem>>> ListAsync(bool active, PageRequest page, CancellationToken ct)
+    public async Task<Result<PagedResult<BookingListItem>>> ListAsync(bool active, ListQuery list, PageRequest page, CancellationToken ct)
     {
         var providerId = await providers.GetProviderIdAsync(currentUser.RequireUserId(), ct).ConfigureAwait(false);
         if (providerId is null) return ProviderErrors.NotStarted;
-        return await bookings.ListForProviderAsync(providerId.Value, active, page, ct).ConfigureAwait(false);
+        return await bookings.ListForProviderAsync(providerId.Value, active, list, page, ct).ConfigureAwait(false);
     }
 
     /// <summary>

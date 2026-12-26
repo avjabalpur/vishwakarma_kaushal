@@ -553,7 +553,7 @@ public interface IBookingRepository
     Task<(BookingDetail Detail, Guid CustomerId, Guid ProviderUserId)?> GetDetailAsync(Guid bookingId, CancellationToken ct);
 
     /// <summary>Active: requested, confirmed or in progress (soonest first). Past: everything else (newest first).</summary>
-    Task<PagedResult<BookingListItem>> ListForCustomerAsync(Guid customerId, bool active, PageRequest page, CancellationToken ct);
+    Task<PagedResult<BookingListItem>> ListForCustomerAsync(Guid customerId, bool active, ListQuery list, PageRequest page, CancellationToken ct);
 
-    Task<PagedResult<BookingListItem>> ListForProviderAsync(Guid providerId, bool active, PageRequest page, CancellationToken ct);
+    Task<PagedResult<BookingListItem>> ListForProviderAsync(Guid providerId, bool active, ListQuery list, PageRequest page, CancellationToken ct);
 }

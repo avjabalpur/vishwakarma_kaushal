@@ -623,18 +623,30 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
         return (detail, r.CustomerId, r.ProviderUserId);
     }
 
-    public Task<PagedResult<BookingListItem>> ListForCustomerAsync(Guid customerId, bool active, PageRequest page, CancellationToken ct) =>
-        ListAsync("b.customer_id = @OwnerId", "pu.display_name", customerId, active, page, ct);
+    public Task<PagedResult<BookingListItem>> ListForCustomerAsync(Guid customerId, bool active, ListQuery list, PageRequest page,
+        CancellationToken ct) =>
+        ListAsync("b.customer_id = @OwnerId", "pu.display_name", "pu.display_name ILIKE @Text OR p.business_name ILIKE @Text", customerId,
+            active, list, page, ct);
 
-    public Task<PagedResult<BookingListItem>> ListForProviderAsync(Guid providerId, bool active, PageRequest page, CancellationToken ct) =>
-        ListAsync("b.provider_id = @OwnerId", "cu.display_name", providerId, active, page, ct);
+    public Task<PagedResult<BookingListItem>> ListForProviderAsync(Guid providerId, bool active, ListQuery list, PageRequest page,
+        CancellationToken ct) =>
+        ListAsync("b.provider_id = @OwnerId", "cu.display_name", "cu.display_name ILIKE @Text", providerId, active, list, page, ct);
 
-    // ownerFilter and counterpart are fixed SQL fragments from this class, never user input.
-    private async Task<PagedResult<BookingListItem>> ListAsync(string ownerFilter, string counterpart, Guid ownerId, bool active, PageRequest page,
-        CancellationToken ct)
+    private static readonly Dictionary<string, string> OwnColumns = new()
+    {
+        ["scheduled"] = "(b.scheduled_date::text || COALESCE(b.time_slot, ''))",
+        ["createdAt"] = "b.created_at",
+        ["total"] = "b.total_paise",
+        ["code"] = "b.code",
+    };
+
+    // ownerFilter, counterpart and counterpartSearch are fixed SQL fragments from this class, never user input. Phone numbers are
+    // not searched: they are only shared once a booking is confirmed.
+    private async Task<PagedResult<BookingListItem>> ListAsync(string ownerFilter, string counterpart, string counterpartSearch, Guid ownerId,
+        bool active, ListQuery list, PageRequest page, CancellationToken ct)
     {
         var statusFilter = active ? $"b.status IN {ActiveStatuses}" : $"b.status NOT IN {ActiveStatuses}";
-        var order = active ? "b.scheduled_date, b.created_at" : "b.created_at DESC";
+        var order = SqlSort.OrderBy(list.Sort, OwnColumns, active ? "b.scheduled_date, b.created_at, b.id" : "b.created_at DESC, b.id", "b.id");
         var rows = await QueryAsync<ListRow>($"""
             SELECT b.id AS Id, b.code AS Code, b.status AS Status, COALESCE(en.name, c.slug) AS ServiceNameEn,
                    COALESCE(hi.name, en.name, c.slug) AS ServiceNameHi, {counterpart} AS CounterpartName,
@@ -652,9 +664,12 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
             LEFT JOIN category_translations en ON en.category_id = c.id AND en.locale = 'en'
             LEFT JOIN category_translations hi ON hi.category_id = c.id AND hi.locale = 'hi'
             WHERE {ownerFilter} AND {statusFilter}
+              AND (@Search::text IS NULL OR b.code = upper(@Search) OR en.name ILIKE @Text OR hi.name ILIKE @Text
+                   OR b.city ILIKE @Text OR b.locality ILIKE @Text OR {counterpartSearch})
             ORDER BY {order}
             OFFSET @Skip LIMIT @Take
-            """, new { OwnerId = ownerId, page.Skip, Take = page.PageSize }, ct).ConfigureAwait(false);
+            """, new { OwnerId = ownerId, Search = list.Search, Text = SqlSort.Contains(list.Search), page.Skip, Take = page.PageSize }, ct)
+            .ConfigureAwait(false);
 
         var items = rows.Select(r => new BookingListItem(r.Id, r.Code, r.Status, r.ServiceNameEn, r.ServiceNameHi, r.CounterpartName,
             DateOnly.FromDateTime(r.ScheduledDate), r.TimeSlot, r.PreferredSlots, r.City, r.Locality, r.QuotationWaiting, r.TimeProposalWaiting,

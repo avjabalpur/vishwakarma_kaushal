@@ -80,7 +80,7 @@ public sealed class ReviewRepository(DbSession session) : IReviewRepository
         return rows.Count == 0 ? (0m, 0) : (rows[0].Avg, rows[0].Count);
     }
 
-    public async Task<PagedResult<ProviderReview>?> ListForProviderAsync(Guid providerId, PageRequest page, CancellationToken ct)
+    public async Task<PagedResult<ProviderReview>?> ListForProviderAsync(Guid providerId, SortRequest? sort, PageRequest page, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(page);
         var exists = (await QueryAsync<bool>("SELECT EXISTS (SELECT 1 FROM providers WHERE id = @Id AND status = 'approved')",
@@ -88,7 +88,7 @@ public sealed class ReviewRepository(DbSession session) : IReviewRepository
         if (!exists) return null;
 
         // Only the customer's first name is shown publicly.
-        var rows = await QueryAsync<ProviderReviewRow>("""
+        var rows = await QueryAsync<ProviderReviewRow>($$"""
             SELECT r.id AS Id, r.rating::int AS Rating, r.comment AS Comment,
                    NULLIF(split_part(btrim(cu.display_name), ' ', 1), '') AS ReviewerName,
                    COALESCE(en.name, c.slug) AS ServiceNameEn, COALESCE(hi.name, en.name, c.slug) AS ServiceNameHi,
@@ -100,7 +100,7 @@ public sealed class ReviewRepository(DbSession session) : IReviewRepository
             LEFT JOIN category_translations en ON en.category_id = c.id AND en.locale = 'en'
             LEFT JOIN category_translations hi ON hi.category_id = c.id AND hi.locale = 'hi'
             WHERE r.provider_id = @ProviderId AND r.author = 'customer' AND r.status = 'published'
-            ORDER BY r.created_at DESC
+            ORDER BY {{SqlSort.OrderBy(sort, PublicColumns, "r.created_at DESC, r.id", "r.created_at DESC, r.id")}}
             OFFSET @Skip LIMIT @Take
             """, new { ProviderId = providerId, page.Skip, Take = page.PageSize }, ct).ConfigureAwait(false);
 
@@ -108,6 +108,12 @@ public sealed class ReviewRepository(DbSession session) : IReviewRepository
             DbTime.ToOffset(r.CreatedAt))).ToList();
         return new PagedResult<ProviderReview>(items, page.Page, page.PageSize, rows.Count == 0 ? 0 : rows[0].Total);
     }
+
+    private static readonly Dictionary<string, string> PublicColumns = new()
+    {
+        ["createdAt"] = "r.created_at",
+        ["rating"] = "r.rating",
+    };
 
     private static readonly Dictionary<string, string> AdminColumns = new()
     {

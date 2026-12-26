@@ -33,6 +33,6 @@ public sealed class FeedbackSubmission(IFeedbackRepository feedback, IAppSetting
     }
 
     /// <summary>The signed-in person's own messages with the answers, newest first, 10 per page.</summary>
-    public Task<PagedResult<MyFeedback>> ListMineAsync(PageRequest page, CancellationToken ct) =>
-        feedback.ListForUserAsync(currentUser.RequireUserId(), page, ct);
+    public Task<PagedResult<MyFeedback>> ListMineAsync(ListQuery list, PageRequest page, CancellationToken ct) =>
+        feedback.ListForUserAsync(currentUser.RequireUserId(), list, page, ct);
 }

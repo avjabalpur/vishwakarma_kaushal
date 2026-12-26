@@ -28,7 +28,7 @@ public sealed class SortSpec(params string[] fields)
     }
 }
 
-/// <summary>The sortable fields of each admin list (the <c>sort</c> values the API accepts).</summary>
+/// <summary>The sortable fields of each list (the <c>sort</c> values the API accepts).</summary>
 public static class ListSorts
 {
     public static readonly SortSpec Users = new("createdAt", "name", "phone", "lastLogin");
@@ -41,4 +41,16 @@ public static class ListSorts
     public static readonly SortSpec Feedback = new("createdAt", "repliedAt");
     public static readonly SortSpec Reviews = new("createdAt", "rating");
     public static readonly SortSpec Referrals = new("createdAt", "qualifiedAt");
+
+    /// <summary>A customer's or professional's own bookings.</summary>
+    public static readonly SortSpec MyBookings = new("scheduled", "createdAt", "total", "code");
+
+    /// <summary>The signed-in person's own feedback.</summary>
+    public static readonly SortSpec MyFeedback = new("createdAt", "repliedAt");
+
+    /// <summary>Public professional search results.</summary>
+    public static readonly SortSpec ProviderResults = new("rating", "price", "distance", "experience", "jobs");
+
+    /// <summary>A professional's public reviews (sort only).</summary>
+    public static readonly SortSpec PublicReviews = new("createdAt", "rating");
 }

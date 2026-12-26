@@ -1,6 +1,8 @@
 using Dapper;
+using VishwakarmaKaushal.Application.Common;
 using VishwakarmaKaushal.Application.Providers;
 using VishwakarmaKaushal.Infrastructure.Catalog;
+using VishwakarmaKaushal.Infrastructure.Common;
 using VishwakarmaKaushal.Infrastructure.Persistence;
 
 namespace VishwakarmaKaushal.Infrastructure.Providers;
@@ -24,9 +26,23 @@ public sealed class ProviderSearchRepository(DbSession session) : IProviderSearc
         return (row.CityLive, row.CityLive && row.ServiceOffered);
     }
 
-    public async Task<(int Total, IReadOnlyList<ProviderSearchItem> Items)> SearchAsync(Guid categoryId, Guid cityId, int offset, int limit,
-        CancellationToken ct)
+    private static readonly Dictionary<string, string> SortColumns = new()
     {
+        ["rating"] = "p.rating_avg",
+        ["price"] = "m.price_min_paise",
+        ["distance"] = "ST_Distance(p.base_location, r.center)",
+        ["experience"] = "p.experience_years",
+        ["jobs"] = "p.completed_jobs_count",
+    };
+
+    public async Task<(int Total, IReadOnlyList<ProviderSearchItem> Items)> SearchAsync(Guid categoryId, Guid cityId, ListQuery list, int offset,
+        int limit, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+        var order = SqlSort.OrderBy(list.Sort, SortColumns, """
+            (p.pm_vishwakarma_verified_at IS NOT NULL) DESC, p.rating_avg DESC, p.rating_count DESC,
+                     ST_Distance(p.base_location, r.center), p.id
+            """, "p.rating_count DESC, p.id");
         // The spatial index narrows candidates to 100 km (the largest travel distance); each professional's own
         // distance then decides. Phone numbers and addresses are never selected here.
         var rows = await QueryAsync<SearchRow>($"""
@@ -59,10 +75,11 @@ public sealed class ProviderSearchRepository(DbSession session) : IProviderSearc
               ORDER BY ps.price_min_paise NULLS LAST, s.sort_order
               LIMIT 1) m
             WHERE p.status = 'approved' AND p.is_available AND p.deleted_at IS NULL
-            ORDER BY (p.pm_vishwakarma_verified_at IS NOT NULL) DESC, p.rating_avg DESC, p.rating_count DESC,
-                     ST_Distance(p.base_location, r.center), p.id
+              AND (@Search::text IS NULL OR u.display_name ILIKE @Search OR p.business_name ILIKE @Search)
+            ORDER BY {order}
             OFFSET @Offset LIMIT @Limit
-            """, new { CategoryId = categoryId, CityId = cityId, Offset = offset, Limit = limit }, ct).ConfigureAwait(false);
+            """, new { CategoryId = categoryId, CityId = cityId, Search = SqlSort.Contains(list.Search), Offset = offset, Limit = limit }, ct)
+            .ConfigureAwait(false);
 
         return (rows.Count == 0 ? 0 : (int)rows[0].Total, rows.Select(r => r.ToModel()).ToList());
     }

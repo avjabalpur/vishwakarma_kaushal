@@ -42,7 +42,7 @@ public interface IProviderSearchRepository
     /// <summary>(CityLive, ServiceOffered) for the city and the service or trade.</summary>
     Task<(bool CityLive, bool ServiceOffered)> GetAvailabilityAsync(Guid categoryId, Guid cityId, CancellationToken ct);
 
-    Task<(int Total, IReadOnlyList<ProviderSearchItem> Items)> SearchAsync(Guid categoryId, Guid cityId, int offset, int limit,
+    Task<(int Total, IReadOnlyList<ProviderSearchItem> Items)> SearchAsync(Guid categoryId, Guid cityId, ListQuery list, int offset, int limit,
         CancellationToken ct);
 
     /// <summary>One professional's service as search shows it (distance 0), while it can be booked; null otherwise.</summary>
@@ -51,16 +51,17 @@ public interface IProviderSearchRepository
 
 /// <summary>
 /// Public provider search for a service or trade in a city: approved, available professionals whose travel distance
-/// covers the city centre. Order: PM Vishwakarma confirmed first, then rating, number of ratings and distance.
+/// covers the city centre. Order: PM Vishwakarma confirmed first, then rating, number of ratings and distance, unless the
+/// visitor sorts by rating, price, distance, experience or completed jobs. The search narrows by name or business name.
 /// </summary>
 public sealed class ProviderSearch(IProviderSearchRepository repository)
 {
-    public async Task<ProviderSearchResult> SearchAsync(Guid categoryId, Guid cityId, PageRequest page, CancellationToken ct)
+    public async Task<ProviderSearchResult> SearchAsync(Guid categoryId, Guid cityId, ListQuery list, PageRequest page, CancellationToken ct)
     {
         var (cityLive, serviceOffered) = await repository.GetAvailabilityAsync(categoryId, cityId, ct).ConfigureAwait(false);
         if (!cityLive || !serviceOffered) return new ProviderSearchResult(cityLive, serviceOffered, 0, [], page.Page, page.PageSize);
 
-        var (total, items) = await repository.SearchAsync(categoryId, cityId, page.Skip, page.PageSize, ct).ConfigureAwait(false);
+        var (total, items) = await repository.SearchAsync(categoryId, cityId, list, page.Skip, page.PageSize, ct).ConfigureAwait(false);
         return new ProviderSearchResult(true, true, total, items, page.Page, page.PageSize);
     }
 
