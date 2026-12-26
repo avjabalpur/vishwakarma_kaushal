@@ -1,3 +1,4 @@
+using VishwakarmaKaushal.Application.Commission;
 using VishwakarmaKaushal.Application.Common;
 using VishwakarmaKaushal.Application.Common.Abstractions;
 using VishwakarmaKaushal.Application.Providers.Abstractions;
@@ -22,6 +23,7 @@ public sealed class ProviderBookings(
     IProviderRepository providers,
     IFileStorage files,
     ReferralLifecycle referrals,
+    CommissionCharging commission,
     INotificationWriter notifications,
     IUnitOfWork unitOfWork,
     ICurrentUser currentUser,
@@ -280,6 +282,10 @@ public sealed class ProviderBookings(
         var credit = await referrals.UseBookingCreditAsync(booking.CustomerId, bookingId, charges.TotalPaise - (discount ?? 0), now, ct)
             .ConfigureAwait(false);
         if (credit > 0) await bookings.SetCreditAsync(bookingId, credit, ct).ConfigureAwait(false);
+
+        // The platform's commission on the work, and the discounts it funds credited to the professional.
+        await commission.ChargeAsync(bookingId, providerId, booking.ProviderAccountType, charges.TotalPaise, charges.VisitChargePaise,
+            discount ?? 0, credit, now, ct).ConfigureAwait(false);
         await referrals.QualifyAsync(booking.CustomerId, ReferralParties.Customer, currentUser.RequireUserId(), now, ct).ConfigureAwait(false);
         await bookings.AddEventAsync(bookingId, booking.Status, BookingStatus.Completed, currentUser.RequireUserId(), null, now, ct)
             .ConfigureAwait(false);

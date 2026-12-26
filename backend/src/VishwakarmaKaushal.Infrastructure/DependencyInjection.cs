@@ -47,6 +47,7 @@ public static class DependencyInjection
         services.AddScoped<Application.Announcements.IAnnouncementRepository, Announcements.AnnouncementRepository>();
         services.AddScoped<Application.Promotions.IPromoLinkRepository, Promotions.PromoLinkRepository>();
         services.AddScoped<Application.Referrals.IReferralRepository, Referrals.ReferralRepository>();
+        services.AddScoped<Application.Commission.ICommissionRepository, Commission.CommissionRepository>();
         services.AddScoped<Application.Offers.IOfferRepository, Offers.OfferRepository>();
         services.AddScoped<Application.Customers.ICustomerRepository, Customers.CustomerRepository>();
         services.AddScoped<Application.Addresses.IAddressRepository, Customers.AddressRepository>();

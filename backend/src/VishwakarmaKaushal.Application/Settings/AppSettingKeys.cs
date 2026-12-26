@@ -20,4 +20,13 @@ public static class AppSettingKeys
     public const string SupportPhone = "support.phone";
     public const string SupportEmail = "support.email";
     public const string FeedbackDailyLimit = "feedback.daily_limit";
+
+    // Platform commission (docs/architecture/commission.md).
+    public const string CommissionRateIndividualBps = "commission.rate_individual_bps";
+    public const string CommissionRateBusinessBps = "commission.rate_business_bps";
+    public const string CommissionMinPaise = "commission.min_paise";
+    public const string CommissionMaxPaise = "commission.max_paise";
+    public const string CommissionDueDays = "commission.due_days";
+    public const string CommissionWarningDays = "commission.warning_days";
+    public const string CommissionPaymentInstructions = "commission.payment_instructions";
 }

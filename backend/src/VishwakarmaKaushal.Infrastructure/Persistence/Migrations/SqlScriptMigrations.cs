@@ -136,3 +136,6 @@ public sealed class M0040VisitFeeRequests() : SqlScriptMigration("0040_visit_fee
 
 [Migration(2026122505, "Indexes for the admin booking list views: current, upcoming and past")]
 public sealed class M0041AdminBookingViews() : SqlScriptMigration("0041_admin_booking_views.sql");
+
+[Migration(2026122701, "Platform commission: settings, booking commissions, provider ledger, running balance and block")]
+public sealed class M0042Commission() : SqlScriptMigration("0042_commission.sql");
