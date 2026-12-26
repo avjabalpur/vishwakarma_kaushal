@@ -37,7 +37,7 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
             JOIN categories s ON s.id = ps.category_id AND s.is_active
             JOIN regions r ON r.id = @CityId AND r.kind = 'city' AND r.operating_status = 'live' AND r.center IS NOT NULL
             WHERE ps.id = @Id AND ps.is_active
-              AND p.status = 'approved' AND p.is_available AND p.deleted_at IS NULL
+              AND p.status = 'approved' AND p.is_available AND p.deleted_at IS NULL AND p.commission_blocked_at IS NULL
               AND NOT EXISTS (SELECT 1 FROM categories t WHERE t.id = s.parent_id AND NOT t.is_active)
               AND ST_DWithin(p.base_location, r.center, p.service_radius_km * 1000)
               AND {CatalogSql.ServiceOfferedIn("s", "r")}

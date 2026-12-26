@@ -156,7 +156,9 @@ public sealed record BookingDetail(
     BookingWorker? Worker = null,
     int? WorkerChangesLeft = null,
     IReadOnlyList<BookingWorker>? WorkerHistory = null,
-    string? StartCode = null);
+    string? StartCode = null,
+    Commission.BookingPlatformFee? PlatformFee = null,
+    Commission.CommissionRule? FeeRule = null);
 
 /// <summary>
 /// A worker a business named for a booking (docs/architecture/business-accounts.md). Status: pending (waiting for the

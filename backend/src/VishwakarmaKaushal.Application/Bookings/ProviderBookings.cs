@@ -24,6 +24,7 @@ public sealed class ProviderBookings(
     IFileStorage files,
     ReferralLifecycle referrals,
     CommissionCharging commission,
+    ICommissionRepository commissionLedger,
     INotificationWriter notifications,
     IUnitOfWork unitOfWork,
     ICurrentUser currentUser,
@@ -50,6 +51,7 @@ public sealed class ProviderBookings(
     {
         var (providerId, error) = await OwnProviderAsync(ct).ConfigureAwait(false);
         if (error is not null) return error;
+        if (await commissionLedger.IsBlockedAsync(providerId, ct).ConfigureAwait(false)) return CommissionErrors.Blocked;
 
         var now = clock.UtcNow;
         await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);

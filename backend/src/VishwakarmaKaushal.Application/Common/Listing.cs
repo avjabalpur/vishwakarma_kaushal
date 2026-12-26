@@ -51,6 +51,12 @@ public static class ListSorts
     /// <summary>Public professional search results.</summary>
     public static readonly SortSpec ProviderResults = new("rating", "price", "distance", "experience", "jobs");
 
+    /// <summary>A professional's ledger with the platform.</summary>
+    public static readonly SortSpec Ledger = new("createdAt", "amount");
+
+    /// <summary>Professionals' commission balances (admin).</summary>
+    public static readonly SortSpec CommissionBalances = new("balance", "overdue", "name", "blockedAt");
+
     /// <summary>A professional's public reviews (sort only).</summary>
     public static readonly SortSpec PublicReviews = new("createdAt", "rating");
 }

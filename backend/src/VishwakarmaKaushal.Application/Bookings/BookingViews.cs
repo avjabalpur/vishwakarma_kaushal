@@ -1,3 +1,4 @@
+using VishwakarmaKaushal.Application.Commission;
 using VishwakarmaKaushal.Application.Common;
 using VishwakarmaKaushal.Application.Common.Abstractions;
 using VishwakarmaKaushal.Application.Reviews;
@@ -17,6 +18,8 @@ public sealed class BookingViews(
     IBookingRepository bookings,
     IBookingScheduleRepository schedule,
     BookingReviewing reviewing,
+    ICommissionRepository commission,
+    ProviderCommission providerCommission,
     IFileStorage files,
     IUnitOfWork unitOfWork,
     ICurrentUser currentUser,
@@ -64,8 +67,16 @@ public sealed class BookingViews(
                 ongoing = await schedule.CountOngoingJobsAsync(f.Detail.ProviderId, date, f.Detail.Id, ct).ConfigureAwait(false);
             }
 
+            // The platform fee: the rule before accepting, what was charged once completed. Never shown to the customer.
+            var fee = f.Detail.Status == BookingStatus.Completed
+                ? await commission.GetBookingFeeAsync(f.Detail.Id, ct).ConfigureAwait(false) : null;
+            var rule = f.Detail.Status is BookingStatus.Requested or BookingStatus.Confirmed or BookingStatus.InProgress
+                ? await providerCommission.RuleAsync(f.Detail.ProviderAccountType, ct).ConfigureAwait(false) : null;
+
             return WithWorker(f.Detail) with
             {
+                PlatformFee = fee,
+                FeeRule = rule,
                 FullSlots = fullSlots,
                 OngoingJobs = ongoing,
                 Viewer = "provider",

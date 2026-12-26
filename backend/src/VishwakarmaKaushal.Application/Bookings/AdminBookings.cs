@@ -1,3 +1,4 @@
+using VishwakarmaKaushal.Application.Commission;
 using VishwakarmaKaushal.Application.Common;
 using VishwakarmaKaushal.Application.Common.Abstractions;
 using VishwakarmaKaushal.Application.Providers.Abstractions;
@@ -12,6 +13,7 @@ namespace VishwakarmaKaushal.Application.Bookings;
 /// </summary>
 public sealed class AdminBookings(
     IBookingRepository bookings,
+    ICommissionRepository commission,
     IFileStorage files,
     INotificationWriter notifications,
     IAuditLog audit,
@@ -44,7 +46,14 @@ public sealed class AdminBookings(
         if (found is not { } f) return BookingErrors.NotFound;
 
         var events = await bookings.GetEventsAsync(bookingId, f.CustomerId, f.ProviderUserId, ct).ConfigureAwait(false);
-        return new AdminBookingView(BookingViews.WithWorker(f.Detail) with { Viewer = "admin", CompletionCode = null, StartCode = null }, events);
+        var fee = await commission.GetBookingFeeAsync(bookingId, ct).ConfigureAwait(false);
+        return new AdminBookingView(BookingViews.WithWorker(f.Detail) with
+        {
+            Viewer = "admin",
+            CompletionCode = null,
+            StartCode = null,
+            PlatformFee = fee,
+        }, events);
     }
 
     /// <summary>Cancels a booking that is waiting, confirmed or in progress. Both sides are told why.</summary>

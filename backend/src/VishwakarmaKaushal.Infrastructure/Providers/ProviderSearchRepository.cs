@@ -74,7 +74,7 @@ public sealed class ProviderSearchRepository(DbSession session) : IProviderSearc
               WHERE ps.provider_id = p.id AND ps.is_active AND {MatchingService} AND {CatalogSql.ServiceOfferedIn("s", "r")}
               ORDER BY ps.price_min_paise NULLS LAST, s.sort_order
               LIMIT 1) m
-            WHERE p.status = 'approved' AND p.is_available AND p.deleted_at IS NULL
+            WHERE p.status = 'approved' AND p.is_available AND p.deleted_at IS NULL AND p.commission_blocked_at IS NULL
               AND (@Search::text IS NULL OR u.display_name ILIKE @Search OR p.business_name ILIKE @Search)
             ORDER BY {order}
             OFFSET @Offset LIMIT @Limit
@@ -115,6 +115,7 @@ public sealed class ProviderSearchRepository(DbSession session) : IProviderSearc
             LEFT JOIN category_translations en ON en.category_id = s.id AND en.locale = 'en'
             LEFT JOIN category_translations hi ON hi.category_id = s.id AND hi.locale = 'hi'
             WHERE ps.id = @Id AND ps.is_active AND p.status = 'approved' AND p.is_available AND p.deleted_at IS NULL
+              AND p.commission_blocked_at IS NULL
               AND NOT EXISTS (SELECT 1 FROM categories t WHERE t.id = s.parent_id AND NOT t.is_active)
             """, new { Id = providerServiceId }, ct).ConfigureAwait(false)).Select(r => r.ToModel()).FirstOrDefault();
 

@@ -41,6 +41,8 @@ public static class Permissions
     public const string ReferralsManage = "referrals.manage";
     public const string FeedbackManage = "feedback.manage";
     public const string BookingManage = "marketplace.booking.manage";
+    public const string CommissionView = "commission.view";
+    public const string CommissionManage = "commission.manage";
 
     public static IReadOnlyList<string> All { get; } =
     [
@@ -49,6 +51,6 @@ public static class Permissions
         VerificationReview, VerificationDocumentsView, ProviderSuspend, CatalogManage,
         ReviewModerate, ComplaintManage, UsersView, UsersRolesManage, UsersStatusManage, AuditView,
         SettingsView, SettingsManage, ProvidersManage, VerificationTypesManage, AnnouncementsManage,
-        PromotionsManage, ReferralsManage, FeedbackCreate, FeedbackManage, BookingManage,
+        PromotionsManage, ReferralsManage, FeedbackCreate, FeedbackManage, BookingManage, CommissionView, CommissionManage,
     ];
 }
