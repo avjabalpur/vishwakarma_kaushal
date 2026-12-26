@@ -89,6 +89,7 @@ export async function getAdminNav(): Promise<{
         icon: <Star />,
         items: [
           { href: "/admin/bookings", label: t("nav.bookings"), permissions: ["marketplace.booking.manage"] },
+          { href: "/admin/commission", label: t("nav.commission"), permissions: ["commission.view"] },
           {
             href: "/admin/complaints",
             label: t("nav.complaints"),

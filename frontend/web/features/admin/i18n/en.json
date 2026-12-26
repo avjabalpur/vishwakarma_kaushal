@@ -21,7 +21,8 @@
     "bookings": "Bookings",
     "complaints": "Complaints",
     "accountTypeRequests": "Account type requests",
-    "visitFeeRequests": "Visit charge requests"
+    "visitFeeRequests": "Visit charge requests",
+    "commission": "Commission"
   },
   "gate": {
     "title": "Admin access required",
@@ -480,7 +481,8 @@
       "reasonHint": "5 to 500 characters. The professional sees it, and it is kept in the audit log.",
       "bookingsNote": "New bookings use the new charge; bookings already made keep theirs. If the professional has a request waiting, answer it in Visit charge requests instead.",
       "save": "Save visit charge"
-    }
+    },
+    "openCommission": "Platform fee balance"
   },
   "documentTypes": {
     "title": "Document types",

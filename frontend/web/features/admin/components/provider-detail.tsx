@@ -120,12 +120,22 @@ export async function ProviderDetail({ id }: { id: string }) {
               <Field label={t("radius")} value={t("km", { km: Number(profile.serviceRadiusKm) })} />
             </dl>
             {profile.bio && <p className="mt-3 text-sm whitespace-pre-line">{profile.bio}</p>}
-            <Link
-              href={`/admin/users/${account.userId}`}
-              className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline"
-            >
-              {t("openUser")}
-            </Link>
+            <div className="mt-3 flex flex-wrap gap-x-5">
+              <Link
+                href={`/admin/users/${account.userId}`}
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline"
+              >
+                {t("openUser")}
+              </Link>
+              {can("commission.view") && (
+                <Link
+                  href={`/admin/commission/${account.providerId}`}
+                  className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline"
+                >
+                  {t("openCommission")}
+                </Link>
+              )}
+            </div>
           </Section>
 
           <Section title={t("services")}>

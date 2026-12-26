@@ -6,6 +6,7 @@ import {
   UserRound,
   Images,
   MessageSquareText,
+  Wallet,
 } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
@@ -13,6 +14,7 @@ import { Suspense } from "react";
 import { PanelShell } from "@/components/layout/panel-shell";
 import { PanelPageSkeleton } from "@/components/shared/panel-page-skeleton";
 import { UserMenu, UserMenuSkeleton } from "@/features/auth";
+import { CommissionBanner } from "@/features/commission/server";
 import { NotificationBell } from "@/features/notifications/server";
 import { ProviderAccessGate, ProviderAnnouncement } from "@/features/provider-panel/server";
 
@@ -53,6 +55,7 @@ export default async function ProviderPanelLayout({ children }: LayoutProps<"/[l
         { href: "/provider/services", label: t("nav.services"), icon: <BriefcaseBusiness /> },
         { href: "/provider/profile", label: t("nav.profile"), icon: <UserRound /> },
         { href: "/provider/portfolio", label: t("nav.portfolio"), icon: <Images /> },
+        { href: "/provider/payments", label: t("nav.payments"), icon: <Wallet /> },
         { href: "/provider/notifications", label: t("nav.notifications"), icon: <Bell /> },
         { href: "/provider/feedback", label: t("nav.feedback"), icon: <MessageSquareText /> },
       ]}
@@ -60,6 +63,7 @@ export default async function ProviderPanelLayout({ children }: LayoutProps<"/[l
       <Suspense fallback={<PanelPageSkeleton />}>
         <ProviderAccessGate>
           <ProviderAnnouncement />
+          <CommissionBanner />
           {children}
         </ProviderAccessGate>
       </Suspense>

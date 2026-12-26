@@ -7,7 +7,8 @@
     "notifications": "Notifications",
     "bookings": "Bookings",
     "portfolio": "My work",
-    "feedback": "Feedback"
+    "feedback": "Feedback",
+    "payments": "Payments to platform"
   },
   "gate": {
     "notStartedTitle": "Register as a professional first",

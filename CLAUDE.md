@@ -327,7 +327,7 @@ Do not hardcode:
 - Eligibility policy beyond the evidence rules
 - OTP/SMS/WhatsApp vendor (fixed code until then)
 - Payment gateway
-- Commission percentage
+- Commission percentage (built 2026-12-27 as admin settings `commission.*`: 5% individual, 4% business, min ₹20, max ₹2,000, due in 30 days; see `docs/architecture/commission.md`. Change the values in Settings, never in code)
 - Subscription pricing
 - Cancellation/refund policy
 

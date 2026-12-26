@@ -27,7 +27,11 @@ type SortLabel =
   | "priceLow"
   | "nearest"
   | "experienceMost"
-  | "jobsMost";
+  | "jobsMost"
+  | "amountHigh"
+  | "amountLow"
+  | "balanceHigh"
+  | "blockedRecent";
 
 /**
  * Each list's "Sort by" choices (`field:dir`); the fields match the API's ListSorts. Lists whose own order has a clear name
@@ -131,6 +135,18 @@ const SORTS = {
     ["createdAt:asc", "oldest"],
     ["rating:desc", "ratingHigh"],
     ["rating:asc", "ratingLow"],
+  ],
+  // Newest first by default.
+  ledger: [
+    ["createdAt:asc", "oldest"],
+    ["amount:desc", "amountHigh"],
+    ["amount:asc", "amountLow"],
+  ],
+  // Most overdue first by default.
+  commissionBalances: [
+    ["balance:desc", "balanceHigh"],
+    ["name:asc", "nameAsc"],
+    ["blockedAt:desc", "blockedRecent"],
   ],
 } satisfies Record<string, [string, SortLabel][]>;
 

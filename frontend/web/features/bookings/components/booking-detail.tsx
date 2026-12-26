@@ -52,6 +52,7 @@ import { BookingStatusBadge, toBookingStatus } from "./booking-status-badge";
 import { BookingWorkerSection, StartCodeCard } from "./booking-worker";
 import { ListedPrice } from "./listed-price";
 import { creditPaise, offerDiscountPaise, payablePaise } from "../lib/offer";
+import { BookingPlatformFee } from "./booking-platform-fee";
 import { BookingOfferNote } from "./booking-offer-note";
 
 function Section({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
@@ -366,6 +367,7 @@ export async function BookingDetailView({
           </dl>
         )}
         <BookingOfferNote booking={booking} />
+        {!isCustomer && <BookingPlatformFee booking={booking} />}
         {isCustomer && status === "completed" && booking.totalPaise != null && (
           <Link
             href={receiptPath(booking.id)}

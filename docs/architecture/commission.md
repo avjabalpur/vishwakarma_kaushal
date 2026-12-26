@@ -1,6 +1,6 @@
 # Platform commission (running balance per professional)
 
-Status: **decisions taken 2026-12-27; API built** on branch `feat/business-accounts` (migration `0042_commission.sql`),
+Status: **decisions taken 2026-12-27; built (API and web)** on branch `feat/business-accounts` (migration `0042_commission.sql`),
 which it depends on (account types, welcome offers and booking credit).
 It sits alongside `database-design.md`, `backend-api-architecture.md` and `web-architecture.md`. When this ships, the
 decisions below move into those documents, and `CLAUDE.md` §9 no longer lists the commission percentage as undecided
@@ -149,17 +149,27 @@ New permissions `commission.view` and `commission.manage` (migration rows, grant
 
 ## 7. Web
 
+Feature `features/commission/` (server components, Server Actions for infinite scroll).
+
 **Professional panel**
-- **Payments to the platform** page: balance (or "We owe you ₹X"), overdue amount and due date, how to pay (the
-  platform's UPI ID / bank details from an admin setting), entries with infinite scroll.
-- Banner across the panel when a warning is due or they are blocked.
-- On each booking: platform fee and credits after completion; the fee rule before accepting.
+- **Payments to the platform** (`/provider/payments`): you owe (or "The platform owes you"), overdue, next amount and
+  due date, how to pay (`commission.payment_instructions`, with a fallback text while it is empty), the fee rule, and
+  the entries with search, sort and infinite scroll. Admin names are never shown.
+- Banner across the panel while blocked, or from `commission.warning_days` before the next amount is due.
+- On each booking (professional only, never the customer): the fee rule while open; after completion the fee charged
+  ("4% of ₹4,800"), offer and referral credits, due date and a link to the payments page.
+- Notifications `commission.payment_due`, `.blocked`, `.unblocked`, `.entry_added` open the payments page.
 
 **Admin**
-- **Commission** page: professionals with balances (owed, overdue, blocked), oldest first; record payment.
-- On a professional's admin page: ledger, record payment / payout / adjustment.
-- **Settings → Professionals**: the six commission settings.
-- Dashboard tiles: commission this month, collected, overdue.
+- **Commission** (`/admin/commission`, `commission.view`, menu "Bookings & reviews"): totals (owed, overdue, paused,
+  owed to professionals), the last six months, and professionals with a balance or a block (filter owed / overdue /
+  paused / we owe, search, sort), most overdue first.
+- **One professional** (`/admin/commission/{providerId}`, also linked from the professional's admin page): figures,
+  rule, record payment, record payout (only while the platform owes them), correct (waive, add, take off), and the
+  ledger with who recorded each entry and a Reverse action per entry (`commission.manage`).
+- Admin booking detail: the platform fee, linking to the professional's ledger.
+- **Settings → Professionals**: the commission settings (already listed there from the migration).
+- Dashboard tiles: not added; the Commission page carries the totals.
 
 ## 8. Not in this build
 - **GST on the commission**, and marketplace tax rules in India (GST TCS, income tax TDS under section 194-O).

@@ -56,6 +56,10 @@
     "provider_visit_fee_moved": "Your visit charge is now set once for all your services. Services priced per visit are now priced after inspection. Please check your visit charge and prices.",
     "provider_visit_fee_request_approved": "Your visit charge change was approved. New bookings use the new charge.",
     "provider_visit_fee_request_rejected": "Your visit charge change was not approved. See the reason on your Services page.",
-    "provider_visit_fee_changed": "Our team changed your visit charge. See the reason and check your Services page."
+    "provider_visit_fee_changed": "Our team changed your visit charge. See the reason and check your Services page.",
+    "commission_payment_due": "Your platform fee is due soon. Pay on time to keep receiving new bookings.",
+    "commission_blocked": "New bookings are paused because platform fee is overdue. They resume once it is paid.",
+    "commission_unblocked": "Thank you. Nothing is overdue now, and you can receive new bookings again.",
+    "commission_entry_added": "Your platform fee balance was updated."
   }
 }

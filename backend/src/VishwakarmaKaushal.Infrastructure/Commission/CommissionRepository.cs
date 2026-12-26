@@ -129,7 +129,8 @@ public sealed class CommissionRepository(DbSession session) : ICommissionReposit
         var rows = await QueryAsync<EntryRow>($$"""
             SELECT l.id AS Id, l.kind AS Kind, l.amount_paise AS AmountPaise, l.booking_id AS BookingId, b.code AS BookingCode,
                    l.due_on AS DueOn, l.method AS Method, l.reference AS Reference, l.paid_on AS PaidOn, l.reason AS Reason,
-                   COALESCE(u.display_name, u.phone_e164) AS RecordedByName, l.created_at AS CreatedAt, count(*) OVER () AS Total
+                   COALESCE(u.display_name, u.phone_e164) AS RecordedByName, l.created_at AS CreatedAt,
+                   EXISTS (SELECT 1 FROM provider_ledger r WHERE r.reverses_id = l.id) AS Reversed, count(*) OVER () AS Total
             FROM provider_ledger l
             LEFT JOIN bookings b ON b.id = l.booking_id
             LEFT JOIN users u ON u.id = l.recorded_by
@@ -325,11 +326,12 @@ public sealed class CommissionRepository(DbSession session) : ICommissionReposit
         public string? Reason { get; set; }
         public string? RecordedByName { get; set; }
         public DateTime CreatedAt { get; set; }
+        public bool Reversed { get; set; }
         public long Total { get; set; }
 
         public LedgerEntry ToModel() =>
             new(Id, Kind, AmountPaise, BookingId, BookingCode, DueOn is { } d ? DateOnly.FromDateTime(d) : null, Method, Reference,
-                PaidOn is { } p ? DateOnly.FromDateTime(p) : null, Reason, RecordedByName, DbTime.ToOffset(CreatedAt));
+                PaidOn is { } p ? DateOnly.FromDateTime(p) : null, Reason, RecordedByName, DbTime.ToOffset(CreatedAt), Reversed);
     }
 
     private sealed class FeeRow

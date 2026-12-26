@@ -428,7 +428,8 @@
         "completed": "Finished. Total {total}.",
         "overdue": "Overdue: it was due {when} and the work has not started. Contact the professional or the customer."
       }
-    }
+    },
+    "platformFee": "Platform fee ({rate}%)"
   },
   "worker": {
     "title": "Who is coming",
@@ -468,5 +469,15 @@
     "charge": "Visit charge {amount}",
     "waived": "No visit charge if you book work over {amount} in the same visit",
     "onlyVisit": "If you don't book any work after the visit, you pay only the visit charge."
+  },
+  "platformFee": {
+    "charged": "Platform fee ({rate}% of {base})",
+    "none": "Platform fee (visit only, no fee)",
+    "offerCredit": "Welcome offer credit to your balance",
+    "referralCredit": "Referral credit to your balance",
+    "dueOn": "Due by {date}.",
+    "open": "Payments to the platform",
+    "rule": "Platform fee at completion: {rate}% of the work amount (the visit charge is not included), at least {min} and at most {max}.",
+    "ruleNoMax": "Platform fee at completion: {rate}% of the work amount (the visit charge is not included), at least {min}."
   }
 }

@@ -1,4 +1,5 @@
 import { bookingPath } from "@/features/bookings";
+import { PROVIDER_PAYMENTS_PATH } from "@/features/commission";
 import { feedbackPath } from "@/features/feedback";
 import { PROVIDER_PORTFOLIO_PATH } from "@/features/portfolio";
 import type { NotificationItem } from "../types/notification";
@@ -52,6 +53,10 @@ const MESSAGE_KEYS = {
   "complaint.updated": "complaint_updated",
   "feedback.replied": "feedback_replied",
   "feedback.status_changed": "feedback_status_changed",
+  "commission.payment_due": "commission_payment_due",
+  "commission.blocked": "commission_blocked",
+  "commission.unblocked": "commission_unblocked",
+  "commission.entry_added": "commission_entry_added",
 } as const;
 
 /**
@@ -108,6 +113,7 @@ function hrefFor(type: KnownType, data: Record<string, unknown>): string {
       : "/customer/bookings";
   }
   if (type.startsWith("feedback.")) return feedbackPath(data.source);
+  if (type.startsWith("commission.")) return PROVIDER_PAYMENTS_PATH;
   if (type === "provider.photo_removed" || type.startsWith("provider.account_type_"))
     return "/provider/profile";
   if (type.startsWith("provider.portfolio_")) return PROVIDER_PORTFOLIO_PATH;

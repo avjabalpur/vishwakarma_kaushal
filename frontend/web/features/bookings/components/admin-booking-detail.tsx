@@ -146,6 +146,19 @@ export async function AdminBookingDetail({ view }: { view: AdminBookingView }) {
           )}
           {total != null && <Row label={t("payable")} value={money(payablePaise(total, booking))} />}
           <Row label={tBookings("payments.paid")} value={money(booking.paidPaise)} />
+          {booking.platformFee && (
+            <Row
+              label={t("platformFee", { rate: String(Number(booking.platformFee.rateBps) / 100) })}
+              value={
+                <Link
+                  href={`/admin/commission/${booking.providerId}`}
+                  className="font-medium text-primary underline"
+                >
+                  {money(booking.platformFee.amountPaise)}
+                </Link>
+              }
+            />
+          )}
         </Block>
 
         <Block title={t("payments")}>
@@ -249,7 +262,7 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="flex justify-between gap-3">
       <dt className="text-muted-foreground">{label}</dt>

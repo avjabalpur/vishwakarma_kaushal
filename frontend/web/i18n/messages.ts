@@ -42,6 +42,8 @@ import feedbackEn from "@/features/feedback/i18n/en.json";
 import feedbackHi from "@/features/feedback/i18n/hi.json";
 import complaintsEn from "@/features/complaints/i18n/en.json";
 import complaintsHi from "@/features/complaints/i18n/hi.json";
+import commissionEn from "@/features/commission/i18n/en.json";
+import commissionHi from "@/features/commission/i18n/hi.json";
 import legalEn from "@/features/legal/i18n/en.json";
 import legalHi from "@/features/legal/i18n/hi.json";
 
@@ -71,6 +73,7 @@ const en = {
   portfolio: portfolioEn,
   feedback: feedbackEn,
   complaints: complaintsEn,
+  commission: commissionEn,
   legal: legalEn,
 };
 
@@ -96,6 +99,7 @@ const hi: typeof en = {
   portfolio: portfolioHi,
   feedback: feedbackHi,
   complaints: complaintsHi,
+  commission: commissionHi,
   legal: legalHi,
 };
 

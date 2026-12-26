@@ -1035,6 +1035,24 @@ rows: customer/provider inviting customer/provider), `referral_rewards` (one row
   `POST /admin/referral-rewards/{id}/settle`, `GET/POST /admin/offers`, `PUT /admin/offers/{id}`, all with
   `referrals.manage`. Every admin change is audited (`referral_rule.*`, `referral.*`, `referral_reward.*`, `offer.*`).
 
+### 11.5 Platform commission (migration 0042, decision 2026-12-27)
+
+Full design: `docs/architecture/commission.md`.
+
+- **`booking_commissions`**: one row per completed booking with a work amount (total less the visit charge): the
+  account type, base, rate (basis points), minimum, maximum, amount charged and due date, copied at completion so a
+  later settings change never alters it.
+- **`provider_ledger`**: every money movement between the platform and a professional, never updated or deleted. Signed
+  `amount_paise`: positive = the professional owes more (`commission`, `payout`, positive `adjustment`), negative = less
+  (`offer_credit`, `referral_credit`, `payment`, `waiver`, negative `adjustment`); a `reversal` cancels one earlier
+  entry (`reverses_id`, at most once). A CHECK per kind enforces the sign and required fields (method and date for
+  money, reason for corrections). Unique per booking and kind for charges and credits.
+- **`providers.commission_balance_paise`**: the running balance, changed in the same transaction as each ledger row.
+  `commission_blocked_at` is set while an amount is overdue (overdue = balance less commission not yet due) and the
+  professional is left out of search and cannot accept requests; `commission_warned_due_on` makes the reminder go once
+  per due date.
+- Rates, minimum, maximum, due days and reminder days are `app_settings` (`commission.*`), not code.
+
 ---
 
 ## 12. Status lifecycles
@@ -1270,6 +1288,7 @@ Plain SQL files in `backend/database/migrations/`, embedded into the API and app
 | `0039_provider_visit_charge.sql` | One visit charge per professional (`providers.visit_fee_paise`, `visit_fee_waived_above_paise`) for every booking; per-visit services become on inspection; drops `provider_services.visit_fee_waived_above_paise` and `ck_bookings_visit_fee` |
 | `0040_visit_fee_requests.sql` | `visit_fee_requests`: after approval a visit charge change waits for an admin; keeps the charge it replaced and the reason; one waiting per professional (`ux_visit_fee_requests_pending`) |
 | `0041_admin_booking_views.sql` | Partial indexes for the admin booking views: open bookings by schedule (`ix_bookings_open_schedule`), closed ones by schedule, newest first (`ix_bookings_closed_schedule`) |
+| `0042_commission.sql` | Platform commission (§11.5): `booking_commissions` (the rule applied to each completed booking), `provider_ledger` (append-only, signed amounts), `providers.commission_balance_paise / commission_blocked_at / commission_warned_due_on`, the `commission.*` settings and the `commission.view` / `commission.manage` permissions |
 
 Rules:
 - **Never edit an applied migration**; add a new one.

@@ -62,7 +62,12 @@
       "nearest": "Nearest first",
       "experienceMost": "Most experienced first",
       "jobsMost": "Most jobs done first",
-      "apply": "Apply"
+      "apply": "Apply",
+      "overdueHigh": "Most overdue first",
+      "amountHigh": "Amount, highest first",
+      "amountLow": "Amount, lowest first",
+      "balanceHigh": "Balance, highest first",
+      "blockedRecent": "Recently paused"
     },
     "searchHints": {
       "people": "Name or phone number",
@@ -73,7 +78,9 @@
       "myBookingsCustomer": "Booking code, service, professional or area",
       "myBookingsProvider": "Booking code, service, customer or area",
       "myFeedback": "Your message or our answer",
-      "professionals": "Professional or business name"
+      "professionals": "Professional or business name",
+      "ledger": "Booking code, reason or reference",
+      "commissionBalances": "Name, business name or phone"
     },
     "noMatches": "Nothing matches your search."
   },
@@ -305,6 +312,19 @@
       "already_hidden": "This project is already hidden.",
       "not_hidden": "This project is not hidden.",
       "provider_not_found": "This professional's page is not available."
+    },
+    "commission": {
+      "blocked": "New bookings are paused while platform fee is overdue. Pay the overdue amount to accept bookings again.",
+      "provider_not_found": "Professional not found.",
+      "entry_not_found": "That entry was not found.",
+      "invalid_amount": "Enter an amount above zero and up to ₹1,00,00,000.",
+      "invalid_method": "Choose how the money was paid: cash, UPI, bank transfer or other.",
+      "invalid_date": "Enter the date the money was paid: today or up to a year ago.",
+      "invalid_text": "The reference can be up to 100 characters and the note up to 500.",
+      "reason_required": "Give a reason (5 to 500 characters).",
+      "invalid_kind": "Choose a waiver, an adjustment or a reversal.",
+      "cannot_reverse": "This entry is already reversed, or is itself a reversal.",
+      "payout_too_large": "A payout can be at most what the platform owes this professional."
     }
   },
   "validation": {

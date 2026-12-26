@@ -51,6 +51,7 @@ public sealed class ProviderCommission(
         return new CommissionRule((int)rate,
             await settings.GetInt64Async(AppSettingKeys.CommissionMinPaise, ct).ConfigureAwait(false),
             await settings.GetInt64Async(AppSettingKeys.CommissionMaxPaise, ct).ConfigureAwait(false),
-            (int)await settings.GetInt64Async(AppSettingKeys.CommissionDueDays, ct).ConfigureAwait(false));
+            (int)await settings.GetInt64Async(AppSettingKeys.CommissionDueDays, ct).ConfigureAwait(false),
+            (int)await settings.GetInt64Async(AppSettingKeys.CommissionWarningDays, ct).ConfigureAwait(false));
     }
 }

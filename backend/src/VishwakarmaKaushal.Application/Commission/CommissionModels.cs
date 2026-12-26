@@ -145,7 +145,8 @@ public sealed record LedgerEntry(
     DateOnly? PaidOn,
     string? Reason,
     string? RecordedByName,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    bool Reversed);
 
 /// <summary>What the platform charged and credited on one completed booking (for the professional and admins).</summary>
 public sealed record BookingPlatformFee(
@@ -157,7 +158,7 @@ public sealed record BookingPlatformFee(
     long ReferralCreditPaise);
 
 /// <summary>The rule in force, for the professional's page and the booking request screen.</summary>
-public sealed record CommissionRule(int RateBps, long MinPaise, long MaxPaise, int DueDays);
+public sealed record CommissionRule(int RateBps, long MinPaise, long MaxPaise, int DueDays, int WarningDays);
 
 /// <summary>The signed-in professional's commission page.</summary>
 public sealed record ProviderCommissionSummary(

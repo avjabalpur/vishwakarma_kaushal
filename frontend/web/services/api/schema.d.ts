@@ -6058,6 +6058,403 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/provider/commission": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your platform fee: balance (negative: the platform owes you), overdue amount, the next amount and its due date, whether new bookings are blocked, the rule in force and how to pay. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProviderCommissionSummary"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/provider/commission/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your ledger with the platform, newest first: commission, offer and referral credits, payments, payouts and corrections. search: booking code, reason or reference; sort: createdAt or amount, dir: asc or desc. */
+        get: {
+            parameters: {
+                query?: {
+                    search?: string;
+                    sort?: string;
+                    dir?: string;
+                    page?: number | string;
+                    pageSize?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfLedgerEntry"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/commission": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Professionals with a platform fee balance or a block, most overdue first. filter: owed | overdue | blocked | credit (the platform owes them); search: name, business name or phone; sort: balance, overdue, name or blockedAt, dir: asc or desc. */
+        get: {
+            parameters: {
+                query?: {
+                    filter?: string;
+                    search?: string;
+                    sort?: string;
+                    dir?: string;
+                    page?: number | string;
+                    pageSize?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfCommissionBalanceItem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/commission/totals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Owed by professionals, owed to professionals, overdue, and how many are blocked. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CommissionTotals"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/commission/months": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The last months (default 6, up to 24; India time), newest first: bookings charged, work value, commission, credits, collected, paid out and waived. */
+        get: {
+            parameters: {
+                query?: {
+                    months?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CommissionMonth"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/providers/{id}/commission": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One professional's balance, overdue amount, next due amount and date, block and rule. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminProviderCommission"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/providers/{id}/commission/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One professional's ledger with who recorded each entry. search: booking code, reason or reference; sort: createdAt or amount. */
+        get: {
+            parameters: {
+                query?: {
+                    search?: string;
+                    sort?: string;
+                    dir?: string;
+                    page?: number | string;
+                    pageSize?: number | string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfLedgerEntry"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/providers/{id}/commission/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Records money the professional paid the platform. Unblocks them at once when nothing is overdue any more. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LedgerMoneyRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/providers/{id}/commission/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Records money the platform paid the professional: at most what it owes them (e.g. offer credits). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LedgerMoneyRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/providers/{id}/commission/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A waiver, adjustment or reversal with a reason (5–500 characters). Audited; the professional is told. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LedgerCorrectionRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6389,6 +6786,25 @@ export interface components {
             /** Format: date-time */
             decidedAt: null | string;
             decisionReason: null | string;
+        };
+        AdminProviderCommission: {
+            /** Format: uuid */
+            providerId: string;
+            name: null | string;
+            businessName: null | string;
+            phone: string;
+            accountType: string;
+            /** Format: int64 */
+            balancePaise: number | string;
+            /** Format: int64 */
+            overduePaise: number | string;
+            /** Format: date */
+            nextDueOn: null | string;
+            /** Format: int64 */
+            nextDuePaise: number | string;
+            /** Format: date-time */
+            blockedAt: null | string;
+            rule: components["schemas"]["CommissionRule"];
         };
         AdminProviderDetail: {
             account: components["schemas"]["AdminProviderAccount"];
@@ -6855,6 +7271,8 @@ export interface components {
             workerChangesLeft?: null | number | string;
             workerHistory?: null | components["schemas"]["BookingWorker"][];
             startCode?: null | string;
+            platformFee?: null | components["schemas"]["BookingPlatformFee"];
+            feeRule?: null | components["schemas"]["CommissionRule"];
         };
         BookingListItem: {
             /** Format: uuid */
@@ -6909,6 +7327,20 @@ export interface components {
             /** Format: uuid */
             fileId: string;
             kind: string;
+        };
+        BookingPlatformFee: {
+            /** Format: int64 */
+            basePaise: number | string;
+            /** Format: int32 */
+            rateBps: number | string;
+            /** Format: int64 */
+            amountPaise: number | string;
+            /** Format: date */
+            dueOn: null | string;
+            /** Format: int64 */
+            offerCreditPaise: number | string;
+            /** Format: int64 */
+            referralCreditPaise: number | string;
         };
         BookingQuotation: {
             /** Format: uuid */
@@ -7045,6 +7477,59 @@ export interface components {
         CityStatusRequest: {
             status: null | string;
         };
+        CommissionBalanceItem: {
+            /** Format: uuid */
+            providerId: string;
+            name: null | string;
+            businessName: null | string;
+            phone: string;
+            accountType: string;
+            /** Format: int64 */
+            balancePaise: number | string;
+            /** Format: int64 */
+            overduePaise: number | string;
+            /** Format: date-time */
+            blockedAt: null | string;
+        };
+        CommissionMonth: {
+            month: string;
+            /** Format: int32 */
+            bookings: number | string;
+            /** Format: int64 */
+            workPaise: number | string;
+            /** Format: int64 */
+            commissionPaise: number | string;
+            /** Format: int64 */
+            creditsPaise: number | string;
+            /** Format: int64 */
+            collectedPaise: number | string;
+            /** Format: int64 */
+            paidOutPaise: number | string;
+            /** Format: int64 */
+            waivedPaise: number | string;
+        };
+        CommissionRule: {
+            /** Format: int32 */
+            rateBps: number | string;
+            /** Format: int64 */
+            minPaise: number | string;
+            /** Format: int64 */
+            maxPaise: number | string;
+            /** Format: int32 */
+            dueDays: number | string;
+            /** Format: int32 */
+            warningDays: number | string;
+        };
+        CommissionTotals: {
+            /** Format: int64 */
+            owedPaise: number | string;
+            /** Format: int64 */
+            creditPaise: number | string;
+            /** Format: int64 */
+            overduePaise: number | string;
+            /** Format: int32 */
+            blockedCount: number | string;
+        };
         CommunityDetailsDto: {
             subCommunity: null | string;
             samajName: null | string;
@@ -7180,6 +7665,44 @@ export interface components {
             note?: null | string;
         };
         JsonElement: unknown;
+        LedgerCorrectionRequest: {
+            kind: null | string;
+            /** Format: int64 */
+            amountPaise: number | string;
+            reason: null | string;
+            /** Format: uuid */
+            reversesId: null | string;
+        };
+        LedgerEntry: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            /** Format: int64 */
+            amountPaise: number | string;
+            /** Format: uuid */
+            bookingId: null | string;
+            bookingCode: null | string;
+            /** Format: date */
+            dueOn: null | string;
+            method: null | string;
+            reference: null | string;
+            /** Format: date */
+            paidOn: null | string;
+            reason: null | string;
+            recordedByName: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            reversed: boolean;
+        };
+        LedgerMoneyRequest: {
+            /** Format: int64 */
+            amountPaise: number | string;
+            method: null | string;
+            reference: null | string;
+            /** Format: date */
+            paidOn: null | string;
+            note: null | string;
+        };
         LoginResponse: {
             /** Format: uuid */
             userId: string;
@@ -7413,6 +7936,24 @@ export interface components {
             /** Format: int64 */
             totalCount: number | string;
         };
+        PagedResultOfCommissionBalanceItem: {
+            items: components["schemas"]["CommissionBalanceItem"][];
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            pageSize: number | string;
+            /** Format: int64 */
+            totalCount: number | string;
+        };
+        PagedResultOfLedgerEntry: {
+            items: components["schemas"]["LedgerEntry"][];
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            pageSize: number | string;
+            /** Format: int64 */
+            totalCount: number | string;
+        };
         PagedResultOfMyFeedback: {
             items: components["schemas"]["MyFeedback"][];
             /** Format: int32 */
@@ -7502,6 +8043,21 @@ export interface components {
         };
         PromoLinkTarget: {
             targetPath: string;
+        };
+        ProviderCommissionSummary: {
+            /** Format: int64 */
+            balancePaise: number | string;
+            /** Format: int64 */
+            overduePaise: number | string;
+            /** Format: date */
+            nextDueOn: null | string;
+            /** Format: int64 */
+            nextDuePaise: number | string;
+            blocked: boolean;
+            /** Format: date-time */
+            blockedAt: null | string;
+            rule: components["schemas"]["CommissionRule"];
+            paymentInstructions: string;
         };
         ProviderDashboard: {
             profile: components["schemas"]["ProviderProfileDto"];
