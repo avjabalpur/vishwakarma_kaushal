@@ -1289,6 +1289,7 @@ Plain SQL files in `backend/database/migrations/`, embedded into the API and app
 | `0040_visit_fee_requests.sql` | `visit_fee_requests`: after approval a visit charge change waits for an admin; keeps the charge it replaced and the reason; one waiting per professional (`ux_visit_fee_requests_pending`) |
 | `0041_admin_booking_views.sql` | Partial indexes for the admin booking views: open bookings by schedule (`ix_bookings_open_schedule`), closed ones by schedule, newest first (`ix_bookings_closed_schedule`) |
 | `0042_commission.sql` | Platform commission (§11.5): `booking_commissions` (the rule applied to each completed booking), `provider_ledger` (append-only, signed amounts), `providers.commission_balance_paise / commission_blocked_at / commission_warned_due_on`, the `commission.*` settings and the `commission.view` / `commission.manage` permissions |
+| `0043_commission_due_days.sql` | Commission due 3 days after completion (was 30) and the reminder 1 day before (was 7): new defaults, and new values unless an admin had changed them; due dates already set stay |
 
 Rules:
 - **Never edit an applied migration**; add a new one.

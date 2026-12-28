@@ -139,3 +139,6 @@ public sealed class M0041AdminBookingViews() : SqlScriptMigration("0041_admin_bo
 
 [Migration(2026122701, "Platform commission: settings, booking commissions, provider ledger, running balance and block")]
 public sealed class M0042Commission() : SqlScriptMigration("0042_commission.sql");
+
+[Migration(2026122901, "Commission due 3 days after completion, reminder 1 day before")]
+public sealed class M0043CommissionDueDays() : SqlScriptMigration("0043_commission_due_days.sql");

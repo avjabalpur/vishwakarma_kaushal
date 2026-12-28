@@ -21,7 +21,7 @@ owes professionals the discounts it funds (welcome offers, referral credit). Tod
 | C3 | **Charged when the booking is completed.** The rate, base, minimum/maximum used and the result are **stored on the booking** at that moment, so later rate changes never alter past bookings. Cancelled and expired bookings have no commission. |
 | C4 | **The platform funds welcome offers and referral credit.** The customer pays the discounted amount; the discount is **credited to the professional's balance** at completion. The commission is still worked out on the full (undiscounted) work amount (C2). |
 | C5 | **Running balance per professional** (no prepaid wallet, no gateway yet): commission adds to what the professional owes, credits and payments reduce it. The professional pays the platform by UPI / bank transfer / cash; an **admin records** each payment. |
-| C6 | **Due 30 days after completion.** **One warning** before the oldest unpaid amount falls due ("Pay ₹X by 31 Jan, or you won't get new bookings"). If an amount is still unpaid after its due date, the professional is **blocked from new bookings** (§5.3) until the overdue amount is paid. Work already accepted continues. |
+| C6 | **Due 3 days after completion** (30 until 2026-12-29, migration `0043`; commission charged before then keeps its due date). **One warning** before the oldest unpaid amount falls due ("Pay ₹X by 31 Jan, or you won't get new bookings"). If an amount is still unpaid after its due date, the professional is **blocked from new bookings** (§5.3) until the overdue amount is paid. Work already accepted continues. |
 | C7 | The ledger is **append-only**: entries are never edited or deleted. Corrections are new entries (waiver, adjustment, reversal) with a reason, by an admin, audited. |
 | C8 | Professionals see the platform fee **before accepting** a booking and on every booking after completion, plus their balance and statement in the professional panel. |
 
@@ -59,8 +59,8 @@ Rounding: to the nearest rupee, half up.
 | `commission.rate_business_bps` | integer | 400 | 0–3000 |
 | `commission.min_paise` | money | ₹20 | 0–₹10,000 |
 | `commission.max_paise` | money | ₹2,000 | 0–₹10,00,000 |
-| `commission.due_days` | integer | 30 | 1–120 |
-| `commission.warning_days` | integer (days before the due date) | 7 | 1–30 |
+| `commission.due_days` | integer | 3 | 1–120 |
+| `commission.warning_days` | integer (days before the due date) | 1 | 1–30 |
 
 Basis points avoid decimals in settings (the settings table holds whole numbers). Labels in English and Hindi drafts.
 
