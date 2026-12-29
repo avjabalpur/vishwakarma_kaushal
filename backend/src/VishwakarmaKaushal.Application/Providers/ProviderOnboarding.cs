@@ -26,6 +26,9 @@ public sealed partial class ProviderOnboarding(
 {
     private const int MaxServices = 30;
 
+    /// <summary>How far a GPS point may be from the chosen city's centre: the longest travel distance.</summary>
+    private const double MaxCityDistanceKm = 100;
+
     public async Task<OnboardingState> GetStateAsync(CancellationToken ct)
     {
         var userId = currentUser.RequireUserId();
@@ -78,7 +81,7 @@ public sealed partial class ProviderOnboarding(
 
         await using (var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false))
         {
-            await repository.CreateProviderAsync(userId, name, clock.UtcNow, ct).ConfigureAwait(false);
+            if (await repository.CreateProviderAsync(userId, name, clock.UtcNow, ct).ConfigureAwait(false) is null) return ProviderErrors.AlreadyStarted;
             await transaction.CommitAsync(ct).ConfigureAwait(false);
         }
 
@@ -91,9 +94,15 @@ public sealed partial class ProviderOnboarding(
     {
         var providerId = await RequireProviderIdAsync(ct).ConfigureAwait(false);
         if (providerId is null) return ProviderErrors.NotStarted;
+
+        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        await repository.LockAsync(providerId.Value, ct).ConfigureAwait(false);
+        var profile = await repository.GetProfileAsync(providerId.Value, ct).ConfigureAwait(false);
+        if (profile?.Status != "onboarding") return ProviderErrors.ReapplyNotNeeded;
         if (await repository.GetOpenApplicationAsync(providerId.Value, ct).ConfigureAwait(false) is not null) return Result.Success();
 
         await repository.CreateDraftApplicationAsync(providerId.Value, clock.UtcNow, ct).ConfigureAwait(false);
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
         return Result.Success();
     }
 
@@ -104,7 +113,7 @@ public sealed partial class ProviderOnboarding(
         if (providerId is null) return ProviderErrors.NotStarted;
 
         var name = input.DisplayName?.Trim() ?? string.Empty;
-        var languages = (input.Languages ?? []).Select(l => l.Trim()).Distinct(StringComparer.Ordinal).ToArray();
+        var languages = (input.Languages ?? []).Select(l => l?.Trim() ?? "").Distinct(StringComparer.Ordinal).ToArray();
         if (name.Length is < 2 or > 100
             || input.BusinessName?.Trim().Length > 120
             || input.Bio?.Trim().Length > 1000
@@ -127,15 +136,23 @@ public sealed partial class ProviderOnboarding(
             return ProviderErrors.CityUnavailable;
         }
 
-        // Location: the browser's GPS point when given, otherwise the chosen city's centre.
-        (double Latitude, double Longitude) point = input.Latitude is { } lat && input.Longitude is { } lng && lat is >= 6 and <= 38 && lng is >= 68 and <= 98
-            ? (lat, lng)
-            : cityCenter.Value;
+        // Location: the browser's GPS point when given (near the chosen city, or customers there would never find them),
+        // otherwise the point already saved while the city stays the same, otherwise the chosen city's centre.
+        var current = await repository.GetProfileAsync(providerId.Value, ct).ConfigureAwait(false);
+        var point = cityCenter.Value;
+        if (input.Latitude is { } lat && input.Longitude is { } lng && lat is >= 6 and <= 38 && lng is >= 68 and <= 98)
+        {
+            if (DistanceKm((lat, lng), cityCenter.Value) > MaxCityDistanceKm) return ProviderErrors.LocationTooFar;
+            point = (lat, lng);
+        }
+        else if (current is { Latitude: { } savedLat, Longitude: { } savedLng } && current.BaseRegionId == regionId)
+        {
+            point = (savedLat, savedLng);
+        }
 
         // Individual or business (docs/architecture/business-accounts.md). Left out: keep the current type. A business
         // needs its name, a team size band and, the first time, acceptance of responsibility for its workers. The type
         // can only change before approval.
-        var current = await repository.GetProfileAsync(providerId.Value, ct).ConfigureAwait(false);
         var accountType = input.AccountType ?? current?.AccountType ?? AccountTypes.Individual;
         if (!AccountTypes.All.Contains(accountType)) return ProviderErrors.InvalidProfile;
         if (current is not null && accountType != current.AccountType && current.Status != "onboarding") return ProviderErrors.AccountTypeLocked;
@@ -187,13 +204,14 @@ public sealed partial class ProviderOnboarding(
             return ProviderErrors.InvalidAccountTypeRequest;
         }
 
+        var clean = input with { BusinessName = toBusiness ? name : null, TeamSizeBand = toBusiness ? input.TeamSizeBand : null, Note = note };
+        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        await repository.LockAsync(providerId.Value, ct).ConfigureAwait(false);
         if (await repository.GetLatestAccountTypeRequestAsync(providerId.Value, ct).ConfigureAwait(false) is { Status: "pending" })
         {
             return ProviderErrors.AccountTypeRequestPending;
         }
 
-        var clean = input with { BusinessName = toBusiness ? name : null, TeamSizeBand = toBusiness ? input.TeamSizeBand : null, Note = note };
-        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
         await repository.CreateAccountTypeRequestAsync(providerId.Value, clean, clock.UtcNow, ct).ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
         return Result.Success();
@@ -247,12 +265,13 @@ public sealed partial class ProviderOnboarding(
             return ProviderErrors.InvalidVisitFeeRequest;
         }
 
+        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        await repository.LockAsync(providerId.Value, ct).ConfigureAwait(false);
         if (await repository.GetLatestVisitFeeRequestAsync(providerId.Value, ct).ConfigureAwait(false) is { Status: "pending" })
         {
             return ProviderErrors.VisitFeeRequestPending;
         }
 
-        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
         await repository.CreateVisitFeeRequestAsync(providerId.Value, profile.VisitFeePaise, profile.VisitFeeWaivedAbovePaise,
             input with { Reason = reason }, clock.UtcNow, ct).ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
@@ -275,7 +294,7 @@ public sealed partial class ProviderOnboarding(
         if (providerId is null) return ProviderErrors.NotStarted;
 
         var list = services ?? [];
-        if (list.Count is 0 or > MaxServices || list.Select(s => s.CategoryId).Distinct().Count() != list.Count)
+        if (list.Count is 0 or > MaxServices || list.Any(s => s is null) || list.Select(s => s.CategoryId).Distinct().Count() != list.Count)
         {
             return ProviderErrors.InvalidServices;
         }
@@ -417,6 +436,11 @@ public sealed partial class ProviderOnboarding(
     public async Task<Result> SubmitAsync(CancellationToken ct)
     {
         var userId = currentUser.RequireUserId();
+        var providerId = await RequireProviderIdAsync(ct).ConfigureAwait(false);
+        if (providerId is null) return ProviderErrors.NotStarted;
+
+        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        await repository.LockAsync(providerId.Value, ct).ConfigureAwait(false);
         var state = await GetStateAsync(ct).ConfigureAwait(false);
         if (!state.Started || state.Application is null) return ProviderErrors.NotStarted;
 
@@ -424,7 +448,6 @@ public sealed partial class ProviderOnboarding(
         if (allowed.IsFailure) return allowed;
         if (!state.Completion.IsComplete) return ProviderErrors.Incomplete;
 
-        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
         await repository.SetApplicationStatusAsync(state.Application.Id, state.Application.Status, ApplicationStatus.Submitted, userId, null,
             clock.UtcNow, ct).ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
@@ -444,6 +467,15 @@ public sealed partial class ProviderOnboarding(
         if (application is null) return ProviderErrors.NotStarted;
         if (!ApplicationStatus.IsEditable(application.Status)) return VerificationErrors.NotEditable;
         return application.Id;
+    }
+
+    /// <summary>Straight-line distance between two points on the Earth.</summary>
+    private static double DistanceKm((double Latitude, double Longitude) a, (double Latitude, double Longitude) b)
+    {
+        static double Rad(double degrees) => degrees * Math.PI / 180;
+        var h = Math.Pow(Math.Sin(Rad(b.Latitude - a.Latitude) / 2), 2)
+            + Math.Cos(Rad(a.Latitude)) * Math.Cos(Rad(b.Latitude)) * Math.Pow(Math.Sin(Rad(b.Longitude - a.Longitude) / 2), 2);
+        return 2 * 6371 * Math.Asin(Math.Sqrt(h));
     }
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

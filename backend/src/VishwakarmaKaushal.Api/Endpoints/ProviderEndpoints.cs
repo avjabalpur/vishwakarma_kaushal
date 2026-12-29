@@ -104,7 +104,7 @@ internal static class ProviderEndpoints
             .WithSummary("Withdraws the visit charge request still waiting for our team.");
 
         me.MapPut("/services", async Task<Results<NoContent, ProblemHttpResult>> (SetProviderServicesRequest b, ProviderOnboarding o, HttpContext http, CancellationToken ct) =>
-                NoContentOr(await o.SetServicesAsync(b.Services?.Select(s => new ServiceInput(s.CategoryId, s.PricingType, s.PriceMinPaise,
+                NoContentOr(await o.SetServicesAsync(b.Services?.Select(s => s is null ? null! : new ServiceInput(s.CategoryId, s.PricingType, s.PriceMinPaise,
                     s.PriceMaxPaise, s.Unit, s.Notes)).ToList(), ct), http))
             .RequirePermission(Permissions.ProviderProfileManage)
             .WithSummary("Replaces the offered services and prices (amounts in paise). Services left out are deactivated.");

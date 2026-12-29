@@ -32,12 +32,14 @@ public sealed class PortfolioRepository(DbSession session) : IPortfolioRepositor
             photos.Where(f => f.ProjectId == p.Id).Select(f => new PortfolioPhoto(f.FileId, f.Caption)).ToList())).ToList();
     }
 
-    public async Task<int> CountProjectsAsync(Guid providerId, CancellationToken ct) =>
-        // Locks the professional's row so two projects added at once cannot pass the limit together.
-        (await QueryAsync<int>("""
-            SELECT count(*)::int FROM portfolio_projects
-            WHERE provider_id = (SELECT id FROM providers WHERE id = @Id FOR UPDATE)
-            """, new { Id = providerId }, ct).ConfigureAwait(false))[0];
+    public async Task<int> CountProjectsAsync(Guid providerId, CancellationToken ct)
+    {
+        // Locks the professional's row so two projects added at once cannot pass the limit together. The lock is its own
+        // statement: a statement that waits for a lock still counts the rows as they were before it waited.
+        await QueryAsync<Guid>("SELECT id FROM providers WHERE id = @Id FOR UPDATE", new { Id = providerId }, ct).ConfigureAwait(false);
+        return (await QueryAsync<int>("SELECT count(*)::int FROM portfolio_projects WHERE provider_id = @Id", new { Id = providerId }, ct)
+            .ConfigureAwait(false))[0];
+    }
 
     public async Task<bool> ServiceExistsAsync(Guid categoryId, CancellationToken ct) =>
         (await QueryAsync<bool>("SELECT EXISTS (SELECT 1 FROM categories WHERE id = @Id AND is_active)", new { Id = categoryId }, ct)
@@ -69,15 +71,18 @@ public sealed class PortfolioRepository(DbSession session) : IPortfolioRepositor
         return keys;
     }
 
-    public async Task<PortfolioProjectState?> LockAsync(Guid projectId, CancellationToken ct) =>
-        (await QueryAsync<StateRow>("""
+    public async Task<PortfolioProjectState?> LockAsync(Guid projectId, CancellationToken ct)
+    {
+        // Lock first, then read, so the photo count includes a photo added while waiting for the lock.
+        await QueryAsync<Guid>("SELECT id FROM portfolio_projects WHERE id = @Id FOR UPDATE", new { Id = projectId }, ct).ConfigureAwait(false);
+        return (await QueryAsync<StateRow>("""
             SELECT pp.id AS Id, pp.provider_id AS ProviderId, p.user_id AS OwnerUserId, pp.title AS Title, pp.status AS Status,
                    pp.hidden_reason AS HiddenReason, (SELECT count(*)::int FROM work_photos w WHERE w.project_id = pp.id) AS PhotoCount
             FROM portfolio_projects pp JOIN providers p ON p.id = pp.provider_id
             WHERE pp.id = @Id
-            FOR UPDATE OF pp
             """, new { Id = projectId }, ct).ConfigureAwait(false))
         .Select(r => new PortfolioProjectState(r.Id, r.ProviderId, r.OwnerUserId, r.Title, r.Status, r.HiddenReason, r.PhotoCount)).FirstOrDefault();
+    }
 
     public Task AddPhotoAsync(Guid projectId, Guid providerId, Guid ownerUserId, string storageKey, string contentType, long sizeBytes, string? caption,
         DateTimeOffset now, CancellationToken ct) =>

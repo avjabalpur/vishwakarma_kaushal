@@ -621,7 +621,8 @@ CREATE TABLE verification_documents (
 CREATE INDEX ix_verification_documents_app ON verification_documents (application_id);
 ```
 
-- Each submission attempt is its own application. A rejected provider who reapplies gets a **new** application; the old one and its documents stay for reviewers (documents are never deleted, section 14).
+- Each submission attempt is its own application. A rejected provider who reapplies gets a **new** application; the old one and its documents stay for reviewers (documents are never deleted, section 14). Reapplying is possible only while the profile is not approved (`providers.status` = `onboarding`).
+- Checked by the API (2026-12-30): listed prices are ₹1 to ₹1,00,00,000, and a GPS point is at most 100 km from the chosen city's centre.
 - Community details are stored **per application**, so reviewers see exactly what was submitted each time.
 
 ---

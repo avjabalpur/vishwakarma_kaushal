@@ -2,7 +2,7 @@
 
 Tested 2026-12-29 on a new database, commit `0f8d015`, web on `localhost:3000`, API on `localhost:5193`.
 Method: real Chrome driven by script (Playwright), plus direct API calls for negative cases.
-Status: every finding below was fixed on 2026-12-29 (H1, M6 and L1 with the Super Admin role, migration `0044`), except N1, which was found while checking the fixes and is **open**.
+Status: every finding below was fixed on 2026-12-29 (H1, M6 and L1 with the Super Admin role, migration `0044`), and N1, found while checking the fixes, on 2026-12-30.
 
 ## 1. Findings
 
@@ -56,7 +56,7 @@ Status: every finding below was fixed on 2026-12-29 (H1, M6 and L1 with the Supe
 
 | # | Finding | Where |
 |---|---|---|
-| N1 | On the public website at 320px, the header is 31px too wide for a signed-in person, so the page scrolls sideways. Signed out it fits. | `site-header.tsx` |
+| N1 (fixed) | On the public website at 320px, the header is 31px too wide for a signed-in person, so the page scrolls sideways. Signed out it fits. | `site-header.tsx` |
 
 ### Rules added with the fixes
 

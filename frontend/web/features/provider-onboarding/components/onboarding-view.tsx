@@ -64,7 +64,7 @@ export async function OnboardingView({ requestedStep }: { requestedStep?: string
       {state.application?.status === "changes_requested" && (
         <ChangesRequestedBanner reason={state.application.decisionReason} />
       )}
-      <div className="grid gap-6 lg:grid-cols-[16rem_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
         <aside className="lg:sticky lg:top-24 lg:self-start">
           <OnboardingStepper state={state} current={step} />
         </aside>

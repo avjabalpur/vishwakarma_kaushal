@@ -19,9 +19,9 @@ export function SiteHeader({ account, accountFallback }: SiteHeaderProps) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/80">
-      <Container className="relative flex h-16 items-center justify-between gap-3">
+      <Container className="relative flex h-16 items-center justify-between gap-2 sm:gap-3">
         <Wordmark />
-        <nav aria-label={t("mainNavigation")} className="hidden md:block">
+        <nav aria-label={t("mainNavigation")} className="hidden lg:block">
           <ul className="flex items-center gap-1">
             {mainNavigation.map((item) => (
               <li key={item.href}>
@@ -36,7 +36,7 @@ export function SiteHeader({ account, accountFallback }: SiteHeaderProps) {
           </ul>
         </nav>
         <div className="flex items-center gap-1">
-          <LanguageSwitcher className="hidden md:inline-flex" />
+          <LanguageSwitcher className="hidden lg:inline-flex" />
           <Suspense fallback={accountFallback}>{account}</Suspense>
           <MobileNavigation />
         </div>

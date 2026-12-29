@@ -64,7 +64,7 @@ var app = builder.Build();
 await app.Services.MigrateDatabaseAsync(app.Lifetime.ApplicationStopping);
 
 app.UseForwardedHeaders(); // first: everything after sees the real client address
-app.UseExceptionHandler(new ExceptionHandlerOptions { StatusCodeSelector = UnstorableText.StatusFor });
+app.UseExceptionHandler(new ExceptionHandlerOptions { StatusCodeSelector = BadRequestErrors.StatusFor });
 app.UseStatusCodePages();
 app.UseCors();
 app.UseCookieCsrfProtection();

@@ -10,10 +10,10 @@ public static class VisitFee
     /// <summary>The highest visit charge, in paise (₹1,00,000).</summary>
     public const long MaxPaise = 10_000_000;
 
-    /// <summary>Same rules as the database CHECK constraints: amounts above ₹0, and a waiver only with a visit charge.</summary>
+    /// <summary>The database CHECK constraints (amounts above ₹0, a waiver only with a visit charge) plus the highest amounts.</summary>
     public static bool IsValid(long? visitFeePaise, long? waivedAbovePaise) =>
         visitFeePaise is null or (> 0 and <= MaxPaise)
-        && (waivedAbovePaise is null || (visitFeePaise is not null && waivedAbovePaise > 0));
+        && (waivedAbovePaise is null || (visitFeePaise is not null && waivedAbovePaise is > 0 and <= PricingTypes.MaxPricePaise));
 
     /// <summary>
     /// What the customer pays for the visit, in paise: nothing when the work is booked in the same visit and costs

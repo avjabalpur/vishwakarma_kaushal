@@ -99,7 +99,7 @@ public interface IFeedbackRepository
 {
     Task AddAsync(NewFeedback feedback, CancellationToken ct);
 
-    /// <summary>How many messages the person sent since <paramref name="since"/>.</summary>
+    /// <summary>How many messages the person sent since <paramref name="since"/>. Locks the person until the transaction ends.</summary>
     Task<int> CountSinceAsync(Guid userId, DateTimeOffset since, CancellationToken ct);
 
     /// <summary>The person's own messages, newest first.</summary>

@@ -17,9 +17,13 @@ public sealed class FeedbackRepository(DbSession session) : IFeedbackRepository
             """, new { feedback.Id, feedback.UserId, feedback.Kind, feedback.Message, feedback.Source, feedback.Now }, ct);
     }
 
-    public async Task<int> CountSinceAsync(Guid userId, DateTimeOffset since, CancellationToken ct) =>
-        (await QueryAsync<int>("SELECT count(*)::int FROM app_feedback WHERE user_id = @UserId AND created_at > @Since",
+    public async Task<int> CountSinceAsync(Guid userId, DateTimeOffset since, CancellationToken ct)
+    {
+        // Locks the person's row so messages sent at once cannot pass the limit together.
+        await QueryAsync<Guid>("SELECT id FROM users WHERE id = @UserId FOR NO KEY UPDATE", new { UserId = userId }, ct).ConfigureAwait(false);
+        return (await QueryAsync<int>("SELECT count(*)::int FROM app_feedback WHERE user_id = @UserId AND created_at > @Since",
             new { UserId = userId, Since = since }, ct).ConfigureAwait(false))[0];
+    }
 
     public async Task<PagedResult<MyFeedback>> ListForUserAsync(Guid userId, ListQuery list, PageRequest page, CancellationToken ct)
     {

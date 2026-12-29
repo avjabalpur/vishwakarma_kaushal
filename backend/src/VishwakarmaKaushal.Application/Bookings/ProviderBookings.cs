@@ -34,7 +34,7 @@ public sealed class ProviderBookings(
     public const int MaxCodeAttempts = 5;
 
     /// <summary>Largest quotation: ₹1,00,00,000.</summary>
-    public const long MaxQuotationPaise = 1_00_00_000L * 100;
+    public const long MaxQuotationPaise = PricingTypes.MaxPricePaise;
 
     public async Task<Result<PagedResult<BookingListItem>>> ListAsync(bool active, ListQuery list, PageRequest page, CancellationToken ct)
     {
@@ -51,7 +51,7 @@ public sealed class ProviderBookings(
     {
         var (providerId, error) = await OwnProviderAsync(ct).ConfigureAwait(false);
         if (error is not null) return error;
-        if (await commissionLedger.IsBlockedAsync(providerId, ct).ConfigureAwait(false)) return CommissionErrors.Blocked;
+        if (await NewWorkErrorAsync(providerId, ct).ConfigureAwait(false) is { } newWorkError) return newWorkError;
 
         var now = clock.UtcNow;
         await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
@@ -100,6 +100,11 @@ public sealed class ProviderBookings(
         var booking = await bookings.LockAsync(bookingId, ct).ConfigureAwait(false);
         if (booking is null || booking.ProviderId != providerId) return BookingErrors.NotFound;
         if (!BookingStatus.AllowsTimeProposal(booking.Status)) return BookingErrors.WrongStatus;
+        if (booking.Status == BookingStatus.Requested && await NewWorkErrorAsync(providerId, ct).ConfigureAwait(false) is { } newWorkError)
+        {
+            return newWorkError;
+        }
+
         if (booking.Status == BookingStatus.Confirmed && booking.ScheduledDate == date && booking.TimeSlot == timeSlot)
         {
             return BookingErrors.InvalidProposal;
@@ -415,10 +420,11 @@ public sealed class ProviderBookings(
         var contentType = buffer.Length is 0 or > FileRules.MaxPhotoBytes
             ? null
             : FileRules.DetectContentType(buffer.GetBuffer().AsSpan(0, (int)Math.Min(buffer.Length, 16)));
-        if (contentType is not null && FileRules.PhotoTypes.Contains(contentType)) return (buffer, contentType);
-
+        var stripped = contentType is not null && FileRules.PhotoTypes.Contains(contentType)
+            ? ImageMetadata.Strip(buffer.GetBuffer().AsSpan(0, (int)buffer.Length), contentType) // GPS location, camera
+            : null;
         await buffer.DisposeAsync().ConfigureAwait(false);
-        return null;
+        return stripped is null ? null : (new MemoryStream(stripped, writable: false), contentType!);
     }
 
     private static bool IsWithinYear(DateOnly? date, DateOnly today) =>
@@ -428,6 +434,17 @@ public sealed class ProviderBookings(
     {
         var providerId = await providers.GetProviderIdAsync(currentUser.RequireUserId(), ct).ConfigureAwait(false);
         return providerId is null ? (Guid.Empty, ProviderErrors.NotStarted) : (providerId.Value, null);
+    }
+
+    /// <summary>
+    /// Why the professional cannot take new work: suspended, or blocked for an overdue platform fee. Work they already
+    /// accepted is not affected.
+    /// </summary>
+    private async Task<Error?> NewWorkErrorAsync(Guid providerId, CancellationToken ct)
+    {
+        var profile = await providers.GetProfileAsync(providerId, ct).ConfigureAwait(false);
+        if (profile?.Status != "approved") return ProviderErrors.Suspended;
+        return await commissionLedger.IsBlockedAsync(providerId, ct).ConfigureAwait(false) ? CommissionErrors.Blocked : null;
     }
 
     private async Task<Result> ChangeAsync(Guid bookingId, string from, string to, string notification, string? note,

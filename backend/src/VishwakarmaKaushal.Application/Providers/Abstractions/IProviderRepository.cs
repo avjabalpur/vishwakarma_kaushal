@@ -5,6 +5,9 @@ public interface IProviderRepository
 {
     Task<Guid?> GetProviderIdAsync(Guid userId, CancellationToken ct);
 
+    /// <summary>Locks the professional's row until the transaction ends, so the same action sent twice runs one after the other.</summary>
+    Task LockAsync(Guid providerId, CancellationToken ct);
+
     Task<ProviderProfileDto?> GetProfileAsync(Guid providerId, CancellationToken ct);
 
     Task<IReadOnlyList<ProviderServiceDto>> GetServicesAsync(Guid providerId, CancellationToken ct);
@@ -20,8 +23,8 @@ public interface IProviderRepository
 
     Task<IReadOnlyList<EvidenceTypeDto>> GetEvidenceTypesAsync(CancellationToken ct);
 
-    /// <summary>Creates the provider profile, grants the provider role, and opens a draft application.</summary>
-    Task<Guid> CreateProviderAsync(Guid userId, string displayName, DateTimeOffset now, CancellationToken ct);
+    /// <summary>Creates the provider profile, grants the provider role, and opens a draft application. Null when one exists already.</summary>
+    Task<Guid?> CreateProviderAsync(Guid userId, string displayName, DateTimeOffset now, CancellationToken ct);
 
     Task<Guid> CreateDraftApplicationAsync(Guid providerId, DateTimeOffset now, CancellationToken ct);
 

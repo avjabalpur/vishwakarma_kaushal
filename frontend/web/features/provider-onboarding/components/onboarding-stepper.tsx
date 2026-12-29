@@ -22,7 +22,7 @@ export async function OnboardingStepper({
           const done = stepDone(state, step);
           const active = step === current;
           return (
-            <li key={step} className="shrink-0">
+            <li key={step} className="relative shrink-0">
               <Link
                 href={{ pathname: ONBOARDING_PATH, query: { step } }}
                 aria-current={active ? "step" : undefined}

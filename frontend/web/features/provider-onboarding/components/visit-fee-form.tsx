@@ -62,6 +62,7 @@ export function VisitFeeForm({ profile }: { profile: ProviderProfile }) {
           type="number"
           inputMode="numeric"
           min={1}
+          max={10000000}
           value={waivedAbove}
           disabled={!hasFee}
           onChange={(e) => setWaivedAbove(e.target.value)}

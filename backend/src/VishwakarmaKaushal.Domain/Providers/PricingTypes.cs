@@ -17,7 +17,13 @@ public static class PricingTypes
     /// <summary>The pricing a service can use now.</summary>
     public static readonly IReadOnlySet<string> All = new HashSet<string> { PerHour, PerDay, Fixed, PerUnit, StartingFrom, OnInspection };
 
-    /// <summary>Same rules as the database CHECK constraints, so the user gets a clear message first.</summary>
+    /// <summary>The lowest listed price, in paise (₹1).</summary>
+    public const long MinPricePaise = 100;
+
+    /// <summary>The highest listed price, in paise (₹1,00,00,000), the same as the largest quotation.</summary>
+    public const long MaxPricePaise = 1_00_00_000L * 100;
+
+    /// <summary>The database CHECK constraints plus the price limits, so the user gets a clear message first.</summary>
     public static Result Validate(string? pricingType, long? minPaise, long? maxPaise, string? unit)
     {
         if (pricingType is null || !All.Contains(pricingType))
@@ -25,12 +31,12 @@ public static class PricingTypes
             return ProviderErrors.InvalidPricing;
         }
 
-        if (pricingType != OnInspection && (minPaise is null or < 0))
+        if (pricingType != OnInspection && (minPaise is null or < MinPricePaise or > MaxPricePaise))
         {
             return ProviderErrors.InvalidPricing;
         }
 
-        if (maxPaise is not null && (minPaise is null || maxPaise < minPaise))
+        if (maxPaise is not null && (minPaise is null || maxPaise < minPaise || maxPaise > MaxPricePaise))
         {
             return ProviderErrors.InvalidPricing;
         }
@@ -50,6 +56,13 @@ public static class ProviderErrors
         Error.NotFound("provider.not_started", "Start your professional registration first.");
 
     public static readonly Error AlreadyStarted = Error.Conflict("provider.already_started", "You have already started registration.");
+
+    public static readonly Error ReapplyNotNeeded = Error.Conflict(
+        "provider.reapply_not_needed", "You can only apply again after a registration that was not approved.");
+
+    public static readonly Error LocationTooFar = Error.Validation(
+        "provider.location_too_far",
+        "Your current location is more than 100 km from the city you chose, so customers there could not find you. Choose the city you are in.");
 
     public static readonly Error CityUnavailable = Error.Validation(
         "provider.city_unavailable", "Registration is not open in this city yet. Choose a city from the list.");
@@ -99,11 +112,11 @@ public static class ProviderErrors
 
     public static readonly Error InvalidPricing = Error.Validation(
         "provider.invalid_pricing",
-        "Check the prices: enter a starting price (unless priced after inspection), a maximum not below it, and a unit for per-unit pricing.");
+        "Check the prices: enter a price from ₹1 to ₹1,00,00,000 (unless priced after inspection), a maximum not below it, and a unit for per-unit pricing.");
 
     public static readonly Error InvalidVisitFee = Error.Validation(
         "provider.invalid_visit_fee",
-        "Enter a visit charge from ₹1 to ₹1,00,000, or leave it empty for free visits. The work amount above which the visit is free needs a visit charge and must be above ₹0.");
+        "Enter a visit charge from ₹1 to ₹1,00,000, or leave it empty for free visits. The work amount above which the visit is free needs a visit charge and must be from ₹1 to ₹1,00,00,000.");
 
     public static readonly Error InvalidServices =
         Error.Validation("provider.invalid_services", "Choose at least one service (up to 30), each only once, from the service list.");

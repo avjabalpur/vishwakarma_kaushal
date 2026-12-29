@@ -210,7 +210,8 @@ function ServiceRow({
                 label={t("priceMin")}
                 type="number"
                 inputMode="numeric"
-                min={0}
+                min={1}
+                max={10000000}
                 value={draft.min}
                 onChange={(e) => onUpdate({ min: e.target.value })}
                 required
@@ -219,7 +220,8 @@ function ServiceRow({
                 label={t("priceMax")}
                 type="number"
                 inputMode="numeric"
-                min={0}
+                min={1}
+                max={10000000}
                 value={draft.max}
                 onChange={(e) => onUpdate({ max: e.target.value })}
               />

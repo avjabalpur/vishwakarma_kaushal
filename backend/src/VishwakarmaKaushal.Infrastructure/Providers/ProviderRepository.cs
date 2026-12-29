@@ -95,11 +95,17 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
             ORDER BY e.sort_order
             """, new { }, ct).ConfigureAwait(false);
 
-    public async Task<Guid> CreateProviderAsync(Guid userId, string displayName, DateTimeOffset now, CancellationToken ct)
+    public Task LockAsync(Guid providerId, CancellationToken ct) =>
+        QueryAsync<Guid>("SELECT id FROM providers WHERE id = @Id FOR UPDATE", new { Id = providerId }, ct);
+
+    public async Task<Guid?> CreateProviderAsync(Guid userId, string displayName, DateTimeOffset now, CancellationToken ct)
     {
         var id = Guid.CreateVersion7(now);
+        var created = await QueryAsync<Guid>("INSERT INTO providers (id, user_id) VALUES (@Id, @UserId) ON CONFLICT (user_id) DO NOTHING RETURNING id",
+            new { Id = id, UserId = userId }, ct).ConfigureAwait(false);
+        if (created.Count == 0) return null;
+
         await ExecuteAsync("""
-            INSERT INTO providers (id, user_id) VALUES (@Id, @UserId);
             UPDATE users SET display_name = @Name WHERE id = @UserId;
             INSERT INTO provider_languages (provider_id, locale) VALUES (@Id, 'hi'), (@Id, 'en');
             INSERT INTO user_roles (user_id, role_code) VALUES (@UserId, 'provider') ON CONFLICT DO NOTHING;
@@ -333,7 +339,9 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
     public async Task<IReadOnlyList<string>> AddDocumentAsync(Guid userId, Guid applicationId, Guid evidenceTypeId, string evidenceCategory,
         string storageKey, string contentType, long sizeBytes, DateTimeOffset now, CancellationToken ct)
     {
-        // One document per evidence type: the previous upload of this type is replaced.
+        // One document per evidence type: the previous upload of this type is replaced. The application is locked first,
+        // so two uploads at once cannot both stay.
+        await QueryAsync<Guid>("SELECT id FROM verification_applications WHERE id = @Id FOR UPDATE", new { Id = applicationId }, ct).ConfigureAwait(false);
         var replaced = await QueryAsync<string>("""
             WITH old AS (
               DELETE FROM verification_documents WHERE application_id = @ApplicationId AND evidence_type_id = @EvidenceTypeId

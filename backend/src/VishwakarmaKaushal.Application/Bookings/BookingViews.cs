@@ -156,12 +156,16 @@ public sealed class BookingViews(
         var contentType = FileRules.DetectContentType(buffer.GetBuffer().AsSpan(0, (int)Math.Min(buffer.Length, 16)));
         if (contentType is null || !FileRules.PhotoTypes.Contains(contentType)) return BookingErrors.InvalidPhoto;
 
-        buffer.Position = 0;
-        var key = await files.SaveAsync(buffer, "bookings", ct).ConfigureAwait(false);
+        // The exact address is only shared after accepting, so a GPS location in the photo must not give it away.
+        var stripped = ImageMetadata.Strip(buffer.GetBuffer().AsSpan(0, (int)buffer.Length), contentType);
+        if (stripped is null) return BookingErrors.InvalidPhoto;
+
+        using var cleanPhoto = new MemoryStream(stripped, writable: false);
+        var key = await files.SaveAsync(cleanPhoto, "bookings", ct).ConfigureAwait(false);
         try
         {
             await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
-            await bookings.AddPhotoAsync(bookingId, userId, photoKind, key, contentType, buffer.Length, clock.UtcNow, ct).ConfigureAwait(false);
+            await bookings.AddPhotoAsync(bookingId, userId, photoKind, key, contentType, stripped.Length, clock.UtcNow, ct).ConfigureAwait(false);
             await transaction.CommitAsync(ct).ConfigureAwait(false);
         }
         catch
