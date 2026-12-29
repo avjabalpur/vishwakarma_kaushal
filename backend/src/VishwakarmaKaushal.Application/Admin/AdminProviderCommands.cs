@@ -30,6 +30,9 @@ public sealed class AdminProviderCommands(
     ICurrentUser currentUser,
     IClock clock)
 {
+    /// <summary>The platform started in 2026: an earlier fee or kit date is a typing mistake.</summary>
+    private static readonly DateOnly EarliestRecordDate = new(2026, 1, 1);
+
     private static readonly HashSet<string> FeeMethods = new(StringComparer.Ordinal) { "cash", "upi", "bank_transfer", "cheque", "other" };
 
     /// <summary>Hides an approved professional from customers and stops new work. Existing bookings are kept.</summary>
@@ -244,9 +247,9 @@ public sealed class AdminProviderCommands(
         var valid = fee.Status is "received" or "waived"
             && fee.Reference?.Length is null or <= 100
             && fee.Note?.Length is null or <= 500
-            && (!received || (fee.AmountPaise is >= 0 and <= 100_000_000
+            && (!received || (fee.AmountPaise is > 0 and <= 100_000_000
                               && fee.Method is not null && FeeMethods.Contains(fee.Method)
-                              && fee.ReceivedOn is { } on && on <= Tomorrow()));
+                              && fee.ReceivedOn is { } on && on >= EarliestRecordDate && on <= Tomorrow()));
         if (!valid) return AdminErrors.InvalidJoiningFee;
         if (!received) fee = fee with { AmountPaise = null, Method = null, Reference = null, ReceivedOn = null };
 
@@ -270,14 +273,16 @@ public sealed class AdminProviderCommands(
         var adminId = currentUser.RequireUserId();
         var kit = input with { Note = Clean(input.Note) };
         var valid = kit.Status is "sent" or "delivered"
-            && kit.SentOn is { } sent && sent <= Tomorrow()
+            && kit.SentOn is { } sent && sent >= EarliestRecordDate && sent <= Tomorrow()
             && kit.Note?.Length is null or <= 500
             && (kit.Status == "sent"
                 ? kit.DeliveredOn is null
                 : kit.DeliveredOn is { } delivered && delivered >= sent && delivered <= Tomorrow());
         if (!valid) return AdminErrors.InvalidWelcomeKit;
 
-        if (await repository.GetProviderStatusAsync(providerId, ct).ConfigureAwait(false) is null) return AdminErrors.ProviderNotFound;
+        var provider = await repository.GetProviderStatusAsync(providerId, ct).ConfigureAwait(false);
+        if (provider is null) return AdminErrors.ProviderNotFound;
+        if (provider.Value.Status != "approved") return AdminErrors.WelcomeKitNeedsApproval;
 
         await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
         await repository.UpsertWelcomeKitAsync(providerId, kit, adminId, clock.UtcNow, ct).ConfigureAwait(false);

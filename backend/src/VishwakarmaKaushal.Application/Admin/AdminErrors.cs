@@ -57,7 +57,10 @@ public static class AdminErrors
     public static readonly Error RoleExists = Error.Conflict("admin.role_exists", "A role with this code already exists.");
 
     public static readonly Error InvalidRoleCode =
-        Error.Validation("admin.invalid_role_code", "Use lowercase letters and underscores only, e.g. samaj_verifier.");
+        Error.Validation("admin.invalid_role_code", "Use lowercase letters and underscores only (max 60), e.g. samaj_verifier.");
+
+    public static readonly Error InvalidRoleText =
+        Error.Validation("admin.invalid_role_text", "Enter a name of up to 60 characters; the description can have up to 500.");
 
     public static readonly Error SystemRoleLocked =
         Error.Conflict("admin.system_role_locked", "System roles cannot be deleted, and the admin role's permissions cannot be reduced.");
@@ -70,7 +73,16 @@ public static class AdminErrors
 
     public static readonly Error InvalidCategory = Error.Validation(
         "admin.invalid_category",
-        "Slug must use lowercase letters, digits and hyphens; English and Hindi names are required (max 120 characters).");
+        "Slug must use lowercase letters, digits and hyphens (max 60 characters).");
+
+    public static readonly Error InvalidCategoryNames =
+        Error.Validation("admin.invalid_category_names", "Enter both the English and the Hindi name (max 120 characters each).");
+
+    public static readonly Error InvalidCategoryIcon =
+        Error.Validation("admin.invalid_category_icon", "The icon name can have up to 60 characters.");
+
+    public static readonly Error InvalidCategoryOrder =
+        Error.Validation("admin.invalid_category_order", "The order must be a whole number from 0 to 10000.");
 
     public static readonly Error ProviderNotFound = Error.NotFound("admin.provider_not_found", "Professional not found.");
 
@@ -87,11 +99,14 @@ public static class AdminErrors
 
     public static readonly Error InvalidJoiningFee = Error.Validation(
         "admin.invalid_joining_fee",
-        "Choose received or waived. For received, enter the amount, how it was paid and the date (not in the future).");
+        "Choose received or waived. For received, enter an amount above ₹0, how it was paid and the date (from 2026 on, not in the future).");
 
     public static readonly Error InvalidWelcomeKit = Error.Validation(
         "admin.invalid_welcome_kit",
-        "Choose sent or delivered with a sent date (not in the future); delivered also needs a delivery date on or after it.");
+        "Choose sent or delivered with a sent date (from 2026 on, not in the future); delivered also needs a delivery date on or after it.");
+
+    public static readonly Error WelcomeKitNeedsApproval =
+        Error.Conflict("admin.welcome_kit_needs_approval", "A welcome kit can only be recorded for an approved professional.");
 
     public static readonly Error EvidenceTypeNotFound = Error.NotFound("admin.evidence_type_not_found", "Document type not found.");
 

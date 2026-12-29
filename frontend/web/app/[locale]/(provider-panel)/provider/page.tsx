@@ -8,7 +8,12 @@ import { ProviderDashboard } from "@/features/provider-panel/server";
 import { MyReferral } from "@/features/referrals/server";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getTranslations("providerPanel.dashboard"))("title") };
+  const [t, tLayout] = await Promise.all([
+    getTranslations("providerPanel.dashboard"),
+    getTranslations("layout"),
+  ]);
+  // The layout's title template applies only to the pages below this one.
+  return { title: { absolute: `${t("title")} | ${tLayout("providerPanel")}` } };
 }
 
 export default async function ProviderHomePage() {

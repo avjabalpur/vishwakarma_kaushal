@@ -83,6 +83,7 @@
     "statusTitle": "Account status",
     "block": "Block account",
     "blockHelp": "Signs the user out everywhere immediately and prevents new sign-ins.",
+    "blockConfirm": "Block this account now? You can unblock it later.",
     "unblock": "Unblock account",
     "statusLocked": "This person is an admin. Only a Super Admin can block or unblock them."
   },
@@ -90,9 +91,10 @@
     "title": "Roles & permissions",
     "description": "Add roles (for example a samaj verifier) and choose what each role can do.",
     "system": "System role",
-    "users": "{count} users",
+    "users": "{count, plural, one {# user} other {# users}}",
     "savePermissions": "Save permissions",
     "deleteRole": "Delete role",
+    "deleteConfirm": "Delete the role “{name}”? This cannot be undone.",
     "createTitle": "Create a role",
     "code": "Code",
     "codeHint": "Lowercase letters and underscores, e.g. samaj_verifier",
@@ -101,6 +103,24 @@
     "create": "Create role",
     "superAdminOnly": "Super Admin only",
     "superAdminLocked": "This role cannot be changed. Give it only to people you trust with full control."
+  },
+  "systemRoles": {
+    "customer": {
+      "name": "Customer",
+      "description": "Anyone who signs up. Can request and book services."
+    },
+    "provider": {
+      "name": "Provider",
+      "description": "A professional who has started onboarding. Listing and taking work also require an approved application."
+    },
+    "admin": {
+      "name": "Administrator",
+      "description": "Full platform administration."
+    },
+    "super_admin": {
+      "name": "Super Admin",
+      "description": "Adds and removes admins, manages roles and changes settings, on top of everything an administrator can do."
+    }
   },
   "permissions": {
     "marketplace_request_create": "Create service requests",
@@ -127,7 +147,12 @@
     "verification_types_manage": "Manage verification document types",
     "announcements_manage": "Create and change announcements",
     "promotions_manage": "Create and change promotion QR codes",
-    "referrals_manage": "Set referral rewards and welcome offers; settle and cancel rewards"
+    "referrals_manage": "Set referral rewards and welcome offers; settle and cancel rewards",
+    "feedback_create": "Send feedback and suggestions",
+    "feedback_manage": "Read and answer feedback",
+    "marketplace_booking_manage": "See all bookings and cancel open ones",
+    "commission_view": "View commission balances and ledgers",
+    "commission_manage": "Record payments and payouts; correct commission entries"
   },
   "categories": {
     "title": "Services",
@@ -136,10 +161,11 @@
     "nameHi": "Hindi name",
     "slug": "Slug",
     "slugHint": "Lowercase letters, digits and hyphens, e.g. gate-repair",
+    "invalidOrder": "Enter a whole number from 0 to {max}.",
     "sortOrder": "Order",
     "active": "Active",
     "inactive": "Hidden",
-    "services": "{count} services",
+    "services": "{count, plural, one {# service} other {# services}}",
     "addTrade": "Add a trade",
     "addService": "Add a service",
     "create": "Add",

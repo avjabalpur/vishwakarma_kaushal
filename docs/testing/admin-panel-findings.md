@@ -2,7 +2,7 @@
 
 Tested 2026-12-29 on a new database, commit `0f8d015`, web on `localhost:3000`, API on `localhost:5193`.
 Method: real Chrome driven by script (Playwright), plus direct API calls for negative cases.
-Status: H1, M6 and L1 were fixed on 2026-12-29 with the Super Admin role (migration `0044`), and M1 to M5 the same day; everything else is **open**.
+Status: every finding below was fixed on 2026-12-29 (H1, M6 and L1 with the Super Admin role, migration `0044`), except N1, which was found while checking the fixes and is **open**.
 
 ## 1. Findings
 
@@ -28,29 +28,44 @@ Status: H1, M6 and L1 were fixed on 2026-12-29 with the Super Admin role (migrat
 | # | Finding | Where |
 |---|---|---|
 | L1 (fixed) | API returns 500 instead of 400 for `null` inside `roles` or `permissions`. | `AdminRoleCommands.Normalize`, `AdminUserCommands.SetRolesAsync` |
-| L2 | All 10 admin lists tested return 500 for a very large `page` (integer overflow) and for a NUL character (`%00`) in `search`. | `PageRequest.Skip` in `Paging.cs`; list search |
-| L3 | No limits on service sort order (negative, 2147483647) or icon (5,000 characters), role code (300) or role description (5,000). | `AdminCategoryCommands`, `AdminRoleCommands` |
-| L4 | A service sort order that is not a number (`abc`) is silently saved as 0. | `categories-manager.tsx` |
-| L5 | An unknown user, professional or application says "You don't have permission to see this" instead of "not found". | `user-detail.tsx`, `provider-detail.tsx`, `application-review.tsx` |
-| L6 | An unknown booking, or a wrong admin address, shows a plain unbranded English 404 with no menu. There is no `not-found.tsx`. | `app/[locale]` |
-| L7 | At 320px the Professionals page scrolls sideways by 40px (the filter leaves its card) and the Audit log by 18px. | `providers-filter.tsx`, audit list |
-| L8 | Delete role acts at once with no confirmation; so does Block account. | `roles-manager.tsx`, `user-status-actions.tsx` |
-| L9 | Joining fee can be recorded as "received" with ₹0 or dated 1900. | `AdminProviderCommands.RecordJoiningFeeAsync` |
-| L10 | A welcome kit can be recorded for a rejected professional (API). | `AdminProviderCommands.RecordWelcomeKitAsync` |
-| L11 | Verification documents are served without `X-Content-Type-Options: nosniff`; other photos have it. | `VerificationEndpoints.OpenDocumentAsync` |
-| L12 | In Settings, ₹500.55 is confirmed as "₹501". | `settings-manager.tsx` |
+| L2 (fixed) | All 10 admin lists tested return 500 for a very large `page` (integer overflow) and for a NUL character (`%00`) in `search`. | `PageRequest.Skip` in `Paging.cs`; list search |
+| L3 (fixed) | No limits on service sort order (negative, 2147483647) or icon (5,000 characters), role code (300) or role description (5,000). | `AdminCategoryCommands`, `AdminRoleCommands` |
+| L4 (fixed) | A service sort order that is not a number (`abc`) is silently saved as 0. | `categories-manager.tsx` |
+| L5 (fixed) | An unknown user, professional or application says "You don't have permission to see this" instead of "not found". | `user-detail.tsx`, `provider-detail.tsx`, `application-review.tsx` |
+| L6 (fixed) | An unknown booking, or a wrong admin address, shows a plain unbranded English 404 with no menu. There is no `not-found.tsx`. | `app/[locale]` |
+| L7 (fixed) | At 320px the Professionals page scrolls sideways by 40px (the filter leaves its card) and the Audit log by 18px. | `providers-filter.tsx`, audit list |
+| L8 (fixed) | Delete role acts at once with no confirmation; so does Block account. | `roles-manager.tsx`, `user-status-actions.tsx` |
+| L9 (fixed) | Joining fee can be recorded as "received" with ₹0 or dated 1900. | `AdminProviderCommands.RecordJoiningFeeAsync` |
+| L10 (fixed) | A welcome kit can be recorded for a rejected professional (API). | `AdminProviderCommands.RecordWelcomeKitAsync` |
+| L11 (fixed) | Verification documents are served without `X-Content-Type-Options: nosniff`; other photos have it. | `VerificationEndpoints.OpenDocumentAsync` |
+| L12 (fixed) | In Settings, ₹500.55 is confirmed as "₹501". | `settings-manager.tsx` |
 
 ### Text and translation
 
 | # | Finding |
 |---|---|
-| T1 | Referral rules still say "This starts when customer bookings go live"; bookings are live. |
-| T2 | "1 users" on the Roles page. |
-| T3 | Raw codes `feedback.create` and `commission.view` in a user's permission list. |
-| T4 | Role names and descriptions stay in English in Hindi. |
-| T5 | Leaving a service name empty gives an error about the slug, which cannot be edited there. |
-| T6 | QR last scan shows "Dec 29, 2026"; everywhere else is "29 Dec 2026". |
-| T7 | The dashboard browser title ends in "Vishwakarma Kaushal"; other pages end in "Admin panel". |
+| T1 (fixed) | Referral rules still say "This starts when customer bookings go live"; bookings are live. |
+| T2 (fixed) | "1 users" on the Roles page. |
+| T3 (fixed) | Raw codes `feedback.create` and `commission.view` in a user's permission list. |
+| T4 (fixed) | Role names and descriptions stay in English in Hindi. |
+| T5 (fixed) | Leaving a service name empty gives an error about the slug, which cannot be edited there. |
+| T6 (fixed) | QR last scan shows "Dec 29, 2026"; everywhere else is "29 Dec 2026". |
+| T7 (fixed) | The dashboard browser title ends in "Vishwakarma Kaushal"; other pages end in "Admin panel". |
+
+### Found while checking the fixes
+
+| # | Finding | Where |
+|---|---|---|
+| N1 | On the public website at 320px, the header is 31px too wide for a signed-in person, so the page scrolls sideways. Signed out it fits. | `site-header.tsx` |
+
+### Rules added with the fixes
+
+- Service order is 0 to 10000 and the icon name up to 60 characters; role code and name up to 60, role description up to 500.
+- A received joining fee must be above ₹0 (use "waived" otherwise). Joining fee and welcome kit dates start at 1 January 2026.
+- A welcome kit can only be recorded while the professional is approved.
+- Amounts show paise everywhere when there are any (₹500.55); whole rupees look as before.
+- Text with a NUL character gets a 400 anywhere in the API.
+- Addresses with a dot (`/file.txt`) still show the plain 404, because they are treated as files.
 
 ## 2. What passed
 

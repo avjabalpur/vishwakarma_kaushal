@@ -53,7 +53,7 @@ export function UserRolesForm({ userId, allRoles, currentRoles }: UserRolesFormP
               checked={selected.includes(role.code)}
               onChange={() => toggle(role.code)}
             />
-            <span className="flex flex-col">
+            <span className="flex min-w-0 flex-col wrap-anywhere">
               <span className="font-semibold">{role.name}</span>
               {role.description && <span className="text-sm text-muted-foreground">{role.description}</span>}
             </span>

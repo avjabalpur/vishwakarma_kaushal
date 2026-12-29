@@ -20,9 +20,14 @@ public sealed partial class AdminRoleCommands(
         var adminId = currentUser.RequireUserId();
         var roleCode = code?.Trim() ?? string.Empty;
         var roleName = name?.Trim() ?? string.Empty;
-        if (!RoleCode().IsMatch(roleCode) || roleName.Length is 0 or > 60)
+        if (!RoleCode().IsMatch(roleCode) || roleCode.Length > 60)
         {
             return AdminErrors.InvalidRoleCode;
+        }
+
+        if (roleName.Length is 0 or > 60 || description?.Trim().Length > 500)
+        {
+            return AdminErrors.InvalidRoleText;
         }
 
         if (await repository.GetRoleAsync(roleCode, ct).ConfigureAwait(false) is not null)

@@ -6,7 +6,9 @@ import { PanelContentSkeleton } from "@/components/shared/panel-page-skeleton";
 import { AdminDashboard } from "@/features/admin";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getTranslations("admin.dashboard"))("title") };
+  const [t, tLayout] = await Promise.all([getTranslations("admin.dashboard"), getTranslations("layout")]);
+  // The layout's title template applies only to the pages below this one.
+  return { title: { absolute: `${t("title")} | ${tLayout("adminPanel")}` } };
 }
 
 export default async function AdminHomePage() {

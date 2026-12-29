@@ -18,9 +18,9 @@ public sealed partial class AdminCategoryCommands(IAdminWriteRepository reposito
     {
         ArgumentNullException.ThrowIfNull(input);
         var adminId = currentUser.RequireUserId();
-        if (!IsValid(input.Slug, input.NameEn, input.NameHi))
+        if (FindProblem(input.Slug, input.NameEn, input.NameHi, input.Icon, input.SortOrder ?? 0) is { } problem)
         {
-            return AdminErrors.InvalidCategory;
+            return problem;
         }
 
         if (input.ParentId is { } parentId)
@@ -70,9 +70,9 @@ public sealed partial class AdminCategoryCommands(IAdminWriteRepository reposito
         };
         if (updated.NameHi != existing.NameHi) updated = updated with { HindiReviewed = true };
 
-        if (!IsValid(updated.Slug, updated.NameEn, updated.NameHi))
+        if (FindProblem(updated.Slug, updated.NameEn, updated.NameHi, updated.Icon, updated.SortOrder) is { } problem)
         {
-            return AdminErrors.InvalidCategory;
+            return problem;
         }
 
         await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
@@ -83,10 +83,13 @@ public sealed partial class AdminCategoryCommands(IAdminWriteRepository reposito
         return Result.Success();
     }
 
-    private static bool IsValid(string? slug, string? nameEn, string? nameHi) =>
-        slug is not null && Slug().IsMatch(slug.Trim()) && slug.Trim().Length <= 60
-        && !string.IsNullOrWhiteSpace(nameEn) && nameEn.Trim().Length <= 120
-        && !string.IsNullOrWhiteSpace(nameHi) && nameHi.Trim().Length <= 120;
+    private static Error? FindProblem(string? slug, string? nameEn, string? nameHi, string? icon, int sortOrder)
+    {
+        if (slug is null || !Slug().IsMatch(slug.Trim()) || slug.Trim().Length > 60) return AdminErrors.InvalidCategory;
+        if (nameEn?.Trim().Length is not (>= 1 and <= 120) || nameHi?.Trim().Length is not (>= 1 and <= 120)) return AdminErrors.InvalidCategoryNames;
+        if (icon?.Trim().Length > 60) return AdminErrors.InvalidCategoryIcon;
+        return sortOrder is < 0 or > 10000 ? AdminErrors.InvalidCategoryOrder : null;
+    }
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 

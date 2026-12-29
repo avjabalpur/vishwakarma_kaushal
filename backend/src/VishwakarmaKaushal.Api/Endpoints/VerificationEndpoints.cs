@@ -50,6 +50,7 @@ internal static class VerificationEndpoints
         var result = await r.OpenDocumentAsync(id, ct);
         if (result.IsFailure) return result.Error!.ToProblem(http);
         http.Response.Headers.CacheControl = "private, no-store";
+        http.Response.Headers.XContentTypeOptions = "nosniff";
         return TypedResults.File(result.Value.Content, result.Value.ContentType);
     }
 }

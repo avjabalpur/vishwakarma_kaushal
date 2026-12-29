@@ -47,7 +47,7 @@ export function ProvidersFilter({
   }
 
   const select = (label: string, value: string, onChange: (v: string) => void, options: Option[]) => (
-    <label className="flex flex-col gap-1 text-sm font-medium">
+    <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">
       {label}
       <select value={value} onChange={(e) => onChange(e.target.value)} className={`${fieldClass} min-w-0`}>
         <option value="">{tCommon("all")}</option>
@@ -62,12 +62,12 @@ export function ProvidersFilter({
 
   return (
     <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
-      <label className="flex flex-col gap-1 text-sm font-medium sm:col-span-2">
+      <label className="flex min-w-0 flex-col gap-1 text-sm font-medium sm:col-span-2">
         {t("searchLabel")}
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className={fieldClass}
+          className={`${fieldClass} min-w-0`}
           inputMode="search"
         />
       </label>

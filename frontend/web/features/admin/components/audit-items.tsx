@@ -27,7 +27,9 @@ export async function AuditItems({ items }: { items: AuditLogItem[] }) {
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="text-sm">
-          <code className="rounded bg-background px-1.5 py-0.5 font-semibold">{item.action}</code>{" "}
+          <code className="rounded bg-background px-1.5 py-0.5 font-semibold wrap-anywhere">
+            {item.action}
+          </code>{" "}
           <span className="text-muted-foreground">
             {t("who")}: {item.actorPhone ? formatIndianPhone(item.actorPhone) : item.actorRole}
           </span>

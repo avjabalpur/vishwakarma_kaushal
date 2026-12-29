@@ -3,6 +3,7 @@
 import { Lock, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { ConfirmButton } from "@/components/shared/confirm-button";
 import { FormMessage } from "@/components/shared/form-message";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -86,8 +87,8 @@ function RoleCard({ role, permissions }: { role: RoleDto; permissions: Permissio
   return (
     <Card className="flex flex-col gap-4 p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-col">
-          <h2 className="flex items-center gap-2 text-lg font-bold">
+        <div className="flex min-w-0 flex-col wrap-anywhere">
+          <h2 className="flex flex-wrap items-center gap-2 text-lg font-bold">
             {role.name}
             {role.isSystem && (
               <Badge>
@@ -101,12 +102,11 @@ function RoleCard({ role, permissions }: { role: RoleDto; permissions: Permissio
           </p>
         </div>
         {!role.isSystem && (
-          <Button
-            variant="outline"
-            size="sm"
-            className="text-danger"
-            loading={remove.pending}
-            onClick={() =>
+          <ConfirmButton
+            question={t("deleteConfirm", { name: role.name })}
+            confirmLabel={t("deleteRole")}
+            pending={remove.pending}
+            onConfirm={() =>
               remove.run(() =>
                 browserApi.DELETE("/api/v1/admin/roles/{code}", { params: { path: { code: role.code } } }),
               )
@@ -114,7 +114,7 @@ function RoleCard({ role, permissions }: { role: RoleDto; permissions: Permissio
           >
             <Trash2 className="size-4" aria-hidden="true" />
             {t("deleteRole")}
-          </Button>
+          </ConfirmButton>
         )}
       </div>
       {locked && <p className="text-sm text-muted-foreground">{t("superAdminLocked")}</p>}
@@ -181,14 +181,22 @@ function CreateRoleForm({ permissions }: { permissions: PermissionDto[] }) {
           <Input
             label={t("code")}
             hint={t("codeHint")}
+            maxLength={60}
             value={code}
             onChange={(e) => setCode(e.target.value)}
             required
           />
-          <Input label={t("name")} value={name} onChange={(e) => setName(e.target.value)} required />
+          <Input
+            label={t("name")}
+            maxLength={60}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+          />
         </div>
         <Input
           label={t("roleDescription")}
+          maxLength={500}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
         />

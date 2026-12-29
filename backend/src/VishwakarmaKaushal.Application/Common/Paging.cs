@@ -22,7 +22,13 @@ public sealed class PaginationPolicy
 
     public int MaxPageSize { get; set; } = 50;
 
-    /// <summary>The page to read: missing values come from the policy; the page is at least 1 and the size 1 to MaxPageSize.</summary>
-    public PageRequest Request(int? page, int? pageSize) =>
-        new(Math.Max(1, page ?? DefaultPage), Math.Clamp(pageSize ?? DefaultPageSize, 1, MaxPageSize));
+    /// <summary>
+    /// The page to read: missing values come from the policy; the size is 1 to MaxPageSize and the page at least 1, and
+    /// never so large that the number of rows to skip overflows.
+    /// </summary>
+    public PageRequest Request(int? page, int? pageSize)
+    {
+        var size = Math.Clamp(pageSize ?? DefaultPageSize, 1, MaxPageSize);
+        return new PageRequest(Math.Clamp(page ?? DefaultPage, 1, int.MaxValue / size), size);
+    }
 }

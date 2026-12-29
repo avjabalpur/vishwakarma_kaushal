@@ -45,7 +45,7 @@
         "provider_provider": "Professional invites a professional"
       },
       "trigger": {
-        "customer": "Earned after the new customer's first completed booking. This starts when customer bookings go live.",
+        "customer": "Earned after the new customer's first completed booking.",
         "provider": "Earned when the new professional is approved."
       },
       "on": "On",

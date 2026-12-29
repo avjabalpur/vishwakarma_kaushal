@@ -1,13 +1,14 @@
 "use client";
 
 import { BarChart3, Pencil, Plus, QrCode } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { FormMessage } from "@/components/shared/form-message";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
+import { formatDate } from "@/lib/format-date";
 import { browserApi } from "@/services/api/browser-client";
 import { SCAN_PATH, type AdminPromoLink, type PromoLinkDay } from "../types/promo-link";
 import { PromoLinkForm, type PromoTrade } from "./promo-link-form";
@@ -87,7 +88,7 @@ function PromoLinkRow({
   siteUrl: string;
 }) {
   const t = useTranslations("promotions.admin");
-  const format = useFormatter();
+  const locale = useLocale();
   const [panel, setPanel] = useState<Panel>(null);
   const toggle = (next: Panel) => setPanel((current) => (current === next ? null : next));
   const shortUrl = `${siteUrl.replace(/\/$/, "")}${SCAN_PATH}/${link.code}`;
@@ -111,8 +112,7 @@ function PromoLinkRow({
           </span>
           <span className="text-xs text-muted-foreground">
             {t("scans", { total: Number(link.totalScans), recent: Number(link.scansLast30Days) })}
-            {link.lastScanOn &&
-              ` · ${t("lastScan", { date: format.dateTime(new Date(`${link.lastScanOn}T00:00:00`), { dateStyle: "medium" }) })}`}
+            {link.lastScanOn && ` · ${t("lastScan", { date: formatDate(link.lastScanOn, locale) })}`}
           </span>
         </div>
         <div className="flex gap-1">

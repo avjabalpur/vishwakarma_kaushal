@@ -211,7 +211,7 @@ export function JoiningFeeForm({
   }
 
   const rupees = Number(amount);
-  const valid = status === "waived" || (amount.trim() !== "" && rupees >= 0 && Boolean(receivedOn));
+  const valid = status === "waived" || (amount.trim() !== "" && rupees > 0 && Boolean(receivedOn));
 
   return (
     <form
@@ -253,7 +253,7 @@ export function JoiningFeeForm({
             label={t("amount")}
             prefix="₹"
             type="number"
-            min={0}
+            min={0.01}
             step="0.01"
             inputMode="decimal"
             required
