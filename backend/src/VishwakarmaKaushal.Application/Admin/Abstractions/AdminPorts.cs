@@ -59,6 +59,12 @@ public interface IAdminWriteRepository
 
     Task SetUserRolesAsync(Guid userId, IReadOnlyCollection<string> roleCodes, Guid grantedBy, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Whether an active Super Admin other than this user exists. Call inside a transaction: it also makes concurrent
+    /// Super Admin removals wait for each other, so two of them cannot remove each other.
+    /// </summary>
+    Task<bool> LockOtherSuperAdminExistsAsync(Guid userId, CancellationToken cancellationToken);
+
     Task SetUserStatusAsync(Guid userId, string status, CancellationToken cancellationToken);
 
     Task<RoleDto?> GetRoleAsync(string code, CancellationToken cancellationToken);

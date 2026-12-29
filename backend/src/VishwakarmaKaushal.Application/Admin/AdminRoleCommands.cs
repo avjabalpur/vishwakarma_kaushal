@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using VishwakarmaKaushal.Application.Admin.Abstractions;
+using VishwakarmaKaushal.Application.Auth;
 using VishwakarmaKaushal.Application.Auth.Abstractions;
 using VishwakarmaKaushal.Application.Common.Abstractions;
 using VishwakarmaKaushal.Domain.Common;
@@ -35,6 +36,11 @@ public sealed partial class AdminRoleCommands(
             return AdminErrors.UnknownPermission;
         }
 
+        if (permissionCodes.Intersect(Permissions.Reserved, StringComparer.Ordinal).Any())
+        {
+            return AdminErrors.ReservedPermission;
+        }
+
         await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
         await repository.CreateRoleAsync(roleCode, roleName, string.IsNullOrWhiteSpace(description) ? null : description.Trim(), ct).ConfigureAwait(false);
         await repository.SetRolePermissionsAsync(roleCode, permissionCodes, ct).ConfigureAwait(false);
@@ -54,13 +60,23 @@ public sealed partial class AdminRoleCommands(
             return AdminErrors.RoleNotFound;
         }
 
+        if (role.Code == Roles.SuperAdmin)
+        {
+            return AdminErrors.SuperAdminRoleLocked;
+        }
+
         var permissionCodes = Normalize(permissions);
         if (!await AllPermissionsExistAsync(permissionCodes, ct).ConfigureAwait(false))
         {
             return AdminErrors.UnknownPermission;
         }
 
-        // Safety: the admin role can gain permissions but never lose them (nobody could manage the system).
+        if (permissionCodes.Intersect(Permissions.Reserved, StringComparer.Ordinal).Any())
+        {
+            return AdminErrors.ReservedPermission;
+        }
+
+        // The admin role can gain permissions but never lose them: give someone a narrower role instead.
         if (role.Code == "admin" && role.Permissions.Except(permissionCodes, StringComparer.Ordinal).Any())
         {
             return AdminErrors.SystemRoleLocked;
@@ -112,7 +128,7 @@ public sealed partial class AdminRoleCommands(
         (await repository.FindExistingPermissionsAsync(codes, ct).ConfigureAwait(false)).Count == codes.Length;
 
     private static string[] Normalize(IReadOnlyCollection<string>? values) =>
-        (values ?? []).Select(v => v.Trim()).Where(v => v.Length > 0).Distinct(StringComparer.Ordinal).ToArray();
+        (values ?? []).Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => v.Trim()).Distinct(StringComparer.Ordinal).ToArray();
 
     [GeneratedRegex("^[a-z]+(_[a-z]+)*$")]
     private static partial Regex RoleCode();

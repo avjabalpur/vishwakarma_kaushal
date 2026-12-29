@@ -53,4 +53,16 @@ public static class Permissions
         SettingsView, SettingsManage, ProvidersManage, VerificationTypesManage, AnnouncementsManage,
         PromotionsManage, ReferralsManage, FeedbackCreate, FeedbackManage, BookingManage, CommissionView, CommissionManage,
     ];
+
+    /// <summary>Held only by the Super Admin role; the API refuses to add them to any other role.</summary>
+    public static IReadOnlyList<string> Reserved { get; } = [UsersRolesManage, SettingsManage];
+
+    /// <summary>What customers and professionals hold for their own work. Anyone holding more is an admin of some kind.</summary>
+    private static readonly HashSet<string> Personal = new(StringComparer.Ordinal)
+    {
+        RequestCreate, BookingCreate, ReviewCreate, ComplaintCreate, FeedbackCreate,
+        ProviderProfileManage, VerificationApply, QuotationCreate, BookingFulfil,
+    };
+
+    public static bool IsAdministrative(IEnumerable<string> permissions) => permissions.Any(p => !Personal.Contains(p));
 }

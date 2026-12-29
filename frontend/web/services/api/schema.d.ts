@@ -7986,6 +7986,7 @@ export interface components {
         PermissionDto: {
             code: string;
             description: string;
+            reserved: boolean;
         };
         PmVishwakarmaRequest: {
             verified: boolean;

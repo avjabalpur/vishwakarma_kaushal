@@ -295,6 +295,7 @@ Guidelines:
 1. Customer: anyone may register and book services.
 2. Service provider: must be a Vishwakarma community member and must be approved before offering services.
 3. Admin: manages verification, users, categories, bookings, complaints, and platform operations.
+4. Super Admin (decision 2026-12-29): everything an admin can do, and the only role that adds or removes admins, manages roles, changes settings and blocks admins. See `docs/architecture/database-design.md` §4.1.
 
 ### Provider verification
 - Provider approval is required before listing services or receiving customer work.

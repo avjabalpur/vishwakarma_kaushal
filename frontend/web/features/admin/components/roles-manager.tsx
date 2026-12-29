@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useMutation } from "@/hooks/use-mutation";
 import { browserApi } from "@/services/api/browser-client";
-import { permissionKey } from "../lib/access";
+import { permissionKey, SUPER_ADMIN_ROLE } from "../lib/access";
 import type { PermissionDto, RoleDto } from "../types/admin";
 
 export function RolesManager({ roles, permissions }: { roles: RoleDto[]; permissions: PermissionDto[] }) {
@@ -34,28 +34,35 @@ function PermissionChecklist({
   permissions,
   selected,
   onToggle,
+  locked = false,
 }: {
   permissions: PermissionDto[];
   selected: string[];
   onToggle: (code: string) => void;
+  locked?: boolean;
 }) {
+  const t = useTranslations("admin.roles");
   const label = usePermissionLabel();
   return (
     <div className="grid gap-2 sm:grid-cols-2">
       {permissions.map((p) => (
         <label
           key={p.code}
-          className="flex cursor-pointer items-start gap-2 rounded-lg p-2 text-sm hover:bg-background"
+          className="flex items-start gap-2 rounded-lg p-2 text-sm has-enabled:cursor-pointer has-enabled:hover:bg-background"
         >
           <input
             type="checkbox"
             className="mt-0.5 size-4 accent-primary"
             checked={selected.includes(p.code)}
+            disabled={locked || p.reserved}
             onChange={() => onToggle(p.code)}
           />
           <span className="flex flex-col">
             <span>{label(p)}</span>
             <code className="text-xs text-muted-foreground">{p.code}</code>
+            {p.reserved && !locked && (
+              <span className="text-xs text-muted-foreground">{t("superAdminOnly")}</span>
+            )}
           </span>
         </label>
       ))}
@@ -68,6 +75,7 @@ function RoleCard({ role, permissions }: { role: RoleDto; permissions: Permissio
   const tCommon = useTranslations("common");
   const [selected, setSelected] = useState<string[]>(role.permissions);
   const [saved, setSaved] = useState(false);
+  const locked = role.code === SUPER_ADMIN_ROLE;
   const save = useMutation();
   const remove = useMutation();
   const toggle = (code: string) => {
@@ -109,25 +117,28 @@ function RoleCard({ role, permissions }: { role: RoleDto; permissions: Permissio
           </Button>
         )}
       </div>
-      <PermissionChecklist permissions={permissions} selected={selected} onToggle={toggle} />
+      {locked && <p className="text-sm text-muted-foreground">{t("superAdminLocked")}</p>}
+      <PermissionChecklist permissions={permissions} selected={selected} onToggle={toggle} locked={locked} />
       {(save.error || remove.error) && <FormMessage tone="error">{save.error ?? remove.error}</FormMessage>}
       {saved && <FormMessage tone="success">{tCommon("saved")}</FormMessage>}
-      <Button
-        className="self-start"
-        loading={save.pending}
-        onClick={() =>
-          save.run(
-            () =>
-              browserApi.PUT("/api/v1/admin/roles/{code}/permissions", {
-                params: { path: { code: role.code } },
-                body: { permissions: selected },
-              }),
-            { onSuccess: () => setSaved(true) },
-          )
-        }
-      >
-        {t("savePermissions")}
-      </Button>
+      {!locked && (
+        <Button
+          className="self-start"
+          loading={save.pending}
+          onClick={() =>
+            save.run(
+              () =>
+                browserApi.PUT("/api/v1/admin/roles/{code}/permissions", {
+                  params: { path: { code: role.code } },
+                  body: { permissions: selected },
+                }),
+              { onSuccess: () => setSaved(true) },
+            )
+          }
+        >
+          {t("savePermissions")}
+        </Button>
+      )}
     </Card>
   );
 }

@@ -206,11 +206,12 @@ CREATE TABLE user_roles (
 
 Initial permissions (seeded in `0002`):
 
-| Permission | customer | provider | admin |
-|---|:-:|:-:|:-:|
-| `marketplace.request.create`, `marketplace.booking.create`, `marketplace.review.create`, `marketplace.complaint.create` | ✅ | | |
-| `provider.profile.manage`, `verification.apply`, `marketplace.quotation.create`, `marketplace.booking.fulfil` | | ✅ | |
-| `verification.review`, `verification.documents.view`, `provider.suspend`, `catalog.manage`, `marketplace.review.moderate`, `marketplace.complaint.manage`, `marketplace.booking.manage`, `users.view`, `users.roles.manage`, `audit.view` | | | ✅ |
+| Permission | customer | provider | admin | super_admin (`0044`) |
+|---|:-:|:-:|:-:|:-:|
+| `marketplace.request.create`, `marketplace.booking.create`, `marketplace.review.create`, `marketplace.complaint.create` | ✅ | | | |
+| `provider.profile.manage`, `verification.apply`, `marketplace.quotation.create`, `marketplace.booking.fulfil` | | ✅ | | |
+| `verification.review`, `verification.documents.view`, `provider.suspend`, `catalog.manage`, `marketplace.review.moderate`, `marketplace.complaint.manage`, `marketplace.booking.manage`, `users.view`, `audit.view` and the other administration permissions added later | | | ✅ | ✅ |
+| `users.roles.manage`, `settings.manage` (reserved) | | | | ✅ |
 
 | Change | What it takes |
 |---|---|
@@ -219,8 +220,11 @@ Initial permissions (seeded in `0002`):
 | **Add a new kind of action** | New permission code in the API **and** a migration that inserts it, because code must check it |
 
 Rules:
-- Every user gets `customer` at sign-up. `provider` is added when they start onboarding; it does **not** mean approved. Approval is `providers.status`, which the Application layer checks for quoting and taking bookings. `admin` is granted only by a user with `users.roles.manage`.
-- `customer`, `provider` and `admin` are `is_system` roles and cannot be deleted.
+- Every user gets `customer` at sign-up. `provider` is added when they start onboarding; it does **not** mean approved. Approval is `providers.status`, which the Application layer checks for quoting and taking bookings. `admin` is granted only by a Super Admin.
+- **Super Admin (decision 2026-12-29):** only `super_admin` holds `users.roles.manage` and `settings.manage`; the API refuses to add them to any other role (`Permissions.Reserved`) or to change the `super_admin` role. Only a Super Admin blocks or unblocks someone who holds any administration permission. A Super Admin cannot remove their own role or block themselves, and the last active one cannot be removed or blocked.
+- A migration that gives `admin` a new permission gives it to `super_admin` too.
+- The first Super Admin on a server is made with `backend/database/setup/first_super_admin.psql` after that person has signed in once. Development gets one from the seed.
+- `customer`, `provider`, `admin` and `super_admin` are `is_system` roles and cannot be deleted.
 - Granting or removing a role changes the user's `security_stamp` (4.2), so the change applies on their next request.
 
 ### 4.2 OTP and tokens
@@ -946,7 +950,7 @@ CREATE TABLE app_setting_translations (setting_id, locale, label, description, i
 ```
 
 - Every change writes `audit_log` (`setting.updated` / `setting.reset`, entity type `app_setting`, old and new value).
-- Permissions: `settings.view`, `settings.manage` (admin role).
+- Permissions: `settings.view`, `settings.manage` (Super Admin only).
 - When a setting affects a record (e.g. a future cancellation window), the record stores the value it was created with;
   changing the setting never rewrites existing records.
 
@@ -1290,6 +1294,7 @@ Plain SQL files in `backend/database/migrations/`, embedded into the API and app
 | `0041_admin_booking_views.sql` | Partial indexes for the admin booking views: open bookings by schedule (`ix_bookings_open_schedule`), closed ones by schedule, newest first (`ix_bookings_closed_schedule`) |
 | `0042_commission.sql` | Platform commission (§11.5): `booking_commissions` (the rule applied to each completed booking), `provider_ledger` (append-only, signed amounts), `providers.commission_balance_paise / commission_blocked_at / commission_warned_due_on`, the `commission.*` settings and the `commission.view` / `commission.manage` permissions |
 | `0043_commission_due_days.sql` | Commission due 3 days after completion (was 30) and the reminder 1 day before (was 7): new defaults, and new values unless an admin had changed them; due dates already set stay |
+| `0044_super_admin.sql` | `super_admin` role (§4.1): everything `admin` can do plus `users.roles.manage` and `settings.manage`, which are taken from every other role |
 
 Rules:
 - **Never edit an applied migration**; add a new one.

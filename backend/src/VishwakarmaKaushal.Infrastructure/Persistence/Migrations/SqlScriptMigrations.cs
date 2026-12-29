@@ -142,3 +142,6 @@ public sealed class M0042Commission() : SqlScriptMigration("0042_commission.sql"
 
 [Migration(2026122901, "Commission due 3 days after completion, reminder 1 day before")]
 public sealed class M0043CommissionDueDays() : SqlScriptMigration("0043_commission_due_days.sql");
+
+[Migration(2026122902, "Super Admin role: the only role that manages roles and changes settings")]
+public sealed class M0044SuperAdmin() : SqlScriptMigration("0044_super_admin.sql");

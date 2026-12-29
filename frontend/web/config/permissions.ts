@@ -17,7 +17,14 @@ export const ADMIN_PERMISSIONS = [
   "announcements.manage",
   "promotions.manage",
   "referrals.manage",
+  "feedback.manage",
+  "marketplace.booking.manage",
+  "commission.view",
+  "commission.manage",
 ] as const;
+
+/** The only role that manages roles and changes settings; the API keeps it locked. */
+export const SUPER_ADMIN_ROLE = "super_admin";
 
 export function hasAdminAccess(permissions: readonly string[]): boolean {
   return permissions.some((permission) => (ADMIN_PERMISSIONS as readonly string[]).includes(permission));

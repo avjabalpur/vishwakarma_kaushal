@@ -2,7 +2,7 @@
 -- run seeds in Production. Every statement is idempotent, so this runs safely on every start.
 --
 -- Development administrator. Sign in with phone +91 99999 99999 and the fixed OTP 010101.
--- Permissions belong to roles, so the user gets all three roles, which together cover every permission.
+-- Permissions belong to roles, so the user gets every role (including super_admin), which together cover every permission.
 
 INSERT INTO users (phone_e164, display_name, preferred_locale)
 VALUES ('+919999999999', 'Development Admin', 'en')

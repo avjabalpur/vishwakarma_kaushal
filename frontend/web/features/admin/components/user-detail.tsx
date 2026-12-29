@@ -4,18 +4,20 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { getCurrentUser } from "@/features/auth/server";
 import { Link } from "@/i18n/navigation";
 import { formatDateTime } from "@/lib/format-date";
 import { formatIndianPhone } from "@/lib/format-phone";
-import { permissionKey } from "../lib/access";
+import { hasAdminAccess, permissionKey } from "../lib/access";
 import { getAdminUser, getRoles } from "../queries/admin-queries";
 import { UserRolesForm } from "./user-roles-form";
 import { UserStatusActions } from "./user-status-actions";
 
 export async function UserDetail({ id }: { id: string }) {
-  const [user, roles, t, tUsers, tPerm, tCommon, locale] = await Promise.all([
+  const [user, roles, viewer, t, tUsers, tPerm, tCommon, locale] = await Promise.all([
     getAdminUser(id),
     getRoles(),
+    getCurrentUser(),
     getTranslations("admin.user"),
     getTranslations("admin.users"),
     getTranslations("admin.permissions"),
@@ -37,6 +39,12 @@ export async function UserDetail({ id }: { id: string }) {
         <EmptyState title={tCommon("noPermission")} />
       </div>
     );
+
+  const viewerCan = (permission: string) => Boolean(viewer?.permissions.includes(permission));
+  const canManageRoles = viewerCan("users.roles.manage");
+  const statusLocked = hasAdminAccess(user.permissions) && !canManageRoles;
+  const canChangeStatus = viewerCan("users.status.manage") && !statusLocked && viewer?.id !== user.id;
+  const roleNames = new Map((roles ?? []).map((role) => [role.code, role.name]));
 
   const permissionLabel = (code: string) =>
     tPerm.has(permissionKey(code) as never) ? tPerm(permissionKey(code) as never) : code;
@@ -64,13 +72,32 @@ export async function UserDetail({ id }: { id: string }) {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="flex flex-col gap-4 p-5">
           <h2 className="text-lg font-bold">{t("rolesTitle")}</h2>
-          <UserRolesForm userId={user.id} allRoles={roles ?? []} currentRoles={user.roles} />
+          {canManageRoles ? (
+            <UserRolesForm userId={user.id} allRoles={roles ?? []} currentRoles={user.roles} />
+          ) : (
+            <>
+              <p className="text-sm text-muted-foreground">{t("rolesReadOnly")}</p>
+              <ul className="flex flex-wrap gap-1.5">
+                {user.roles.map((role) => (
+                  <li key={role}>
+                    <Badge>{roleNames.get(role) ?? role}</Badge>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </Card>
         <div className="flex flex-col gap-6">
-          <Card className="flex flex-col gap-4 p-5">
-            <h2 className="text-lg font-bold">{t("statusTitle")}</h2>
-            <UserStatusActions userId={user.id} status={user.status} />
-          </Card>
+          {(canChangeStatus || statusLocked) && (
+            <Card className="flex flex-col gap-4 p-5">
+              <h2 className="text-lg font-bold">{t("statusTitle")}</h2>
+              {canChangeStatus ? (
+                <UserStatusActions userId={user.id} status={user.status} />
+              ) : (
+                <p className="text-sm text-muted-foreground">{t("statusLocked")}</p>
+              )}
+            </Card>
+          )}
           <Card className="flex flex-col gap-3 p-5">
             <h2 className="text-lg font-bold">{t("permissions")}</h2>
             <ul className="flex flex-wrap gap-1.5">

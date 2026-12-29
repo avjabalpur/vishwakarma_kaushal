@@ -35,8 +35,20 @@ public static class AdminErrors
 
     public static readonly Error UnknownPermission = Error.Validation("admin.unknown_permission", "One or more permissions do not exist.");
 
-    public static readonly Error CannotRemoveOwnAdmin =
-        Error.Conflict("admin.cannot_remove_own_admin", "You cannot remove your own administrator role.");
+    public static readonly Error CannotRemoveOwnSuperAdmin = Error.Conflict(
+        "admin.cannot_remove_own_super_admin", "You cannot remove your own Super Admin role. Another Super Admin has to do it.");
+
+    public static readonly Error LastSuperAdmin = Error.Conflict(
+        "admin.last_super_admin", "This is the last active Super Admin. Make someone else a Super Admin first.");
+
+    public static readonly Error SuperAdminOnly = Error.Forbidden(
+        "admin.super_admin_only", "Only a Super Admin can block or unblock an admin.");
+
+    public static readonly Error SuperAdminRoleLocked =
+        Error.Conflict("admin.super_admin_role_locked", "The Super Admin role cannot be changed.");
+
+    public static readonly Error ReservedPermission = Error.Validation(
+        "admin.reserved_permission", "Managing roles and changing settings are reserved for the Super Admin role.");
 
     public static readonly Error CannotBlockSelf = Error.Conflict("admin.cannot_block_self", "You cannot block your own account.");
 

@@ -196,7 +196,7 @@ Each area has its **own layout and navigation**:
 | Auth | `(auth)` | Minimal, centred card | Signed-out users |
 | Customer | `customer/` | Customer shell + bottom navigation on mobile | `customer` role |
 | Provider | `provider/` | Professional shell + bottom navigation | `provider` role |
-| Admin | `admin/` | Admin shell with side navigation; `noindex` | `admin` role |
+| Admin | `admin/` | Admin shell with side navigation; `noindex` | Any administration permission; roles and settings changes: Super Admin |
 
 Admin lives inside the same app for now (per `CLAUDE.md`). Moving it to `admin.vishwakarmakaushal.com` later only needs a host rewrite in `proxy.ts`; the code stays where it is.
 

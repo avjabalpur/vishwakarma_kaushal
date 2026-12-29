@@ -40,7 +40,8 @@ public sealed record AdminUserDetail(
 
 public sealed record RoleDto(string Code, string Name, string? Description, bool IsSystem, IReadOnlyList<string> Permissions, long UserCount);
 
-public sealed record PermissionDto(string Code, string Description);
+/// <summary>Reserved: only the Super Admin role holds it; it cannot be added to another role.</summary>
+public sealed record PermissionDto(string Code, string Description, bool Reserved);
 
 public sealed record AdminCategory(
     Guid Id,

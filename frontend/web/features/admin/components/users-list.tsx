@@ -11,6 +11,7 @@ import { hasNextPage } from "@/lib/paging";
 import type { ListParams } from "@/lib/list-query";
 import { getSortOptions } from "@/lib/sort-options";
 import { loadAdminUsers } from "../actions/load-admin-lists";
+import { SUPER_ADMIN_ROLE } from "../lib/access";
 import { getAdminUsers, getRoles } from "../queries/admin-queries";
 import type { AdminUserListItem } from "../types/admin";
 import { UsersFilter } from "./users-filter";
@@ -103,7 +104,7 @@ export async function UserItems({
       <td className="md:px-4 md:py-3">
         <span className="flex flex-wrap gap-1">
           {user.roles.map((role) => (
-            <Badge key={role} variant={role === "admin" ? "accent" : "neutral"}>
+            <Badge key={role} variant={role === "admin" || role === SUPER_ADMIN_ROLE ? "accent" : "neutral"}>
               {roleNames[role] ?? role}
             </Badge>
           ))}

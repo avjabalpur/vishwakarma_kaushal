@@ -1,6 +1,7 @@
 using Dapper;
 using VishwakarmaKaushal.Application.Admin;
 using VishwakarmaKaushal.Application.Admin.Abstractions;
+using VishwakarmaKaushal.Application.Auth;
 using VishwakarmaKaushal.Infrastructure.Persistence;
 
 namespace VishwakarmaKaushal.Infrastructure.Admin;
@@ -26,6 +27,17 @@ public sealed class AdminWriteRepository(DbSession session) : IAdminWriteReposit
             SELECT @UserId, code, @GrantedBy FROM unnest(@Roles) AS code
             ON CONFLICT (user_id, role_code) DO NOTHING;
             """, new { UserId = userId, Roles = roleCodes.ToArray(), GrantedBy = grantedBy }, cancellationToken);
+
+    public async Task<bool> LockOtherSuperAdminExistsAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        // Two statements: the check must start after the lock is held to see what the previous holder committed.
+        await ExecuteAsync("SELECT 1 FROM roles WHERE code = @Code FOR UPDATE", new { Code = Roles.SuperAdmin }, cancellationToken).ConfigureAwait(false);
+        return (await QueryAsync<bool>("""
+            SELECT EXISTS (
+              SELECT 1 FROM user_roles ur JOIN users u ON u.id = ur.user_id
+              WHERE ur.role_code = @Code AND ur.user_id <> @UserId AND u.status = 'active')
+            """, new { Code = Roles.SuperAdmin, UserId = userId }, cancellationToken).ConfigureAwait(false))[0];
+    }
 
     public Task SetUserStatusAsync(Guid userId, string status, CancellationToken cancellationToken) =>
         ExecuteAsync("UPDATE users SET status = @Status WHERE id = @Id AND status <> 'deleted'", new { Id = userId, Status = status }, cancellationToken);

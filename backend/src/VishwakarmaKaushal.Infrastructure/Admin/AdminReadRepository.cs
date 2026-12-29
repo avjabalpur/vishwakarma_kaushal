@@ -1,6 +1,7 @@
 using Dapper;
 using VishwakarmaKaushal.Application.Admin;
 using VishwakarmaKaushal.Application.Admin.Abstractions;
+using VishwakarmaKaushal.Application.Auth;
 using VishwakarmaKaushal.Application.Common;
 using VishwakarmaKaushal.Infrastructure.Common;
 using VishwakarmaKaushal.Infrastructure.Persistence;
@@ -115,8 +116,9 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
     }
 
     public async Task<IReadOnlyList<PermissionDto>> GetPermissionsAsync(CancellationToken cancellationToken) =>
-        (await QueryAsync<PermissionDto>("SELECT code AS Code, description AS Description FROM permissions ORDER BY code", null, cancellationToken)
-            .ConfigureAwait(false)).ToList();
+        (await QueryAsync<PermissionDto>(
+            "SELECT code AS Code, description AS Description, code = ANY(@Reserved) AS Reserved FROM permissions ORDER BY code",
+            new { Reserved = Permissions.Reserved.ToArray() }, cancellationToken).ConfigureAwait(false)).ToList();
 
     public async Task<IReadOnlyList<AdminCategory>> GetCategoriesAsync(CancellationToken cancellationToken)
     {
