@@ -155,7 +155,29 @@
     "action": "कार्य",
     "entity": "रिकॉर्ड",
     "details": "विवरण",
-    "empty": "अभी तक कोई कार्य दर्ज नहीं है।"
+    "empty": "अभी तक कोई कार्य दर्ज नहीं है।",
+    "records": {
+      "user": "उपयोगकर्ता",
+      "provider": "कारीगर",
+      "verification_application": "आवेदन",
+      "verification_document": "दस्तावेज़",
+      "portfolio_project": "काम की फ़ोटो",
+      "booking": "बुकिंग",
+      "complaint": "बुकिंग की शिकायत",
+      "review": "बुकिंग की समीक्षा",
+      "app_feedback": "सुझाव भेजने वाले",
+      "referral": "रेफ़रल",
+      "referral_reward": "रेफ़रल इनाम",
+      "referral_rule": "रेफ़रल नियम",
+      "category": "सेवा",
+      "region": "शहर",
+      "evidence_type": "दस्तावेज़ प्रकार",
+      "app_setting": "सेटिंग",
+      "announcement": "घोषणा",
+      "offer": "ऑफ़र",
+      "promo_link": "QR कोड",
+      "role": "भूमिका"
+    }
   },
   "applications": {
     "title": "सत्यापन",
@@ -588,5 +610,9 @@
     "rejectHint": "5 से 500 अक्षर। पेशेवर इसे देखता है।",
     "back": "वापस",
     "decided": "{name} ने {date} को जवाब दिया"
+  },
+  "hindiReview": {
+    "label": "हिंदी सही है",
+    "hint": "ड्राफ़्ट का निशान हटाने के लिए टिक करें। हिंदी बदलने पर भी निशान हट जाता है।"
   }
 }

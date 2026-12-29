@@ -28,14 +28,18 @@ export default async function AdminBookingsPage({ searchParams }: PageProps<"/[l
 async function Bookings({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   const view = readSearchParam(params.view);
+  const status = readSearchParam(params.status);
+  const list = readListParams(params);
   return (
     <AdminBookingList
       filters={{
         view: ADMIN_BOOKING_VIEWS.includes(view as AdminBookingViewName)
           ? (view as AdminBookingViewName)
-          : "current",
-        status: readSearchParam(params.status),
-        ...readListParams(params),
+          : list.search || status
+            ? "all" // a search without a tab looks everywhere
+            : "current",
+        status,
+        ...list,
       }}
     />
   );

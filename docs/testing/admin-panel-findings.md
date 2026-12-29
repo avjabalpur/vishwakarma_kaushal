@@ -2,7 +2,7 @@
 
 Tested 2026-12-29 on a new database, commit `0f8d015`, web on `localhost:3000`, API on `localhost:5193`.
 Method: real Chrome driven by script (Playwright), plus direct API calls for negative cases.
-Status: H1, M6 and L1 were fixed on 2026-12-29 with the Super Admin role (migration `0044`); everything else is **open**.
+Status: H1, M6 and L1 were fixed on 2026-12-29 with the Super Admin role (migration `0044`), and M1 to M5 the same day; everything else is **open**.
 
 ## 1. Findings
 
@@ -16,11 +16,11 @@ Status: H1, M6 and L1 were fixed on 2026-12-29 with the Super Admin role (migrat
 
 | # | Finding | How to reproduce | Where |
 |---|---|---|---|
-| M1 | **Booking search and status filter only look in the open tab (Current by default).** Finished bookings look as if they do not exist. | Bookings → search the code of a completed booking → "No bookings match". Status = Completed on Current is always empty. | `admin-booking-filter.tsx`, `admin/bookings/page.tsx` |
-| M2 | **The audit log does not show who or what was changed.** `user.blocked` shows only the admin, not the blocked user. | Block a user → Audit log. | `audit-items.tsx` (the API has `EntityId`) |
-| M3 | **Any edit removes the "Hindi draft" mark**, even if only the sort order changed, so unreviewed Hindi counts as reviewed. Seen on services; cities and document types have the same API rule. | Services → change a sort order → Save. | `HindiReviewed = input.NameHi is not null …` in `AdminCategoryCommands`, `AdminRegionCommands`, `AdminEvidenceTypeCommands` |
-| M4 | **Contradicting settings are accepted:** minimum commission above the maximum (API), reminder 30 days before a 3-day due date (screen). | Settings → Reminder before the due date = 30 → Saved. | `AppSettingCommands` |
-| M5 | **Support email and phone accept any text** and are shown on the website. | Support email = `not-an-email` → Saved. | `AppSettingCommands.Normalize` |
+| M1 (fixed) | **Booking search and status filter only look in the open tab (Current by default).** Finished bookings look as if they do not exist. | Bookings → search the code of a completed booking → "No bookings match". Status = Completed on Current is always empty. | `admin-booking-filter.tsx`, `admin/bookings/page.tsx` |
+| M2 (fixed) | **The audit log does not show who or what was changed.** `user.blocked` shows only the admin, not the blocked user. | Block a user → Audit log. | `audit-items.tsx` (the API has `EntityId`) |
+| M3 (fixed) | **Any edit removes the "Hindi draft" mark**, even if only the sort order changed, so unreviewed Hindi counts as reviewed. Seen on services; cities and document types have the same API rule. | Services → change a sort order → Save. | `HindiReviewed = input.NameHi is not null …` in `AdminCategoryCommands`, `AdminRegionCommands`, `AdminEvidenceTypeCommands` |
+| M4 (fixed) | **Contradicting settings are accepted:** minimum commission above the maximum (API), reminder 30 days before a 3-day due date (screen). | Settings → Reminder before the due date = 30 → Saved. | `AppSettingCommands` |
+| M5 (fixed) | **Support email and phone accept any text** and are shown on the website. | Support email = `not-an-email` → Saved. | `AppSettingCommands.Normalize` |
 | M6 (fixed) | **Limited admins see controls they may not use:** role checkboxes and Save roles, and the full Roles page with Create / Save / Delete. The API refuses the change. | Sign in with only `users.view`. | `user-detail.tsx`, `roles-manager.tsx` |
 
 ### Low

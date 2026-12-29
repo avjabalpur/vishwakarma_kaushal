@@ -949,6 +949,7 @@ CREATE TABLE app_settings (
 CREATE TABLE app_setting_translations (setting_id, locale, label, description, is_reviewed);  -- admin labels, en + hi
 ```
 
+- Settings that belong together may not contradict each other: `commission.min_paise` ≤ `commission.max_paise` (0 = no maximum) and `commission.warning_days` ≤ `commission.due_days`. `support.phone` and `support.email` must be a phone number and an email address, or empty. Checked in `AppSettingCommands`, also on reset.
 - Every change writes `audit_log` (`setting.updated` / `setting.reset`, entity type `app_setting`, old and new value).
 - Permissions: `settings.view`, `settings.manage` (Super Admin only).
 - When a setting affects a record (e.g. a future cancellation window), the record stores the value it was created with;
@@ -1303,7 +1304,7 @@ Rules:
 - Reference data that the product needs (categories, evidence types, regions) is in migrations, so it reaches every environment.
 - **Development seed data** lives in `backend/database/seeds/*.sql`. It is embedded in the API and runs **on every start after migrations, only when `Database:SeedDevelopmentData` is true** (set in `appsettings.Development.json`), in one transaction, in file-name order. Seed scripts must be idempotent (`ON CONFLICT DO NOTHING`, guarded `UPDATE`s). The API **refuses to start** if seeding is enabled in Production.
 - Current seeds: `0001_development_admin.sql` (admin `+919999999999` with all roles, so all permissions; sign in with OTP `010101`) and `0002_development_regions.sql` (activates every region locally).
-- Hindi category names are added with `is_reviewed = false` until a person reviews them.
+- Hindi category names are added with `is_reviewed = false` until a person reviews them: an admin changes the Hindi or ticks "The Hindi is correct" (same for cities and document types). Other edits keep the draft mark.
 
 ---
 

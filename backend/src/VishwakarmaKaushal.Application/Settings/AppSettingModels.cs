@@ -43,6 +43,18 @@ public static class AppSettingErrors
     public static readonly Error InvalidValue =
         Error.Validation("settings.invalid_value", "The value does not match the setting's type or limits.");
 
+    public static readonly Error InvalidPhone = Error.Validation(
+        "settings.invalid_phone", "Enter a phone number with 7 to 15 digits, e.g. +91 98765 43210, or leave it empty.");
+
+    public static readonly Error InvalidEmail = Error.Validation(
+        "settings.invalid_email", "Enter an email address such as help@example.com, or leave it empty.");
+
+    public static readonly Error CommissionMinAboveMax = Error.Validation(
+        "settings.commission_min_above_max", "The minimum commission cannot be more than the maximum (0 means no maximum). Change the other one first.");
+
+    public static readonly Error ReminderAfterDue = Error.Validation(
+        "settings.reminder_after_due", "The reminder cannot be more days before the due date than professionals have to pay. Change the other one first.");
+
     public static readonly Error Changed =
         Error.Conflict("settings.changed", "Someone else changed this setting. Reload and try again.");
 }

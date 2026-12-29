@@ -7,7 +7,8 @@ namespace VishwakarmaKaushal.Application.Admin;
 
 /// <summary>Create: Category, NameEn and NameHi are required. Update: send only the fields to change.</summary>
 public sealed record EvidenceTypeInput(
-    string? Category, bool? IsRequired, bool? IsActive, int? SortOrder, string? NameEn, string? NameHi, string? HelpEn, string? HelpHi);
+    string? Category, bool? IsRequired, bool? IsActive, int? SortOrder, string? NameEn, string? NameHi, string? HelpEn, string? HelpHi,
+    bool? HindiReviewed = null);
 
 /// <summary>
 /// The documents professionals upload for verification. Which ones are required is data (CLAUDE.md); locked types
@@ -52,8 +53,9 @@ public sealed partial class AdminEvidenceTypeCommands(IAdminWriteRepository repo
             NameHi = input.NameHi?.Trim() ?? existing.NameHi,
             HelpEn = input.HelpEn is null ? existing.HelpEn : Clean(input.HelpEn),
             HelpHi = input.HelpHi is null ? existing.HelpHi : Clean(input.HelpHi),
-            HindiReviewed = input.NameHi is not null || input.HelpHi is not null || existing.HindiReviewed,
+            HindiReviewed = existing.HindiReviewed || input.HindiReviewed == true,
         };
+        if (updated.NameHi != existing.NameHi || updated.HelpHi != existing.HelpHi) updated = updated with { HindiReviewed = true };
         if (existing.IsLocked && (!updated.IsRequired || !updated.IsActive)) return AdminErrors.EvidenceTypeLocked;
         if (!IsValid(updated)) return AdminErrors.InvalidEvidenceType;
 
@@ -62,8 +64,8 @@ public sealed partial class AdminEvidenceTypeCommands(IAdminWriteRepository repo
         await audit.WriteAsync(new AuditEntry(adminId, "admin", "evidence_type.updated", "evidence_type", id, new
         {
             existing.Code,
-            Old = new { existing.Category, existing.IsRequired, existing.IsActive, existing.SortOrder, existing.NameEn, existing.NameHi },
-            New = new { updated.Category, updated.IsRequired, updated.IsActive, updated.SortOrder, updated.NameEn, updated.NameHi },
+            Old = new { existing.Category, existing.IsRequired, existing.IsActive, existing.SortOrder, existing.NameEn, existing.NameHi, existing.HindiReviewed },
+            New = new { updated.Category, updated.IsRequired, updated.IsActive, updated.SortOrder, updated.NameEn, updated.NameHi, updated.HindiReviewed },
         }), ct).ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
         return Result.Success();

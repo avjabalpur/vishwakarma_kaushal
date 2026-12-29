@@ -390,6 +390,8 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
         ["action"] = "a.action",
     };
 
+    private const string ProviderName = "COALESCE(NULLIF(p.business_name, ''), NULLIF(x.display_name, ''), x.phone_e164)";
+
     public async Task<PagedResult<AuditLogItem>> GetAuditLogAsync(string? entityType, ListQuery list, PageRequest page,
         CancellationToken cancellationToken)
     {
@@ -398,12 +400,52 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
         var sql = $$"""
             SELECT a.id AS Id, a.occurred_at AS OccurredAt, a.actor_user_id AS ActorUserId, u.phone_e164 AS ActorPhone,
                    a.actor_role AS ActorRole, a.action AS Action, a.entity_type AS EntityType, a.entity_id AS EntityId,
+                   CASE a.entity_type
+                     WHEN 'user' THEN (SELECT COALESCE(NULLIF(x.display_name, ''), x.phone_e164) FROM users x WHERE x.id = a.entity_id)
+                     WHEN 'provider' THEN (SELECT {{ProviderName}} FROM providers p JOIN users x ON x.id = p.user_id WHERE p.id = a.entity_id)
+                     WHEN 'verification_application' THEN (
+                       SELECT {{ProviderName}} FROM verification_applications v JOIN providers p ON p.id = v.provider_id
+                       JOIN users x ON x.id = p.user_id WHERE v.id = a.entity_id)
+                     WHEN 'verification_document' THEN (
+                       SELECT {{ProviderName}} FROM verification_documents d JOIN verification_applications v ON v.id = d.application_id
+                       JOIN providers p ON p.id = v.provider_id JOIN users x ON x.id = p.user_id WHERE d.id = a.entity_id)
+                     WHEN 'portfolio_project' THEN (
+                       SELECT {{ProviderName}} || ': ' || w.title FROM portfolio_projects w JOIN providers p ON p.id = w.provider_id
+                       JOIN users x ON x.id = p.user_id WHERE w.id = a.entity_id)
+                     WHEN 'booking' THEN (SELECT b.code FROM bookings b WHERE b.id = a.entity_id)
+                     WHEN 'complaint' THEN (SELECT b.code FROM complaints c JOIN bookings b ON b.id = c.booking_id WHERE c.id = a.entity_id)
+                     WHEN 'review' THEN (SELECT b.code FROM reviews r JOIN bookings b ON b.id = r.booking_id WHERE r.id = a.entity_id)
+                     WHEN 'app_feedback' THEN (
+                       SELECT COALESCE(NULLIF(x.display_name, ''), x.phone_e164) FROM app_feedback f JOIN users x ON x.id = f.user_id WHERE f.id = a.entity_id)
+                     WHEN 'referral' THEN (
+                       SELECT COALESCE(NULLIF(x.display_name, ''), x.phone_e164) FROM referrals f JOIN users x ON x.id = f.referred_id WHERE f.id = a.entity_id)
+                     WHEN 'referral_reward' THEN (
+                       SELECT COALESCE(NULLIF(x.display_name, ''), x.phone_e164) FROM referral_rewards f JOIN users x ON x.id = f.user_id WHERE f.id = a.entity_id)
+                     WHEN 'category' THEN (SELECT n.name FROM category_translations n WHERE n.category_id = a.entity_id AND n.locale = 'en')
+                     WHEN 'region' THEN (SELECT n.name FROM region_translations n WHERE n.region_id = a.entity_id AND n.locale = 'en')
+                     WHEN 'evidence_type' THEN (SELECT n.name FROM evidence_type_translations n WHERE n.evidence_type_id = a.entity_id AND n.locale = 'en')
+                     WHEN 'app_setting' THEN (SELECT n.label FROM app_setting_translations n WHERE n.setting_id = a.entity_id AND n.locale = 'en')
+                     WHEN 'announcement' THEN (SELECT n.title_en FROM announcements n WHERE n.id = a.entity_id)
+                     WHEN 'offer' THEN (SELECT n.name_en FROM offers n WHERE n.id = a.entity_id)
+                     WHEN 'promo_link' THEN (SELECT n.name FROM promo_links n WHERE n.id = a.entity_id)
+                     WHEN 'role' THEN COALESCE((SELECT n.name FROM roles n WHERE n.code = a.changes ->> 'code'), a.changes ->> 'code')
+                     WHEN 'referral_rule' THEN (a.changes ->> 'referrerType') || ' → ' || (a.changes ->> 'referredType')
+                   END AS EntityName,
                    a.changes::text AS Changes, count(*) OVER () AS Total
             FROM audit_log a
             LEFT JOIN users u ON u.id = a.actor_user_id
             WHERE (@EntityType IS NULL OR a.entity_type = @EntityType)
               AND (@Search::text IS NULL OR a.action ILIKE @Search OR a.entity_type ILIKE @Search OR a.entity_id::text ILIKE @Search
-                   OR u.phone_e164 LIKE @Digits OR u.display_name ILIKE @Search)
+                   OR u.phone_e164 LIKE @Digits OR u.display_name ILIKE @Search
+                   OR (a.entity_type = 'user' AND a.entity_id IN (
+                         SELECT x.id FROM users x WHERE x.phone_e164 LIKE @Digits OR x.display_name ILIKE @Search))
+                   OR (a.entity_type IN ('provider', 'verification_application') AND a.entity_id IN (
+                         SELECT unnest(ARRAY[p.id, v.id]) FROM providers p JOIN users x ON x.id = p.user_id
+                         LEFT JOIN verification_applications v ON v.provider_id = p.id
+                         WHERE x.phone_e164 LIKE @Digits OR x.display_name ILIKE @Search OR p.business_name ILIKE @Search))
+                   OR (a.entity_type IN ('booking', 'complaint', 'review') AND a.entity_id IN (
+                         SELECT unnest(ARRAY[b.id, c.id, r.id]) FROM bookings b LEFT JOIN complaints c ON c.booking_id = b.id
+                         LEFT JOIN reviews r ON r.booking_id = b.id WHERE b.code ILIKE @Search)))
             ORDER BY {{SqlSort.OrderBy(list.Sort, AuditColumns, "a.occurred_at DESC, a.id", "a.id")}}
             LIMIT @Take OFFSET @Skip
             """;
@@ -412,7 +454,7 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
             cancellationToken)
             .ConfigureAwait(false);
         var items = rows.Select(r => new AuditLogItem(r.Id, DbTime.ToOffset(r.OccurredAt), r.ActorUserId, r.ActorPhone, r.ActorRole,
-            r.Action, r.EntityType, r.EntityId, r.Changes)).ToList();
+            r.Action, r.EntityType, r.EntityId, r.EntityName, r.Changes)).ToList();
         return new PagedResult<AuditLogItem>(items, page.Page, page.PageSize, rows.FirstOrDefault()?.Total ?? 0);
     }
 
@@ -493,6 +535,7 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
         public string Action { get; set; } = "";
         public string EntityType { get; set; } = "";
         public Guid EntityId { get; set; }
+        public string? EntityName { get; set; }
         public string Changes { get; set; } = "{}";
         public long Total { get; set; }
     }

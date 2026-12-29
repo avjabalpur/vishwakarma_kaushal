@@ -12,6 +12,7 @@ import { useMutation } from "@/hooks/use-mutation";
 import { browserApi } from "@/services/api/browser-client";
 import { withCatalogRefresh } from "../lib/with-catalog-refresh";
 import type { AdminCategory } from "../types/admin";
+import { HindiReviewedCheckbox } from "./hindi-reviewed-checkbox";
 
 /** Trades with their services: rename in both languages, show/hide, reorder, and add new ones. */
 export function CategoriesManager({ categories }: { categories: AdminCategory[] }) {
@@ -87,8 +88,15 @@ function CategoryEditor({ category }: { category: AdminCategory }) {
   const [nameEn, setNameEn] = useState(category.nameEn);
   const [nameHi, setNameHi] = useState(category.nameHi);
   const [sortOrder, setSortOrder] = useState(String(category.sortOrder));
+  const [hindiReviewed, setHindiReviewed] = useState(false);
   const { run, pending, error } = useMutation();
-  const update = (body: { nameEn?: string; nameHi?: string; sortOrder?: number; isActive?: boolean }) =>
+  const update = (body: {
+    nameEn?: string;
+    nameHi?: string;
+    sortOrder?: number;
+    isActive?: boolean;
+    hindiReviewed?: boolean;
+  }) =>
     run(() =>
       withCatalogRefresh(
         browserApi.PUT("/api/v1/admin/categories/{id}", { params: { path: { id: category.id } }, body }),
@@ -100,7 +108,7 @@ function CategoryEditor({ category }: { category: AdminCategory }) {
       className="flex flex-col gap-2"
       onSubmit={(event) => {
         event.preventDefault();
-        void update({ nameEn, nameHi, sortOrder: Number(sortOrder) || 0 });
+        void update({ nameEn, nameHi, sortOrder: Number(sortOrder) || 0, hindiReviewed });
       }}
     >
       <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -118,6 +126,9 @@ function CategoryEditor({ category }: { category: AdminCategory }) {
           onChange={(e) => setSortOrder(e.target.value)}
         />
       </div>
+      {!category.hindiReviewed && (
+        <HindiReviewedCheckbox checked={hindiReviewed} onChange={setHindiReviewed} />
+      )}
       {error && <FormMessage tone="error">{error}</FormMessage>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" size="sm" loading={pending}>

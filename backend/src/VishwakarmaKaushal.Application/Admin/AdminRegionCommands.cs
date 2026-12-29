@@ -6,9 +6,10 @@ using VishwakarmaKaushal.Domain.Common;
 namespace VishwakarmaKaushal.Application.Admin;
 
 /// <summary>Create: all fields are required. Update: send only the fields to change.</summary>
-public sealed record CityInput(Guid? StateId, string? NameEn, string? NameHi, double? Latitude, double? Longitude, int? ServiceRadiusKm);
+public sealed record CityInput(Guid? StateId, string? NameEn, string? NameHi, double? Latitude, double? Longitude, int? ServiceRadiusKm,
+    bool? HindiReviewed = null);
 
-/// <summary>Where the platform operates: cities, their status and service area. Names are entered by people, so Hindi counts as reviewed.</summary>
+/// <summary>Where the platform operates: cities, their status and service area. Hindi counts as reviewed when an admin enters, changes or confirms it.</summary>
 public sealed partial class AdminRegionCommands(IAdminWriteRepository repository, IAuditLog audit, IUnitOfWork unitOfWork, ICurrentUser currentUser, IClock clock)
 {
     public static readonly IReadOnlySet<string> Statuses = new HashSet<string>(StringComparer.Ordinal) { "hidden", "onboarding", "live" };
@@ -58,11 +59,12 @@ public sealed partial class AdminRegionCommands(IAdminWriteRepository repository
         {
             NameEn = input.NameEn?.Trim() ?? existing.NameEn,
             NameHi = input.NameHi?.Trim() ?? existing.NameHi,
-            HindiReviewed = input.NameHi is not null || existing.HindiReviewed,
+            HindiReviewed = existing.HindiReviewed || input.HindiReviewed == true,
             Latitude = input.Latitude ?? existing.Latitude,
             Longitude = input.Longitude ?? existing.Longitude,
             ServiceRadiusKm = input.ServiceRadiusKm ?? existing.ServiceRadiusKm,
         };
+        if (updated.NameHi != existing.NameHi) updated = updated with { HindiReviewed = true };
         if (!IsValid(updated))
         {
             return AdminErrors.InvalidCity;
@@ -72,8 +74,8 @@ public sealed partial class AdminRegionCommands(IAdminWriteRepository repository
         await repository.UpdateCityAsync(updated, ct).ConfigureAwait(false);
         await audit.WriteAsync(new AuditEntry(adminId, "admin", "region.updated", "region", id, new
         {
-            Old = new { existing.NameEn, existing.NameHi, existing.Latitude, existing.Longitude, existing.ServiceRadiusKm },
-            New = new { updated.NameEn, updated.NameHi, updated.Latitude, updated.Longitude, updated.ServiceRadiusKm },
+            Old = new { existing.NameEn, existing.NameHi, existing.Latitude, existing.Longitude, existing.ServiceRadiusKm, existing.HindiReviewed },
+            New = new { updated.NameEn, updated.NameHi, updated.Latitude, updated.Longitude, updated.ServiceRadiusKm, updated.HindiReviewed },
         }), ct).ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
         return Result.Success();

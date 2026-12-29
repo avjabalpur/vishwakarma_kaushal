@@ -5,6 +5,7 @@ import { InfiniteList } from "@/components/shared/infinite-list";
 import { Card } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
+import { keepListQuery } from "@/lib/list-query";
 import { hasNextPage } from "@/lib/paging";
 import { getSortOptions } from "@/lib/sort-options";
 import { loadAdminBookings } from "../actions/load-admin-bookings";
@@ -21,7 +22,7 @@ import { AdminBookingItems } from "./admin-booking-items";
 /**
  * Bookings for admins in tabs: current (in progress, or due today or overdue), upcoming and past, sorted by schedule,
  * or all (newest first), with counts, search and status filter (in the URL). Overdue bookings are marked; further pages
- * load as the admin scrolls.
+ * load as the admin scrolls. A search looks in all of them; the tabs keep it, to narrow it down.
  */
 export async function AdminBookingList({ filters }: { filters: AdminBookingFilters }) {
   const [result, counts, sortOptions, t, tCommon] = await Promise.all([
@@ -33,6 +34,10 @@ export async function AdminBookingList({ filters }: { filters: AdminBookingFilte
   ]);
   if (!result) return <EmptyState title={tCommon("noPermission")} />;
 
+  const filterQuery = {
+    ...keepListQuery(filters),
+    ...(filters.status ? { status: filters.status } : {}),
+  };
   const count = (view: (typeof ADMIN_BOOKING_VIEWS)[number]) =>
     counts == null ? null : view === "all" ? counts.current + counts.upcoming + counts.past : counts[view];
 
@@ -42,7 +47,7 @@ export async function AdminBookingList({ filters }: { filters: AdminBookingFilte
         {ADMIN_BOOKING_VIEWS.map((view) => (
           <Link
             key={view}
-            href={{ pathname: ADMIN_BOOKINGS_PATH, query: view === "current" ? {} : { view } }}
+            href={{ pathname: ADMIN_BOOKINGS_PATH, query: { ...filterQuery, view } }}
             aria-current={view === filters.view ? "page" : undefined}
             className={cn(
               "flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium whitespace-nowrap",

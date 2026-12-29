@@ -12,13 +12,16 @@ import { listQuery, sortValue, type ListParams, type SortOption } from "@/lib/li
 import { ADMIN_BOOKINGS_PATH } from "../lib/paths";
 import { BOOKING_STATUSES } from "../types/booking";
 
-/** Search and status for the admin booking list. Kept in the URL, so a filtered list can be shared. */
+/**
+ * Search and status for the admin booking list. Kept in the URL, so a filtered list can be shared. A new search looks in
+ * every booking (the All tab); the tabs then narrow it down.
+ */
 export function AdminBookingFilter({
   view,
   initial,
   sortOptions,
 }: {
-  /** The list view (tab) to keep while searching; "current" is the default and stays out of the URL. */
+  /** The open tab, kept when only the sort changes. */
   view: string;
   initial: ListParams & { status?: string };
   sortOptions: SortOption[];
@@ -34,8 +37,9 @@ export function AdminBookingFilter({
   function submit(event: FormEvent) {
     event.preventDefault();
     const query = listQuery(search, sort);
-    if (view !== "current") query.view = view;
     if (status) query.status = status;
+    const changed = search.trim() !== (initial.search ?? "") || status !== (initial.status ?? "");
+    query.view = changed && (search.trim() || status) ? "all" : view;
     router.push({ pathname: ADMIN_BOOKINGS_PATH, query });
   }
 

@@ -5,9 +5,13 @@ using VishwakarmaKaushal.Domain.Common;
 
 namespace VishwakarmaKaushal.Application.Admin;
 
-public sealed record CategoryInput(Guid? ParentId, string? Slug, string? Icon, int? SortOrder, bool? IsActive, string? NameEn, string? NameHi);
+public sealed record CategoryInput(Guid? ParentId, string? Slug, string? Icon, int? SortOrder, bool? IsActive, string? NameEn, string? NameHi,
+    bool? HindiReviewed = null);
 
-/// <summary>Trades (top level) and services (one level below). Names are entered by people, so Hindi counts as reviewed.</summary>
+/// <summary>
+/// Trades (top level) and services (one level below). Hindi counts as reviewed when an admin enters or changes it, or
+/// confirms it as it is; other edits leave a draft a draft.
+/// </summary>
 public sealed partial class AdminCategoryCommands(IAdminWriteRepository repository, IAuditLog audit, IUnitOfWork unitOfWork, ICurrentUser currentUser, IClock clock)
 {
     public async Task<Result<Guid>> CreateAsync(CategoryInput input, CancellationToken ct)
@@ -62,8 +66,9 @@ public sealed partial class AdminCategoryCommands(IAdminWriteRepository reposito
             Icon = input.Icon is null ? existing.Icon : Clean(input.Icon),
             SortOrder = input.SortOrder ?? existing.SortOrder,
             IsActive = input.IsActive ?? existing.IsActive,
-            HindiReviewed = input.NameHi is not null || existing.HindiReviewed,
+            HindiReviewed = existing.HindiReviewed || input.HindiReviewed == true,
         };
+        if (updated.NameHi != existing.NameHi) updated = updated with { HindiReviewed = true };
 
         if (!IsValid(updated.Slug, updated.NameEn, updated.NameHi))
         {
@@ -73,7 +78,7 @@ public sealed partial class AdminCategoryCommands(IAdminWriteRepository reposito
         await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
         await repository.UpdateCategoryAsync(updated, ct).ConfigureAwait(false);
         await audit.WriteAsync(new AuditEntry(adminId, "admin", "category.updated", "category", id,
-            new { updated.NameEn, updated.NameHi, updated.IsActive, updated.SortOrder }), ct).ConfigureAwait(false);
+            new { updated.NameEn, updated.NameHi, updated.HindiReviewed, updated.IsActive, updated.SortOrder }), ct).ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
         return Result.Success();
     }

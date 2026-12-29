@@ -155,7 +155,29 @@
     "action": "Action",
     "entity": "Record",
     "details": "Details",
-    "empty": "No actions recorded yet."
+    "empty": "No actions recorded yet.",
+    "records": {
+      "user": "User",
+      "provider": "Professional",
+      "verification_application": "Application",
+      "verification_document": "Document of",
+      "portfolio_project": "Work photo project",
+      "booking": "Booking",
+      "complaint": "Complaint on booking",
+      "review": "Review of booking",
+      "app_feedback": "Feedback from",
+      "referral": "Referral of",
+      "referral_reward": "Referral reward for",
+      "referral_rule": "Referral rule",
+      "category": "Service",
+      "region": "City",
+      "evidence_type": "Document type",
+      "app_setting": "Setting",
+      "announcement": "Announcement",
+      "offer": "Offer",
+      "promo_link": "QR code",
+      "role": "Role"
+    }
   },
   "applications": {
     "title": "Verification",
@@ -588,5 +610,9 @@
     "rejectHint": "5 to 500 characters. The professional sees it.",
     "back": "Back",
     "decided": "Answered by {name} on {date}"
+  },
+  "hindiReview": {
+    "label": "The Hindi is correct",
+    "hint": "Tick to remove the draft mark. Changing the Hindi also removes it."
   }
 }

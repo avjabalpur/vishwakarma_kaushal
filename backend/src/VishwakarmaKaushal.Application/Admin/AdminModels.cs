@@ -54,6 +54,7 @@ public sealed record AdminCategory(
     string NameHi,
     bool HindiReviewed);
 
+/// <summary>EntityName: whom or what the action affected, in words (a user's name or phone, a booking code…); null when unknown.</summary>
 public sealed record AuditLogItem(
     Guid Id,
     DateTimeOffset OccurredAt,
@@ -63,6 +64,7 @@ public sealed record AuditLogItem(
     string Action,
     string EntityType,
     Guid EntityId,
+    string? EntityName,
     string Changes);
 
 /// <summary>

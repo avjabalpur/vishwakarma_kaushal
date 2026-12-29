@@ -26,15 +26,19 @@ public sealed record CreateRoleRequest(string? Code, string? Name, string? Descr
 
 public sealed record SetRolePermissionsRequest(IReadOnlyList<string>? Permissions);
 
-/// <summary>Create: Slug, NameEn and NameHi are required. Update: send only the fields to change.</summary>
+/// <summary>Create: Slug, NameEn and NameHi are required. Update: send only the fields to change;
+/// HindiReviewed true confirms draft Hindi as it is (changing the Hindi also counts).</summary>
 public sealed record CategoryRequest(
-    Guid? ParentId = null, string? Slug = null, string? Icon = null, int? SortOrder = null, bool? IsActive = null, string? NameEn = null, string? NameHi = null);
+    Guid? ParentId = null, string? Slug = null, string? Icon = null, int? SortOrder = null, bool? IsActive = null, string? NameEn = null, string? NameHi = null,
+    bool? HindiReviewed = null);
 
 public sealed record CreatedIdResponse(Guid Id);
 
-/// <summary>Create: StateId, NameEn, NameHi, Latitude and Longitude are required. Update: send only the fields to change.</summary>
+/// <summary>Create: StateId, NameEn, NameHi, Latitude and Longitude are required. Update: send only the fields to change;
+/// HindiReviewed true confirms draft Hindi as it is (changing the Hindi also counts).</summary>
 public sealed record CityRequest(
-    Guid? StateId = null, string? NameEn = null, string? NameHi = null, double? Latitude = null, double? Longitude = null, int? ServiceRadiusKm = null);
+    Guid? StateId = null, string? NameEn = null, string? NameHi = null, double? Latitude = null, double? Longitude = null, int? ServiceRadiusKm = null,
+    bool? HindiReviewed = null);
 
 /// <summary>The professional sees this reason (5-500 characters).</summary>
 public sealed record SuspendProviderRequest(string? Reason);
@@ -48,10 +52,11 @@ public sealed record JoiningFeeRequest(string? Status, long? AmountPaise = null,
 /// <summary>Status: sent (SentOn) or delivered (SentOn and DeliveredOn).</summary>
 public sealed record WelcomeKitRequest(string? Status, DateOnly? SentOn = null, DateOnly? DeliveredOn = null, string? Note = null);
 
-/// <summary>Create: Category (identity, community, skill), NameEn and NameHi are required. Update: send only the fields to change.</summary>
+/// <summary>Create: Category (identity, community, skill), NameEn and NameHi are required. Update: send only the fields to change;
+/// HindiReviewed true confirms draft Hindi as it is (changing the Hindi also counts).</summary>
 public sealed record EvidenceTypeRequest(
     string? Category = null, bool? IsRequired = null, bool? IsActive = null, int? SortOrder = null,
-    string? NameEn = null, string? NameHi = null, string? HelpEn = null, string? HelpHi = null);
+    string? NameEn = null, string? NameHi = null, string? HelpEn = null, string? HelpHi = null, bool? HindiReviewed = null);
 
 /// <summary>Scope: all (every active service) or selected (CategoryIds: trades and/or services, at least one).</summary>
 public sealed record CityServicesRequest(string? Scope, IReadOnlyList<Guid>? CategoryIds = null);
@@ -287,7 +292,7 @@ internal static class AdminEndpoints
         admin.MapGet("/audit", (string? entityType, string? search, string? sort, string? dir, int? page, int? pageSize, PaginationPolicy paging,
                 AdminQueries q, CancellationToken ct) =>
                 q.GetAuditLogAsync(entityType, ListSorts.Audit.Query(search, sort, dir), paging.Request(page, pageSize), ct))
-            .WithSummary("The audit log, newest first. search: action, entity, entity id, or the actor's phone digits or name; "
+            .WithSummary("The audit log, newest first. search: action, entity, entity id, or the phone digits or name of who did it or whom it affected; "
                 + "sort: occurredAt or action; dir: asc or desc.")
             .RequirePermission(Permissions.AuditView);
 
@@ -295,9 +300,9 @@ internal static class AdminEndpoints
     }
 
     private static EvidenceTypeInput ToInput(EvidenceTypeRequest b) =>
-        new(b.Category, b.IsRequired, b.IsActive, b.SortOrder, b.NameEn, b.NameHi, b.HelpEn, b.HelpHi);
+        new(b.Category, b.IsRequired, b.IsActive, b.SortOrder, b.NameEn, b.NameHi, b.HelpEn, b.HelpHi, b.HindiReviewed);
 
-    private static CityInput ToInput(CityRequest b) => new(b.StateId, b.NameEn, b.NameHi, b.Latitude, b.Longitude, b.ServiceRadiusKm);
+    private static CityInput ToInput(CityRequest b) => new(b.StateId, b.NameEn, b.NameHi, b.Latitude, b.Longitude, b.ServiceRadiusKm, b.HindiReviewed);
 
-    private static CategoryInput ToInput(CategoryRequest b) => new(b.ParentId, b.Slug, b.Icon, b.SortOrder, b.IsActive, b.NameEn, b.NameHi);
+    private static CategoryInput ToInput(CategoryRequest b) => new(b.ParentId, b.Slug, b.Icon, b.SortOrder, b.IsActive, b.NameEn, b.NameHi, b.HindiReviewed);
 }

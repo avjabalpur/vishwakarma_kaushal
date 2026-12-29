@@ -2404,7 +2404,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The audit log, newest first. search: action, entity, entity id, or the actor's phone digits or name; sort: occurredAt or action; dir: asc or desc. */
+        /** The audit log, newest first. search: action, entity, entity id, or the phone digits or name of who did it or whom it affected; sort: occurredAt or action; dir: asc or desc. */
         get: {
             parameters: {
                 query?: {
@@ -7160,6 +7160,7 @@ export interface components {
             entityType: string;
             /** Format: uuid */
             entityId: string;
+            entityName: null | string;
             changes: string;
         };
         AvailabilityRequest: {
@@ -7451,6 +7452,7 @@ export interface components {
             isActive?: null | boolean;
             nameEn?: null | string;
             nameHi?: null | string;
+            hindiReviewed?: null | boolean;
         };
         CityProviderCount: {
             /** Format: uuid */
@@ -7471,6 +7473,7 @@ export interface components {
             longitude?: null | number | string;
             /** Format: int32 */
             serviceRadiusKm?: null | number | string;
+            hindiReviewed?: null | boolean;
         };
         CityServicesRequest: {
             scope: null | string;
@@ -7624,6 +7627,7 @@ export interface components {
             nameHi?: null | string;
             helpEn?: null | string;
             helpHi?: null | string;
+            hindiReviewed?: null | boolean;
         };
         FinishDateRequest: {
             /** Format: date */

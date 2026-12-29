@@ -230,7 +230,11 @@
     "settings": {
       "not_found": "Setting not found.",
       "invalid_value": "The value does not match the setting's type or limits.",
-      "changed": "Someone else changed this setting. Reload the page and try again."
+      "changed": "Someone else changed this setting. Reload the page and try again.",
+      "invalid_phone": "Enter a phone number with 7 to 15 digits, e.g. +91 98765 43210, or leave it empty.",
+      "invalid_email": "Enter an email address such as help@example.com, or leave it empty.",
+      "commission_min_above_max": "The minimum commission cannot be more than the maximum. Change the other one first.",
+      "reminder_after_due": "The reminder cannot be more days before the due date than professionals have to pay. Change the other one first."
     },
     "customer": {
       "invalid_onboarding": "Enter your name (2-100 characters) and choose English or Hindi.",
