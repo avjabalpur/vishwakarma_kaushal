@@ -22,6 +22,7 @@ public sealed partial class AddressBook(IAddressRepository repository, IUnitOfWo
         var (clean, city) = checkedInput.Value;
 
         await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        await repository.LockOwnerAsync(userId, ct).ConfigureAwait(false);
         if (await repository.CountAsync(userId, ct).ConfigureAwait(false) >= MaxAddresses) return AddressErrors.TooMany;
 
         var id = Guid.CreateVersion7(clock.UtcNow);
@@ -40,6 +41,7 @@ public sealed partial class AddressBook(IAddressRepository repository, IUnitOfWo
         var (clean, city) = checkedInput.Value;
 
         await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        await repository.LockOwnerAsync(userId, ct).ConfigureAwait(false);
         if (!await repository.UpdateAsync(id, userId, clean, city, ct).ConfigureAwait(false)) return AddressErrors.NotFound;
         if (clean.IsDefault) await repository.SetDefaultAsync(id, userId, ct).ConfigureAwait(false);
         await repository.EnsureDefaultAsync(userId, ct).ConfigureAwait(false);
@@ -51,6 +53,7 @@ public sealed partial class AddressBook(IAddressRepository repository, IUnitOfWo
     {
         var userId = currentUser.RequireUserId();
         await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        await repository.LockOwnerAsync(userId, ct).ConfigureAwait(false);
         if (!await repository.DeleteAsync(id, userId, clock.UtcNow, ct).ConfigureAwait(false)) return AddressErrors.NotFound;
         await repository.EnsureDefaultAsync(userId, ct).ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);

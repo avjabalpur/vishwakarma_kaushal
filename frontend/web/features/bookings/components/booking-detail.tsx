@@ -579,7 +579,7 @@ export async function BookingDetailView({
         )}
         <ContactLine
           phone={isCustomer ? booking.providerPhone : booking.customerPhone}
-          hiddenText={t("detail.phoneHidden")}
+          hiddenText={booking.status === "requested" ? t("detail.phoneHidden") : null}
           callLabel={(phone) => t("detail.call", { phone })}
         />
         {booking.customerNote && (
@@ -675,10 +675,11 @@ function ContactLine({
   callLabel,
 }: {
   phone?: string | null;
-  hiddenText: string;
+  /** Why there is no number yet; null once the booking has ended (nothing more will be shared). */
+  hiddenText: string | null;
   callLabel: (phone: string) => string;
 }) {
-  if (!phone) return <p className="text-sm text-muted-foreground">{hiddenText}</p>;
+  if (!phone) return hiddenText && <p className="text-sm text-muted-foreground">{hiddenText}</p>;
   return (
     <a
       href={`tel:${phone}`}

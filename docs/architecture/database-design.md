@@ -170,7 +170,7 @@ CREATE UNIQUE INDEX ux_users_phone ON users (phone_e164) WHERE status <> 'delete
 CREATE INDEX ix_users_home_region ON users (home_region_id) WHERE home_region_id IS NOT NULL;
 ```
 
-**Customer onboarding** (migration 0025, decision 2026-12-09): the first sign-in creates the account; the web then asks once for name, language, city (a live city, or "not listed") and acceptance of the terms and privacy policy. Saving sets `onboarded_at` and adds `consents` rows (`terms`, `privacy`) with the policy version (`CustomerPolicies.TermsVersion`, a draft until the legal pages exist). A home address is optional at this point (`addresses`, up to 10 per user, one default, city must be live). Accounts that had a name before 0025 count as onboarded.
+**Customer onboarding** (migration 0025, decision 2026-12-09): the first sign-in creates the account; the web then asks once for name, language, city (a live city, or "not listed") and acceptance of the terms and privacy policy. Saving sets `onboarded_at` and adds `consents` rows (`terms`, `privacy`) with the policy version (`CustomerPolicies.TermsVersion`, a draft until the legal pages exist). A home address is optional at this point (`addresses`, up to 10 per user, one default, city must be live). Accounts that had a name before 0025 count as onboarded. The API refuses a booking until onboarding is finished (2026-12-30). A customer's waiting requests are limited by the setting `customer.max_open_requests`, and the same request (service, address, date, shared time) cannot be sent twice while it waits.
 
 ### 4.1 Roles and permissions
 

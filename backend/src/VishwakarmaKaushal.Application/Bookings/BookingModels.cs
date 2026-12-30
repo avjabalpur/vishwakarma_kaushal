@@ -341,7 +341,13 @@ public static class BookingErrors
     public static readonly Error OwnService = Error.Validation("booking.own_service", "You cannot book your own service.");
 
     public static readonly Error TooManyOpen = Error.Conflict(
-        "booking.too_many_open", "You have 10 bookings waiting. Wait for a reply or cancel one before booking again.");
+        "booking.too_many_open", "You have too many bookings waiting for a reply. Wait for a reply or cancel one before booking again.");
+
+    public static readonly Error AlreadyRequested = Error.Conflict(
+        "booking.already_requested", "You have already sent this request to the professional. You can see it in your bookings.");
+
+    public static readonly Error OnboardingRequired = Error.Forbidden(
+        "booking.onboarding_required", "Enter your name and accept the terms of use and privacy policy before booking.");
 
     public static readonly Error WrongStatus = Error.Conflict(
         "booking.wrong_status", "This booking has moved on, so this action is not possible now. Refresh the page.");
@@ -423,6 +429,16 @@ public interface IBookingRepository
 
     /// <summary>The live city of one of the customer's saved addresses; null when not theirs or not a live city.</summary>
     Task<Guid?> GetAddressCityAsync(Guid addressId, Guid customerId, CancellationToken ct);
+
+    /// <summary>
+    /// Locks the customer until the transaction ends, so their bookings are created one at a time. False when they have
+    /// not finished onboarding (name and accepted terms).
+    /// </summary>
+    Task<bool> LockCustomerAsync(Guid customerId, CancellationToken ct);
+
+    /// <summary>True when a waiting request for the same service, address and date already has one of these slots.</summary>
+    Task<bool> HasSameRequestAsync(Guid customerId, Guid providerServiceId, Guid addressId, DateOnly date, IReadOnlyList<string> slots,
+        CancellationToken ct);
 
     Task<int> CountOpenRequestsAsync(Guid customerId, CancellationToken ct);
 

@@ -76,7 +76,7 @@ export async function ProviderResults({
       )}
       <InfiniteList
         key={`${service.id}-${city.id}-${JSON.stringify(list)}`}
-        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
         hasMore={hasMoreResults(result)}
         loadMore={loadProviderResults.bind(null, service.id, city.id, list)}
       >

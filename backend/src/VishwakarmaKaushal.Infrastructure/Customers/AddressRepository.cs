@@ -19,6 +19,9 @@ public sealed class AddressRepository(DbSession session) : IAddressRepository
             ORDER BY a.is_default DESC, a.created_at DESC
             """, new { UserId = userId }, ct).ConfigureAwait(false);
 
+    public Task LockOwnerAsync(Guid userId, CancellationToken ct) =>
+        QueryAsync<Guid>("SELECT id FROM users WHERE id = @UserId FOR NO KEY UPDATE", new { UserId = userId }, ct);
+
     public async Task<int> CountAsync(Guid userId, CancellationToken ct) =>
         (await QueryAsync<int>("SELECT count(*)::int FROM addresses WHERE user_id = @UserId AND deleted_at IS NULL",
             new { UserId = userId }, ct).ConfigureAwait(false))[0];

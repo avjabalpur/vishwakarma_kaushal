@@ -11,22 +11,22 @@ import { localizedName, type RegionItem } from "@/features/catalog";
 import { useMutation } from "@/hooks/use-mutation";
 import { useRouter } from "@/i18n/navigation";
 import { browserApi } from "@/services/api/browser-client";
+import { ADDRESS_LABELS, knownAddressLabel, type AddressLabel } from "../lib/address-label";
 import type { Address } from "../types/address";
 
-const LABELS = ["home", "work", "other"] as const;
-type Label = (typeof LABELS)[number];
 type Point = { latitude: number; longitude: number };
 type LocationState = "idle" | "locating" | "set" | "denied";
 
 /**
  * Add or change a saved address: label, house/flat, street/area, landmark, pincode, city (live cities only) and an
- * optional GPS point. After saving it goes to `nextHref`, if given. `actions` adds buttons next to Save (e.g. Skip).
+ * optional GPS point. After saving it goes to `nextHref`, if given, and calls `onSaved`. `actions` adds buttons next to Save (e.g. Skip).
  */
 export function AddressForm({
   cities,
   address,
   defaultRegionId,
   nextHref,
+  onSaved,
   submitLabel,
   actions,
 }: {
@@ -34,6 +34,7 @@ export function AddressForm({
   address?: Address;
   defaultRegionId?: string | null;
   nextHref?: string;
+  onSaved?: () => void;
   submitLabel?: string;
   actions?: ReactNode;
 }) {
@@ -42,7 +43,7 @@ export function AddressForm({
   const router = useRouter();
   const { run, pending, error } = useMutation();
 
-  const [label, setLabel] = useState<Label>(toLabel(address?.label));
+  const [label, setLabel] = useState<AddressLabel>(knownAddressLabel(address?.label) ?? "home");
   const [line1, setLine1] = useState(address?.line1 ?? "");
   const [line2, setLine2] = useState(address?.line2 ?? "");
   const [landmark, setLandmark] = useState(address?.landmark ?? "");
@@ -81,6 +82,8 @@ export function AddressForm({
           line1: line1.trim(),
           line2: line2.trim() || null,
           landmark: landmark.trim() || null,
+          // no field for it here: kept as it was saved
+          locality: address?.locality ?? null,
           pincode: pincode.trim(),
           regionId: regionId || null,
           latitude: point?.latitude ?? null,
@@ -92,14 +95,19 @@ export function AddressForm({
             address
               ? browserApi.PUT("/api/v1/me/addresses/{id}", { params: { path: { id: address.id } }, body })
               : browserApi.POST("/api/v1/me/addresses", { body }),
-          { onSuccess: () => nextHref && router.push(nextHref) },
+          {
+            onSuccess: () => {
+              onSaved?.();
+              if (nextHref) router.push(nextHref);
+            },
+          },
         );
       }}
     >
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm font-medium">{t("label")}</legend>
         <div className="flex flex-wrap gap-2">
-          {LABELS.map((value) => (
+          {ADDRESS_LABELS.map((value) => (
             <label
               key={value}
               className="flex h-11 cursor-pointer items-center gap-2 rounded-(--radius-control) border border-border bg-surface px-4 text-sm font-medium has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:ring-2 has-focus-visible:ring-ring"
@@ -188,8 +196,4 @@ export function AddressForm({
       </div>
     </form>
   );
-}
-
-function toLabel(value: string | null | undefined): Label {
-  return (LABELS as readonly string[]).includes(value ?? "") ? (value as Label) : "home";
 }

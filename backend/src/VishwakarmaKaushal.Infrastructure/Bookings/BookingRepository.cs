@@ -52,6 +52,26 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
             WHERE a.id = @Id AND a.user_id = @UserId AND a.deleted_at IS NULL
             """, new { Id = addressId, UserId = customerId }, ct).ConfigureAwait(false)).FirstOrDefault();
 
+    public async Task<bool> LockCustomerAsync(Guid customerId, CancellationToken ct) =>
+        (await QueryAsync<bool>("SELECT onboarded_at IS NOT NULL FROM users WHERE id = @Id FOR NO KEY UPDATE",
+            new { Id = customerId }, ct).ConfigureAwait(false)).FirstOrDefault();
+
+    public async Task<bool> HasSameRequestAsync(Guid customerId, Guid providerServiceId, Guid addressId, DateOnly date,
+        IReadOnlyList<string> slots, CancellationToken ct) =>
+        (await QueryAsync<bool>("""
+            SELECT EXISTS (
+              SELECT 1 FROM bookings
+              WHERE customer_id = @CustomerId AND status = 'requested' AND provider_service_id = @ServiceId AND address_id = @AddressId
+                AND scheduled_date = @Date::date AND preferred_slots::text[] && @Slots::text[])
+            """, new
+        {
+            CustomerId = customerId,
+            ServiceId = providerServiceId,
+            AddressId = addressId,
+            Date = date.ToDateTime(TimeOnly.MinValue),
+            Slots = slots.ToArray(),
+        }, ct).ConfigureAwait(false))[0];
+
     public async Task<int> CountOpenRequestsAsync(Guid customerId, CancellationToken ct) =>
         (await QueryAsync<int>("SELECT count(*)::int FROM bookings WHERE customer_id = @Id AND status = 'requested'",
             new { Id = customerId }, ct).ConfigureAwait(false))[0];

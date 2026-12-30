@@ -2,6 +2,7 @@ import {
   Bell,
   CalendarCheck,
   ChevronRight,
+  MapPin,
   MessageSquareText,
   Pencil,
   ReceiptIndianRupee,
@@ -107,6 +108,12 @@ export async function AccountSummary() {
             icon={<ReceiptIndianRupee />}
             title={t("links.receipts")}
             text={t("links.receiptsText")}
+          />
+          <Shortcut
+            href="/account/addresses"
+            icon={<MapPin />}
+            title={t("links.addresses")}
+            text={t("links.addressesText")}
           />
           <Shortcut
             href="/customer/notifications"

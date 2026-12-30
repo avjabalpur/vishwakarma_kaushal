@@ -9,7 +9,9 @@ import { routing } from "./i18n/routing";
  *     for a new pair and redirect once to the same URL, so the page renders with a valid token.
  *  2. Optimistic auth gate: protected pages without any session go to /login?next=... (the API remains the real
  *     security boundary).
- *  3. Locale routing (English at /, Hindi at /hi).
+ *  3. A professional who is not on the site: the not-found page with a real 404 status. The page itself cannot set it,
+ *     because its shell is sent before the profile is read.
+ *  4. Locale routing (English at /, Hindi at /hi).
  */
 const handleI18nRouting = createMiddleware(routing);
 
@@ -53,10 +55,14 @@ export default async function proxy(request: NextRequest) {
   const hasSession = Boolean(refreshToken) || isFresh(accessToken);
   if (!hasSession && isProtected(pathname)) {
     const loginUrl = new URL(`${locale ? `/${locale}` : ""}${LOGIN_PATH}`, request.url);
-    loginUrl.searchParams.set("next", pathname);
+    loginUrl.searchParams.set("next", pathname + request.nextUrl.search);
     const response = NextResponse.redirect(loginUrl);
     response.cookies.delete(ACCESS_COOKIE);
     return response;
+  }
+
+  if (await isUnknownProfessional(request, pathname)) {
+    return NextResponse.rewrite(new URL(`/${locale ?? routing.defaultLocale}/not-found`, request.url));
   }
 
   return handleI18nRouting(request);
@@ -66,6 +72,24 @@ export const config = {
   // Every page, but not API routes, Next.js internals, or files with an extension (images, favicon, ...).
   matcher: "/((?!api|_next|_vercel|.*\\..*).*)",
 };
+
+/**
+ * True when the address is a professional's page and the API says there is no such professional. If the API cannot
+ * answer, the page decides.
+ */
+async function isUnknownProfessional(request: NextRequest, pathname: string): Promise<boolean> {
+  const id = /^\/professionals\/([^/]+)\/?$/.exec(pathname)?.[1];
+  if (!id || request.method !== "GET") return false;
+  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) return true;
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/v1/providers/${id}/profile`, { cache: "no-store" });
+    // Read to the end to free the connection. (Cancelling never finishes: Next keeps a second copy of the body.)
+    await response.arrayBuffer();
+    return response.status === 404;
+  } catch {
+    return false;
+  }
+}
 
 /** Calls POST /auth/refresh as the web client; returns the API's Set-Cookie headers, or null on failure. */
 async function refreshSession(refreshToken: string): Promise<string[] | null> {

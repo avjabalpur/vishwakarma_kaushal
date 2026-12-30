@@ -21,12 +21,10 @@ public sealed class CustomerBookings(
     ICurrentUser currentUser,
     IClock clock)
 {
-    /// <summary>Most bookings a customer can have waiting for a professional's answer.</summary>
-    public const int MaxOpenRequests = 10;
-
     /// <summary>
     /// Books a professional's service at one of the customer's saved addresses, for one date and every slot that suits
-    /// the customer. Each slot must be free (not full, not a blocked day, not started). Returns the new booking's id.
+    /// the customer. Each slot must be free (not full, not a blocked day, not started). The customer must have finished
+    /// onboarding (name and accepted terms). Returns the new booking's id.
     /// </summary>
     public async Task<Result<Guid>> CreateAsync(BookingInput input, CancellationToken ct)
     {
@@ -47,8 +45,6 @@ public sealed class CustomerBookings(
         if (service is null) return BookingErrors.ServiceUnavailable;
         if (service.ProviderUserId == customerId) return BookingErrors.OwnService;
 
-        if (await bookings.CountOpenRequestsAsync(customerId, ct).ConfigureAwait(false) >= MaxOpenRequests) return BookingErrors.TooManyOpen;
-
         var now = clock.UtcNow;
         var capacity = await schedule.GetCapacityAsync(service.ProviderId, ct).ConfigureAwait(false);
         var loads = await schedule.GetSlotLoadAsync(service.ProviderId, input.ScheduledDate, input.ScheduledDate, null, ct).ConfigureAwait(false);
@@ -57,9 +53,22 @@ public sealed class CustomerBookings(
         var states = SlotStates.ForDay(input.ScheduledDate, capacity, loads, blocked, now);
         if (states.Any(s => slots.Contains(s.Slot) && s.State != SlotStates.Available)) return BookingErrors.SlotsUnavailable;
 
+        var maxOpen = await settings.GetInt64Async(AppSettingKeys.CustomerMaxOpenRequests, ct).ConfigureAwait(false);
         var responseHours = (int)await settings.GetInt64Async(AppSettingKeys.BookingResponseHours, ct).ConfigureAwait(false);
         var respondBy = BookingTime.RespondBy(now, responseHours, input.ScheduledDate, slots[^1]);
         var agreed = BookingPricing.InitialAgreedAmount(service.PricingType, service.PriceMinPaise);
+
+        // The customer is locked first, so bookings sent at the same moment are counted one after another: the limit, the
+        // same request twice and an offer's number of uses.
+        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        if (!await bookings.LockCustomerAsync(customerId, ct).ConfigureAwait(false)) return BookingErrors.OnboardingRequired;
+        if (await bookings.HasSameRequestAsync(customerId, input.ProviderServiceId, input.AddressId, input.ScheduledDate, slots, ct).ConfigureAwait(false))
+        {
+            return BookingErrors.AlreadyRequested;
+        }
+
+        if (await bookings.CountOpenRequestsAsync(customerId, ct).ConfigureAwait(false) >= maxOpen) return BookingErrors.TooManyOpen;
+
         var offer = await BestOfferAsync(customerId, service, cityId.Value, agreed, now, ct).ConfigureAwait(false);
         var booking = new NewBooking(
             Guid.CreateVersion7(now),
@@ -77,15 +86,11 @@ public sealed class CustomerBookings(
             now,
             offer?.Id);
 
-        await using (var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false))
-        {
-            await bookings.CreateAsync(booking, ct).ConfigureAwait(false);
-            await bookings.AddEventAsync(booking.Id, null, BookingStatus.Requested, customerId, null, now, ct).ConfigureAwait(false);
-            await notifications.AddAsync(service.ProviderUserId, "booking.requested", new { bookingId = booking.Id, code = booking.Code }, ct)
-                .ConfigureAwait(false);
-            await transaction.CommitAsync(ct).ConfigureAwait(false);
-        }
-
+        await bookings.CreateAsync(booking, ct).ConfigureAwait(false);
+        await bookings.AddEventAsync(booking.Id, null, BookingStatus.Requested, customerId, null, now, ct).ConfigureAwait(false);
+        await notifications.AddAsync(service.ProviderUserId, "booking.requested", new { bookingId = booking.Id, code = booking.Code }, ct)
+            .ConfigureAwait(false);
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
         return booking.Id;
     }
 

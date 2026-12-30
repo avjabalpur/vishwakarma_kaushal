@@ -4,7 +4,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { AddressForm } from "@/features/addresses";
+import { AddressForm, addressText, knownAddressLabel } from "@/features/addresses";
 import { getAddresses } from "@/features/addresses/server";
 import { CUSTOMER_ONBOARDING_PATH, LOGIN_PATH } from "@/features/auth";
 import { getCurrentUser } from "@/features/auth/server";
@@ -32,7 +32,12 @@ export async function BookService({
   addAddress: boolean;
 }) {
   const path = bookServicePath(providerServiceId);
-  const [user, locale, t] = await Promise.all([getCurrentUser(), getLocale(), getTranslations("bookings")]);
+  const [user, locale, t, tLabel] = await Promise.all([
+    getCurrentUser(),
+    getLocale(),
+    getTranslations("bookings"),
+    getTranslations("addresses.form.labels"),
+  ]);
   if (!user) {
     redirect({ href: { pathname: LOGIN_PATH, query: { next: path } }, locale });
     return null;
@@ -119,20 +124,15 @@ export async function BookService({
             providerId={service.id}
             providerServiceId={providerServiceId}
             addAddressHref={`${path}?address=new`}
-            addresses={addresses.map((a) => ({
-              id: a.id,
-              isDefault: a.isDefault,
-              title: a.label ?? a.line1,
-              detail: [
-                a.line1,
-                a.line2,
-                a.landmark,
-                locale === "hi" ? (a.cityNameHi ?? a.city) : a.city,
-                a.pincode,
-              ]
-                .filter(Boolean)
-                .join(", "),
-            }))}
+            addresses={addresses.map((a) => {
+              const known = knownAddressLabel(a.label);
+              return {
+                id: a.id,
+                isDefault: a.isDefault,
+                title: known ? tLabel(known) : (a.label ?? a.line1),
+                detail: addressText(a, locale),
+              };
+            })}
           />
         )}
       </Card>

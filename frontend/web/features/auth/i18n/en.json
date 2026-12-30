@@ -39,6 +39,8 @@
       "bookingsText": "Requests, upcoming and ongoing work.",
       "receipts": "Receipts",
       "receiptsText": "Download receipts of completed bookings.",
+      "addresses": "Saved addresses",
+      "addressesText": "Add, change or delete your addresses.",
       "notifications": "Notifications",
       "notificationsText": "Updates on your bookings.",
       "feedback": "Feedback & suggestions",
