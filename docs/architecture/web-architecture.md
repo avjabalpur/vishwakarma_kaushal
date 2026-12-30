@@ -679,6 +679,8 @@ If demo content is ever needed again, label it clearly, keep it out of `services
 | **Static checks** | TypeScript, ESLint | Strict types, import boundaries, React and Next.js rules |
 | **Translations** | `pnpm i18n:check` | Every `en.json` has a `hi.json` with the same keys |
 
+**Built so far (2026-12-31):** the end-to-end main journey, `e2e/main-journey.spec.ts`: a professional registers, the admin approves, a new customer books, the work is finished, paid and rated, at 390 px and 1280 px. Run `pnpm test:e2e` from `frontend/web/`; it needs local PostgreSQL and Chrome, and starts its own API (port 5293), site (port 3100, built into `.next-e2e`) and database (`vishwakarma_kaushal_e2e`, override with `VK_E2E_DATABASE`), so development copies are not touched. Vitest, the accessibility checks, the other sizes and `i18n:check` are not set up yet.
+
 **Quality gates:** lint, typecheck, unit/component tests, `i18n:check` and a production build run on every pull request once CI exists. End-to-end tests run before each release.
 
 Test principles:
