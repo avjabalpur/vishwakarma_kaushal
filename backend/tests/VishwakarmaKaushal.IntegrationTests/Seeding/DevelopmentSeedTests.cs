@@ -3,7 +3,7 @@ using VishwakarmaKaushal.IntegrationTests.Infrastructure;
 
 namespace VishwakarmaKaushal.IntegrationTests.Seeding;
 
-public sealed class DevelopmentSeedTests(ApiFactory factory) : IClassFixture<ApiFactory>
+public sealed class DevelopmentSeedTests(ApiFactory factory)
 {
     [Fact]
     public async Task Development_admin_is_seeded_with_every_permission()

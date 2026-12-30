@@ -907,7 +907,7 @@ The API is designed so more instances can be added behind a load balancer withou
 
 Priorities: every provider status transition, every authorization rule (especially "user A cannot see user B's documents"), and every PostGIS query gets a test.
 
-Tooling: xUnit v3 for all test projects. **No Docker** (decision 2026-12-05): integration tests use a dedicated local database, `vishwakarma_kaushal_test`, which the API creates on first test run (override with the `VK_TEST_DATABASE` environment variable). The test run applies migrations at start and resets data between tests (`TRUNCATE` of all non-reference tables), so tests never touch the development database. In CI, the same tests run against a PostgreSQL service with PostGIS installed.
+Tooling: xUnit v3 for all test projects. **No Docker** (decision 2026-12-05): integration tests use a dedicated local database, `vishwakarma_kaushal_test`, which the API creates on first test run (override with the `VK_TEST_DATABASE` environment variable). Every run drops that database (its name must end with `_test`), creates it again and applies all migrations from zero, so tests never touch the development database. One API serves the whole run (`ApiFactory`); each test makes its own people with new phone numbers through the API (`World`), so tests need no clean-up. A test that changes a setting puts it back, and time moves forward only through `TestClock`. `AccessRulesTests` calls every endpoint the API has, so a new endpoint without a permission fails a test. In CI, the same tests run against a PostgreSQL service with PostGIS installed.
 
 ---
 

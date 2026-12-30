@@ -4,7 +4,7 @@ using VishwakarmaKaushal.IntegrationTests.Infrastructure;
 
 namespace VishwakarmaKaushal.IntegrationTests.Health;
 
-public sealed class HealthEndpointTests(ApiFactory factory) : IClassFixture<ApiFactory>
+public sealed class HealthEndpointTests(ApiFactory factory)
 {
     [Fact]
     public async Task Liveness_returns_healthy()

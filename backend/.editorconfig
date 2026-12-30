@@ -29,3 +29,7 @@ dotnet_diagnostic.CA1716.severity = none
 dotnet_diagnostic.CA1707.severity = none
 # Test classes are discovered by xUnit through reflection.
 dotnet_diagnostic.CA1515.severity = none
+
+[tests/**.cs]
+# Test data is written where it is used; each array is created once per test.
+dotnet_diagnostic.CA1861.severity = none
