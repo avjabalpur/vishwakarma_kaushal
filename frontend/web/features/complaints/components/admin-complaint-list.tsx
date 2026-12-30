@@ -33,7 +33,7 @@ export async function AdminComplaintList({ filters }: { filters: AdminComplaintF
 
   const chip = (active: boolean) =>
     cn(
-      "inline-flex h-9 items-center rounded-full border px-3 text-sm font-medium",
+      "inline-flex h-9 pointer-coarse:h-11 items-center rounded-full border px-3 text-sm font-medium",
       active
         ? "border-primary bg-primary text-primary-foreground"
         : "border-border bg-surface hover:bg-background",
@@ -98,7 +98,7 @@ export async function AdminComplaintItems({ items }: { items: AdminComplaint[] }
         <p className="text-sm">
           <Link
             href={adminBookingPath(item.bookingId)}
-            className="font-mono font-semibold text-primary underline"
+            className="tap-area font-mono font-semibold text-primary underline"
           >
             {item.bookingCode}
           </Link>

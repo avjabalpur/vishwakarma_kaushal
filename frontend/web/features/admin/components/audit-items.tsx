@@ -39,7 +39,7 @@ export async function AuditItems({ items }: { items: AuditLogItem[] }) {
           {item.entityName && RECORD_PAGES[item.entityType] ? (
             <Link
               href={`${RECORD_PAGES[item.entityType]}/${item.entityId}`}
-              className="font-semibold text-primary underline-offset-4 hover:underline"
+              className="tap-area font-semibold text-primary underline-offset-4 hover:underline"
             >
               {recordName(item.entityName)}
             </Link>

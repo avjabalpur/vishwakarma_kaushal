@@ -136,7 +136,7 @@ export function LoginForm({ initialReferralCode }: { initialReferralCode?: strin
         ) : (
           <button
             type="button"
-            className="self-start rounded text-sm font-semibold text-primary underline-offset-4 hover:underline"
+            className="tap-area self-start rounded text-sm font-semibold text-primary underline-offset-4 hover:underline"
             onClick={() => setShowReferral(true)}
           >
             {t("referralToggle")}
@@ -176,7 +176,7 @@ export function LoginForm({ initialReferralCode }: { initialReferralCode?: strin
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <button
           type="button"
-          className="rounded font-semibold text-primary underline-offset-4 hover:underline"
+          className="tap-area rounded font-semibold text-primary underline-offset-4 hover:underline"
           onClick={() => {
             setPhone(null);
             setFormError(null);
@@ -188,7 +188,7 @@ export function LoginForm({ initialReferralCode }: { initialReferralCode?: strin
         <button
           type="button"
           disabled={resendIn > 0}
-          className="rounded font-semibold text-primary underline-offset-4 hover:underline disabled:text-muted-foreground disabled:no-underline"
+          className="tap-area rounded font-semibold text-primary underline-offset-4 hover:underline disabled:text-muted-foreground disabled:no-underline"
           onClick={() => requestCode(phone)}
         >
           {resendIn > 0 ? t("resendIn", { seconds: resendIn }) : t("resend")}

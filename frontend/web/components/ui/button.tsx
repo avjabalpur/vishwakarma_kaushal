@@ -16,7 +16,7 @@ export const buttonVariants = cva(
         onDark: "text-white/80 hover:bg-white/10 hover:text-white",
       },
       size: {
-        sm: "h-9 px-3 text-sm",
+        sm: "h-9 px-3 text-sm pointer-coarse:h-11",
         md: "h-11 px-5 text-sm",
         lg: "h-12 px-6 text-base",
         icon: "size-11",

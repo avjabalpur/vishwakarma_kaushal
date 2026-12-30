@@ -51,7 +51,7 @@ function FooterColumn({ title, children }: { title: string; children: React.Reac
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm font-semibold text-white">{title}</p>
-      <ul className="flex flex-col gap-2">{children}</ul>
+      <ul className="flex flex-col gap-2 pointer-coarse:gap-0">{children}</ul>
     </div>
   );
 }
@@ -59,7 +59,10 @@ function FooterColumn({ title, children }: { title: string; children: React.Reac
 function FooterLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <li>
-      <Link href={href} className="text-sm text-white/70 hover:text-white">
+      <Link
+        href={href}
+        className="inline-flex items-center text-sm text-white/70 hover:text-white pointer-coarse:min-h-11 pointer-coarse:w-full"
+      >
         {children}
       </Link>
     </li>

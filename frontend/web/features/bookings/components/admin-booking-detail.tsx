@@ -108,7 +108,7 @@ export async function AdminBookingDetail({ view }: { view: AdminBookingView }) {
             <dd>
               <Link
                 href={`/admin/providers/${booking.providerId}`}
-                className="font-medium text-primary underline"
+                className="tap-area font-medium text-primary underline"
               >
                 {booking.providerBusinessName ?? booking.providerName ?? t("unnamed")}
               </Link>
@@ -152,7 +152,7 @@ export async function AdminBookingDetail({ view }: { view: AdminBookingView }) {
               value={
                 <Link
                   href={`/admin/commission/${booking.providerId}`}
-                  className="font-medium text-primary underline"
+                  className="tap-area font-medium text-primary underline"
                 >
                   {money(booking.platformFee.amountPaise)}
                   {booking.platformFee.reversed && ` (${t("platformFeeReversed")})`}

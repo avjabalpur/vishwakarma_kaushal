@@ -79,7 +79,7 @@ export async function AdminProviderCommission({
         )}
         <Link
           href={`/admin/providers/${providerId}`}
-          className="text-sm font-semibold text-primary hover:underline"
+          className="tap-area text-sm font-semibold text-primary hover:underline"
         >
           {t("admin.openProfile")}
         </Link>

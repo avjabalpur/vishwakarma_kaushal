@@ -46,7 +46,7 @@ export async function ProviderProfile({
         <div className="flex items-start gap-4">
           <ProviderAvatar providerId={profile.id} photoId={profile.photoId} name={title} size="xl" />
           <div className="flex min-w-0 flex-col gap-1">
-            <h1 className="text-2xl font-bold">{title}</h1>
+            <h1 className="text-xl font-bold break-words sm:text-2xl">{title}</h1>
             {owner && <p className="text-muted-foreground">{t("owner", { name: owner })}</p>}
             {businessName && <p className="text-muted-foreground">{businessName}</p>}
             <div className="flex flex-wrap gap-1.5 pt-1">

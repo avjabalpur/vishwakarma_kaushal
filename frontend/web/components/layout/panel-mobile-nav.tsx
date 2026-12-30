@@ -33,7 +33,7 @@ export function PanelMobileNav({
         aria-controls={panelId}
         aria-label={open ? t("closeMenu") : t("openMenu")}
         onClick={() => setOpen((value) => !value)}
-        className="grid size-10 place-items-center rounded-lg hover:bg-white/10"
+        className="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-white/10"
       >
         {open ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
       </button>

@@ -44,7 +44,7 @@ export async function AdminCommissionList({ filters }: { filters: BalanceFilters
   const keep = keepListQuery(filters);
   const chip = (active: boolean) =>
     cn(
-      "inline-flex h-9 items-center rounded-full border px-3 text-sm font-medium",
+      "inline-flex h-9 pointer-coarse:h-11 items-center rounded-full border px-3 text-sm font-medium",
       active
         ? "border-primary bg-primary text-primary-foreground"
         : "border-border bg-surface hover:bg-background",
@@ -52,7 +52,7 @@ export async function AdminCommissionList({ filters }: { filters: BalanceFilters
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard label={t("admin.totals.owed")} value={money(totals.owedPaise)} icon={<Wallet />} />
         <StatCard
           label={t("admin.totals.overdue")}
