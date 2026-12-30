@@ -3,6 +3,7 @@ using VishwakarmaKaushal.Application.Auth.Abstractions;
 using VishwakarmaKaushal.Application.Common;
 using VishwakarmaKaushal.Application.Common.Abstractions;
 using VishwakarmaKaushal.Application.Providers.Abstractions;
+using VishwakarmaKaushal.Application.Referrals;
 using VishwakarmaKaushal.Application.Settings;
 using VishwakarmaKaushal.Domain.Common;
 using VishwakarmaKaushal.Domain.Providers;
@@ -20,6 +21,7 @@ public sealed partial class ProviderOnboarding(
     IFileStorage files,
     IUserAccessCache accessCache,
     IAppSettings settings,
+    ReferralLifecycle referrals,
     IUnitOfWork unitOfWork,
     ICurrentUser currentUser,
     IClock clock)
@@ -61,7 +63,19 @@ public sealed partial class ProviderOnboarding(
         var accountTypeRequest = await repository.GetLatestAccountTypeRequestAsync(providerId.Value, ct).ConfigureAwait(false);
         var visitFeeRequest = await repository.GetLatestVisitFeeRequestAsync(providerId.Value, ct).ConfigureAwait(false);
         return new OnboardingState(true, profile, services, application, lastDecided, community, documents, evidenceTypes, completion, fees,
-            accountTypeRequest, visitFeeRequest);
+            accountTypeRequest, visitFeeRequest, await GetJoiningFeeAsync(userId, providerId.Value, ct).ConfigureAwait(false));
+    }
+
+    private async Task<OwnJoiningFeeDto?> GetJoiningFeeAsync(Guid userId, Guid providerId, CancellationToken ct)
+    {
+        var amount = await settings.GetInt64Async(AppSettingKeys.ProviderJoiningFeeAmountPaise, ct).ConfigureAwait(false);
+        if (amount <= 0 || !await settings.GetBooleanAsync(AppSettingKeys.ProviderJoiningFeeEnabled, ct).ConfigureAwait(false)) return null;
+
+        var status = await repository.GetJoiningFeeStatusAsync(providerId, ct).ConfigureAwait(false)
+            ?? (await referrals.WaivesJoiningFeeAsync(userId, ct).ConfigureAwait(false) ? "waived" : "pending");
+        return new OwnJoiningFeeDto(amount, status,
+            await settings.GetBooleanAsync(AppSettingKeys.ProviderJoiningFeeRequiredBeforeApproval, ct).ConfigureAwait(false),
+            await settings.GetTextAsync(AppSettingKeys.CommissionPaymentInstructions, ct).ConfigureAwait(false));
     }
 
     /// <summary>Creates the provider profile and grants the provider role. The customer role stays.</summary>

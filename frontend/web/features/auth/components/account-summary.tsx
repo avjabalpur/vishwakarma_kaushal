@@ -2,6 +2,7 @@ import {
   Bell,
   CalendarCheck,
   ChevronRight,
+  Hammer,
   MapPin,
   MessageSquareText,
   Pencil,
@@ -14,6 +15,7 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { hasAdminAccess, isProvider } from "@/config/permissions";
 import { localizedName } from "@/features/catalog";
 import { getRegions } from "@/features/catalog/server";
 import { Link, redirect } from "@/i18n/navigation";
@@ -36,7 +38,11 @@ export async function AccountSummary() {
     redirect({ href: { pathname: LOGIN_PATH, query: { next: "/account" } }, locale });
     return null;
   }
-  if (user.needsOnboarding) {
+  const roles = extraRoles.filter((role) => user.roles.includes(role));
+  const isAdmin = hasAdminAccess(user.permissions);
+  const isProfessional = isProvider(user.roles);
+  // Professionals and admins are asked for their customer details only when they book something themselves.
+  if (user.needsOnboarding && !isAdmin && !isProfessional) {
     redirect({ href: CUSTOMER_ONBOARDING_PATH, locale });
     return null;
   }
@@ -48,7 +54,6 @@ export async function AccountSummary() {
     .slice(0, 2)
     .map((part) => part.charAt(0).toUpperCase())
     .join("");
-  const roles = extraRoles.filter((role) => user.roles.includes(role));
 
   return (
     <div className="flex flex-col gap-6">
@@ -97,6 +102,22 @@ export async function AccountSummary() {
 
       <nav aria-label={t("shortcuts")}>
         <ul className="grid gap-3 sm:grid-cols-2">
+          {isAdmin && (
+            <Shortcut
+              href="/admin"
+              icon={<ShieldCheck />}
+              title={t("links.admin")}
+              text={t("links.adminText")}
+            />
+          )}
+          {isProfessional && (
+            <Shortcut
+              href="/provider"
+              icon={<Hammer />}
+              title={t("links.provider")}
+              text={t("links.providerText")}
+            />
+          )}
           <Shortcut
             href="/customer/bookings"
             icon={<CalendarCheck />}

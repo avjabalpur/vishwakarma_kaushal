@@ -5,6 +5,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
 import { formatDate } from "@/lib/format-date";
+import { formatPaise } from "@/lib/format-money";
 import { cn } from "@/lib/cn";
 import { lockedStatus } from "../lib/steps";
 import type { OnboardingState } from "../types/onboarding";
@@ -74,6 +75,7 @@ export async function ApplicationStatusCard({ state }: { state: OnboardingState 
             {t("submittedAt", { date: formatDate(application.submittedAt, locale) })}
           </p>
         )}
+        {state.joiningFee && <JoiningFee fee={state.joiningFee} />}
       </StatusCard>
     );
   }
@@ -103,6 +105,27 @@ export async function ApplicationStatusCard({ state }: { state: OnboardingState 
   }
 
   return null;
+}
+
+/** What the applicant still has to pay, and how; or that it is settled. */
+async function JoiningFee({ fee }: { fee: NonNullable<OnboardingState["joiningFee"]> }) {
+  const [t, locale] = await Promise.all([getTranslations("providerOnboarding.status.fee"), getLocale()]);
+  if (fee.status !== "pending") {
+    return (
+      <p className="text-sm font-semibold text-success-strong">
+        {fee.status === "waived" ? t("waived") : t("received")}
+      </p>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-1 rounded-lg bg-accent-soft p-4 text-sm">
+      <p className="font-semibold">{t("due", { amount: formatPaise(Number(fee.amountPaise), locale) })}</p>
+      {fee.requiredBeforeApproval && <p>{t("beforeApproval")}</p>}
+      <p className="break-words whitespace-pre-line">
+        {fee.paymentInstructions ? t("howToPay", { how: fee.paymentInstructions }) : t("contactSupport")}
+      </p>
+    </div>
+  );
 }
 
 /** Banner above the wizard when the reviewers sent the application back. */

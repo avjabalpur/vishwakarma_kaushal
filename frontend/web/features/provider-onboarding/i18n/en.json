@@ -116,6 +116,14 @@
     "allSet": "Everything is ready to submit."
   },
   "status": {
+    "fee": {
+      "due": "Joining fee to pay: {amount}",
+      "beforeApproval": "We can approve your application once the fee is received.",
+      "howToPay": "How to pay: {how}",
+      "contactSupport": "Contact support to pay. We will share the payment details with you.",
+      "received": "Joining fee received. Thank you.",
+      "waived": "You do not have to pay a joining fee."
+    },
     "submittedTitle": "Application submitted",
     "submittedText": "Thank you. Our team is reviewing your application. We'll notify you here once there's a decision.",
     "underReviewTitle": "Your application is being reviewed",

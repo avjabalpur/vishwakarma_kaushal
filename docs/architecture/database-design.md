@@ -1017,7 +1017,8 @@ rows: customer/provider inviting customer/provider), `referral_rewards` (one row
   a fee. The database checks these combinations.
 - **Capture:** an invite link `/r/{code}` stores the code in the `vk_ref` cookie for 30 days. The sign-in form
   sends it (or a typed code) with `POST /auth/otp/verify` as `referralCode`. It counts only when that sign-in creates
-  the account; unknown codes and one's own code are ignored, and sign-in never fails because of them.
+  the account; one's own code is ignored, and `verify` never fails because of a code. `POST /auth/otp/request` refuses an
+  unknown code (`auth.referral_unknown`), so it can be corrected before the account exists.
 - **Qualifying:** the referral stays `pending` until the new user qualifies: approval as a professional (in
   `VerificationReview.DecideAsync`), or a first completed booking as a customer (`ProviderBookings.CompleteAsync`
   calls `ReferralLifecycle.QualifyAsync`). Whichever comes first qualifies the referral. The rule is chosen by what
@@ -1301,6 +1302,7 @@ Plain SQL files in `backend/database/migrations/`, embedded into the API and app
 | `0042_commission.sql` | Platform commission (§11.5): `booking_commissions` (the rule applied to each completed booking), `provider_ledger` (append-only, signed amounts), `providers.commission_balance_paise / commission_blocked_at / commission_warned_due_on`, the `commission.*` settings and the `commission.view` / `commission.manage` permissions |
 | `0043_commission_due_days.sql` | Commission due 3 days after completion (was 30) and the reminder 1 day before (was 7): new defaults, and new values unless an admin had changed them; due dates already set stay |
 | `0044_super_admin.sql` | `super_admin` role (§4.1): everything `admin` can do plus `users.roles.manage` and `settings.manage`, which are taken from every other role |
+| `0046_commission_percent_labels.sql` | Texts of the commission rate settings in percent (still stored as 500 = 5%) and of the payment instructions |
 
 Rules:
 - **Never edit an applied migration**; add a new one.

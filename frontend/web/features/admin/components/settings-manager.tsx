@@ -163,6 +163,7 @@ function ValueEditor({
   const t = useTranslations("admin.settings");
   const locale = useLocale();
   const isMoney = setting.valueType === "money";
+  const isPercent = isPercentSetting(setting);
   const isNumber = isMoney || setting.valueType === "integer";
   const current = toInput(setting);
   const [draft, setDraft] = useState(current);
@@ -183,13 +184,15 @@ function ValueEditor({
 
   const hint = isMoney
     ? t("rangeHint", { min: formatPaise(min ?? 0, locale), max: formatPaise(max ?? 0, locale) })
-    : isNumber
-      ? t("rangeHint", { min: String(min ?? ""), max: String(max ?? "") })
-      : t("maxLengthHint", { max: Number(setting.maxLength ?? 2000) });
+    : isPercent
+      ? t("rangeHint", { min: percentText(min ?? 0), max: percentText(max ?? 0) })
+      : isNumber
+        ? t("rangeHint", { min: String(min ?? ""), max: String(max ?? "") })
+        : t("maxLengthHint", { max: Number(setting.maxLength ?? 2000) });
 
   function submit() {
     if (!valid) return;
-    if (isMoney && !confirming) {
+    if ((isMoney || isPercent) && !confirming) {
       setConfirming(true);
       return;
     }
@@ -214,8 +217,8 @@ function ValueEditor({
             aria-label={label}
             prefix={isMoney ? "₹" : undefined}
             type={isNumber ? "number" : "text"}
-            inputMode={isMoney ? "decimal" : isNumber ? "numeric" : undefined}
-            step={isMoney ? "0.01" : isNumber ? "1" : undefined}
+            inputMode={isMoney || isPercent ? "decimal" : isNumber ? "numeric" : undefined}
+            step={isMoney || isPercent ? "0.01" : isNumber ? "1" : undefined}
             maxLength={isNumber ? undefined : Number(setting.maxLength ?? 2000)}
             value={draft}
             disabled={!canManage || pending}
@@ -243,8 +246,10 @@ function ValueEditor({
         >
           <p className="text-sm font-medium">
             {t("confirmMoney", {
-              from: formatPaise(Number(setting.value), locale),
-              to: formatPaise(Number(value), locale),
+              from: isPercent
+                ? percentText(Number(setting.value))
+                : formatPaise(Number(setting.value), locale),
+              to: isPercent ? percentText(Number(value)) : formatPaise(Number(value), locale),
             })}
           </p>
           <div className="flex flex-wrap gap-2">
@@ -270,11 +275,13 @@ function ResetButton({ setting }: { setting: AdminSetting }) {
   const defaultText =
     setting.valueType === "money"
       ? formatPaise(Number(setting.defaultValue), locale)
-      : setting.valueType === "boolean"
-        ? (setting.defaultValue as unknown) === true
-          ? t("on")
-          : t("off")
-        : String(setting.defaultValue) || t("empty");
+      : isPercentSetting(setting)
+        ? percentText(Number(setting.defaultValue))
+        : setting.valueType === "boolean"
+          ? (setting.defaultValue as unknown) === true
+            ? t("on")
+            : t("off")
+          : String(setting.defaultValue) || t("empty");
 
   return (
     <div className="flex flex-col items-end gap-1">
@@ -301,10 +308,14 @@ function ResetButton({ setting }: { setting: AdminSetting }) {
   );
 }
 
-/** The stored value as the text field shows it (money in rupees). */
+/** Rates are stored in hundredths of a percent (key ending in _bps: 500 = 5%) and shown in percent. */
+const isPercentSetting = (setting: AdminSetting) => setting.key.endsWith("_bps");
+const percentText = (bps: number) => `${bps / 100}%`;
+
+/** The stored value as the text field shows it (money in rupees, rates in percent). */
 function toInput(setting: AdminSetting): string {
   const value = setting.value as unknown;
-  if (setting.valueType === "money") return String(Number(value) / 100);
+  if (setting.valueType === "money" || isPercentSetting(setting)) return String(Number(value) / 100);
   return value === null || value === undefined ? "" : String(value);
 }
 
@@ -315,5 +326,5 @@ function fromInput(setting: AdminSetting, input: string): number | string | null
   if (!trimmed) return null;
   const number = Number(trimmed);
   if (!Number.isFinite(number)) return null;
-  return setting.valueType === "money" ? Math.round(number * 100) : number;
+  return setting.valueType === "money" || isPercentSetting(setting) ? Math.round(number * 100) : number;
 }

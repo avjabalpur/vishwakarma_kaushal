@@ -55,6 +55,12 @@ public sealed record OnboardingCompletion(bool Profile, bool Services, bool Comm
     public bool IsComplete => Profile && Services && Community && Documents;
 }
 
+/// <summary>
+/// The joining fee as the professional sees it, while it is switched on. Status: pending, received or waived.
+/// PaymentInstructions: how to pay the platform, as written by admins; empty when not set.
+/// </summary>
+public sealed record OwnJoiningFeeDto(long AmountPaise, string Status, bool RequiredBeforeApproval, string PaymentInstructions);
+
 /// <summary>Everything the onboarding screens need in one call.</summary>
 public sealed record OnboardingState(
     bool Started,
@@ -68,7 +74,8 @@ public sealed record OnboardingState(
     OnboardingCompletion Completion,
     IReadOnlyList<BusinessFee>? BusinessFees = null,
     AccountTypeRequestDto? AccountTypeRequest = null,
-    VisitFeeRequestDto? VisitFeeRequest = null);
+    VisitFeeRequestDto? VisitFeeRequest = null,
+    OwnJoiningFeeDto? JoiningFee = null);
 
 /// <summary>
 /// The professional's latest request to change the visit charge after approval: the charge it replaces (From*), the new

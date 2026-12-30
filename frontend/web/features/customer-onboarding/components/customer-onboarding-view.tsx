@@ -16,9 +16,16 @@ import { OnboardingProgress } from "./onboarding-progress";
 
 /**
  * A new customer's first visit: about you (name, language, city, terms) → home address (optional) → welcome, with
- * the welcome offers and their invite code. Customers who have finished it are sent to their account.
+ * the welcome offers and their invite code. Customers who have finished it are sent to their account. next: the page
+ * they came from (a professional they were booking); they go back to it after the address.
  */
-export async function CustomerOnboardingView({ requestedStep }: { requestedStep?: string }) {
+export async function CustomerOnboardingView({
+  requestedStep,
+  next,
+}: {
+  requestedStep?: string;
+  next?: string;
+}) {
   const [user, regions, locale, t] = await Promise.all([
     requireSession(),
     getRegions("customers"),
@@ -31,7 +38,7 @@ export async function CustomerOnboardingView({ requestedStep }: { requestedStep?
   }
   const step = customerStep(user.needsOnboarding, requestedStep);
   if (!step) {
-    redirect({ href: AFTER_LOGIN_PATH, locale });
+    redirect({ href: next ?? AFTER_LOGIN_PATH, locale });
     return null;
   }
 
@@ -50,11 +57,12 @@ export async function CustomerOnboardingView({ requestedStep }: { requestedStep?
             cities={cities}
             displayName={user.displayName ?? ""}
             homeRegionId={user.homeRegionId}
+            next={next}
           />
         </Card>
       )}
 
-      {step === "address" && <AddressStep cities={cities} homeRegionId={user.homeRegionId} />}
+      {step === "address" && <AddressStep cities={cities} homeRegionId={user.homeRegionId} next={next} />}
 
       {step === "done" && (
         <>
@@ -88,16 +96,18 @@ export async function CustomerOnboardingView({ requestedStep }: { requestedStep?
 async function AddressStep({
   cities,
   homeRegionId,
+  next,
 }: {
   cities: Awaited<ReturnType<typeof citiesOf>>;
   homeRegionId: string | null;
+  next?: string;
 }) {
   const [addresses, t, locale] = await Promise.all([
     getAddresses(),
     getTranslations("customerOnboarding.address"),
     getLocale(),
   ]);
-  const doneHref = { pathname: CUSTOMER_ONBOARDING_PATH, query: { step: "done" } };
+  const doneHref = next ?? `${CUSTOMER_ONBOARDING_PATH}?step=done`;
   const saved = addresses?.[0];
 
   return (
@@ -127,7 +137,7 @@ async function AddressStep({
         <AddressForm
           cities={cities}
           defaultRegionId={homeRegionId}
-          nextHref={`${CUSTOMER_ONBOARDING_PATH}?step=done`}
+          nextHref={doneHref}
           submitLabel={t("save")}
           actions={
             <Link href={doneHref} className={buttonVariants({ variant: "ghost", size: "lg" })}>

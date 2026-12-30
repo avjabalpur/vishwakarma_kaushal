@@ -252,6 +252,10 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
         }, ct);
     }
 
+    public async Task<string?> GetJoiningFeeStatusAsync(Guid providerId, CancellationToken ct) =>
+        (await QueryAsync<string>("SELECT status FROM provider_joining_fees WHERE provider_id = @Id", new { Id = providerId }, ct)
+            .ConfigureAwait(false)).FirstOrDefault();
+
     public async Task<bool> WithdrawAccountTypeRequestAsync(Guid providerId, CancellationToken ct)
     {
         var connection = await session.GetConnectionAsync(ct).ConfigureAwait(false);

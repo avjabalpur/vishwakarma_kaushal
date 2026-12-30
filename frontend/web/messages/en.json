@@ -141,6 +141,7 @@
       "invalid": "Enter a valid 10-digit Indian mobile number."
     },
     "auth": {
+      "referral_unknown": "This referral code does not exist. Check it, or leave it empty.",
       "otp_invalid": "The code is incorrect.",
       "otp_expired": "The code has expired. Request a new one.",
       "otp_too_many_attempts": "Too many wrong attempts. Request a new code.",

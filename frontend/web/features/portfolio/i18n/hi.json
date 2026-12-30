@@ -13,7 +13,7 @@
     "reviews": "({count, plural, one {# समीक्षा} other {# समीक्षाएँ}})",
     "newProfessional": "विश्वकर्मा कौशल पर नए",
     "experience": "{years} साल का अनुभव",
-    "jobs": "{count} काम पूरे",
+    "jobs": "{count, plural, one {# काम पूरा} other {# काम पूरे}}",
     "language": {
       "en": "अंग्रेज़ी",
       "hi": "हिंदी"

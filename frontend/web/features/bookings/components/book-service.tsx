@@ -43,7 +43,7 @@ export async function BookService({
     return null;
   }
   if (user.needsOnboarding) {
-    redirect({ href: CUSTOMER_ONBOARDING_PATH, locale });
+    redirect({ href: { pathname: CUSTOMER_ONBOARDING_PATH, query: { next: path } }, locale });
     return null;
   }
 

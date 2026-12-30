@@ -162,7 +162,8 @@ export async function ProviderDetail({ id }: { id: string }) {
                       {!s.isActive && <Badge className="ml-2">{t("serviceOff")}</Badge>}
                     </span>
                     <span className="text-muted-foreground">
-                      {price(s.priceMinPaise, s.priceMaxPaise)} · {tPricing(s.pricingType as never)}
+                      {price(s.priceMinPaise, s.priceMaxPaise)}
+                      {s.priceMinPaise != null && ` · ${tPricing(s.pricingType as never)}`}
                       {s.unit && ` / ${s.unit}`}
                     </span>
                   </li>

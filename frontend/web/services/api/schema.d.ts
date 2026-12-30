@@ -7883,12 +7883,20 @@ export interface components {
             businessFees?: null | components["schemas"]["BusinessFee"][];
             accountTypeRequest?: null | components["schemas"]["AccountTypeRequestDto"];
             visitFeeRequest?: null | components["schemas"]["VisitFeeRequestDto"];
+            joiningFee?: null | components["schemas"]["OwnJoiningFeeDto"];
         };
         OtpRequestedResponse: {
             /** Format: int32 */
             expiresInSeconds: number | string;
             /** Format: int32 */
             resendAfterSeconds: number | string;
+        };
+        OwnJoiningFeeDto: {
+            /** Format: int64 */
+            amountPaise: number | string;
+            status: string;
+            requiredBeforeApproval: boolean;
+            paymentInstructions: string;
         };
         PagedResultOfAdminAccountTypeRequest: {
             items: components["schemas"]["AdminAccountTypeRequest"][];
@@ -8432,6 +8440,7 @@ export interface components {
         };
         RequestOtpRequest: {
             phone: null | string;
+            referralCode?: null | string;
         };
         ResetSettingRequest: {
             /** Format: int32 */

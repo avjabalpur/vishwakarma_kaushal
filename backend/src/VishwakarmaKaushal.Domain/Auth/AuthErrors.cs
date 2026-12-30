@@ -14,6 +14,9 @@ public static class AuthErrors
     public static readonly Error OtpTooManyAttempts =
         Error.TooManyRequests("auth.otp_too_many_attempts", "Too many wrong attempts. Request a new code.");
 
+    public static readonly Error ReferralUnknown =
+        Error.Validation("auth.referral_unknown", "This referral code does not exist. Check it, or leave it empty.");
+
     public static readonly Error OtpResendTooSoon =
         Error.TooManyRequests("auth.otp_resend_too_soon", "Please wait before requesting another code.");
 

@@ -178,7 +178,8 @@ async function ServicesSection({ detail, locale }: { detail: ApplicationDetail; 
             <li key={s.id} className="flex flex-wrap justify-between gap-2 py-2 text-sm">
               <span className="font-medium">{locale === "hi" ? s.categoryNameHi : s.categoryNameEn}</span>
               <span className="text-muted-foreground">
-                {price(s.priceMinPaise, s.priceMaxPaise)} · {tPricing(s.pricingType as never)}
+                {price(s.priceMinPaise, s.priceMaxPaise)}
+                {s.priceMinPaise != null && ` · ${tPricing(s.pricingType as never)}`}
                 {s.unit && ` / ${s.unit}`}
               </span>
             </li>

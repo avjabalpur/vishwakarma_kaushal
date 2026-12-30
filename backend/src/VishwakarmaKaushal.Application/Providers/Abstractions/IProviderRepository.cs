@@ -94,6 +94,9 @@ public interface IProviderRepository
     /// <summary>Adds a pending request (the input is already checked and cleaned).</summary>
     Task CreateAccountTypeRequestAsync(Guid providerId, AccountTypeRequestInput input, DateTimeOffset now, CancellationToken ct);
 
+    /// <summary>"received" or "waived" as recorded by an admin; null while nothing is recorded.</summary>
+    Task<string?> GetJoiningFeeStatusAsync(Guid providerId, CancellationToken ct);
+
     /// <summary>Withdraws the pending request; false when there is none.</summary>
     Task<bool> WithdrawAccountTypeRequestAsync(Guid providerId, CancellationToken ct);
 }

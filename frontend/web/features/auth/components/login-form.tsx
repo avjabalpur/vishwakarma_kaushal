@@ -2,12 +2,12 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSearchParams } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useRouter } from "@/i18n/navigation";
+import { getPathname } from "@/i18n/navigation";
 import { formatIndianPhone } from "@/lib/format-phone";
 import { browserApi } from "@/services/api/browser-client";
 import { safeNextPath } from "../config/routes";
@@ -30,7 +30,7 @@ export function LoginForm({ initialReferralCode }: { initialReferralCode?: strin
   const t = useTranslations("auth.login");
   const tRoot = useTranslations();
   const errorMessage = useApiErrorMessage();
-  const router = useRouter();
+  const locale = useLocale();
   const searchParams = useSearchParams();
   const next = safeNextPath(searchParams.get("next"));
   const presetReferral = initialReferralCode ?? searchParams.get("ref")?.trim().toUpperCase() ?? "";
@@ -40,6 +40,7 @@ export function LoginForm({ initialReferralCode }: { initialReferralCode?: strin
   const [phone, setPhone] = useState<string | null>(null);
   const [resendIn, setResendIn] = useState(0);
   const [formError, setFormError] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState(false);
 
   const phoneForm = useForm<PhoneStepInput, unknown, { phone: string }>({
     resolver: zodResolver(phoneStepSchema),
@@ -60,7 +61,8 @@ export function LoginForm({ initialReferralCode }: { initialReferralCode?: strin
     setFormError(null);
     try {
       const { data, error } = await browserApi.POST("/api/v1/auth/otp/request", {
-        body: { phone: phoneDigits },
+        // Checked before the account exists, so a mistyped code can be corrected.
+        body: { phone: phoneDigits, referralCode: referralCode.trim().toUpperCase() || null },
       });
       if (error || !data) {
         setFormError(errorMessage(error));
@@ -88,8 +90,10 @@ export function LoginForm({ initialReferralCode }: { initialReferralCode?: strin
         otpForm.setFocus("code");
         return;
       }
-      router.replace(next);
-      router.refresh();
+      // A full page load, not router.replace: the router still remembers "that page redirects to sign-in" from before
+      // and would come back here to a blank page.
+      setLeaving(true);
+      window.location.replace(getPathname({ href: next, locale }));
     } catch {
       setFormError(tRoot("errors.network"));
     }
@@ -99,7 +103,9 @@ export function LoginForm({ initialReferralCode }: { initialReferralCode?: strin
 
   if (!phone) {
     return (
+      // The keys keep the two steps apart; otherwise React reuses the referral box as the code box, without focus.
       <form
+        key="phone"
         noValidate
         onSubmit={phoneForm.handleSubmit(({ phone: digits }) => requestCode(digits))}
         className="flex flex-col gap-5"
@@ -145,7 +151,7 @@ export function LoginForm({ initialReferralCode }: { initialReferralCode?: strin
   }
 
   return (
-    <form noValidate onSubmit={otpForm.handleSubmit(verifyCode)} className="flex flex-col gap-5">
+    <form key="code" noValidate onSubmit={otpForm.handleSubmit(verifyCode)} className="flex flex-col gap-5">
       <p className="text-sm text-muted-foreground">
         {t("codeSentTo", { phone: formatIndianPhone(`+91${phone}`) })}
       </p>
@@ -164,7 +170,7 @@ export function LoginForm({ initialReferralCode }: { initialReferralCode?: strin
         <p className="rounded-lg bg-accent-soft px-3 py-2 text-sm text-navy-900">{t("devHint")}</p>
       )}
       {formError && <FormError message={formError} />}
-      <Button type="submit" size="lg" width="full" loading={otpForm.formState.isSubmitting}>
+      <Button type="submit" size="lg" width="full" loading={otpForm.formState.isSubmitting || leaving}>
         {t("verify")}
       </Button>
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">

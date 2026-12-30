@@ -253,10 +253,13 @@ public sealed class AdminProviderCommands(
         if (!valid) return AdminErrors.InvalidJoiningFee;
         if (!received) fee = fee with { AmountPaise = null, Method = null, Reference = null, ReceivedOn = null };
 
-        if (await repository.GetProviderStatusAsync(providerId, ct).ConfigureAwait(false) is null) return AdminErrors.ProviderNotFound;
+        var provider = await repository.GetProviderStatusAsync(providerId, ct).ConfigureAwait(false);
+        if (provider is null) return AdminErrors.ProviderNotFound;
 
         await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
         await repository.UpsertJoiningFeeAsync(providerId, fee, adminId, clock.UtcNow, ct).ConfigureAwait(false);
+        await notifications.AddAsync(provider.Value.UserId, received ? "provider.joining_fee_received" : "provider.joining_fee_waived",
+            new { fee.AmountPaise }, ct).ConfigureAwait(false);
         await audit.WriteAsync(new AuditEntry(adminId, "admin", "provider.joining_fee_recorded", "provider", providerId,
             new { fee.Status, fee.AmountPaise, fee.Method, fee.Reference, fee.ReceivedOn }), ct).ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
@@ -286,6 +289,11 @@ public sealed class AdminProviderCommands(
 
         await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
         await repository.UpsertWelcomeKitAsync(providerId, kit, adminId, clock.UtcNow, ct).ConfigureAwait(false);
+        if (kit.Status == "sent")
+        {
+            await notifications.AddAsync(provider.Value.UserId, "provider.welcome_kit_sent", new { }, ct).ConfigureAwait(false);
+        }
+
         await audit.WriteAsync(new AuditEntry(adminId, "admin", "provider.welcome_kit_recorded", "provider", providerId,
             new { kit.Status, kit.SentOn, kit.DeliveredOn }), ct).ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);

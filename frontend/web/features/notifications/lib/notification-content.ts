@@ -10,6 +10,9 @@ const MESSAGE_KEYS = {
   "verification.approved": "verification_approved",
   "verification.rejected": "verification_rejected",
   "verification.changes_requested": "verification_changes_requested",
+  "provider.joining_fee_received": "provider_joining_fee_received",
+  "provider.joining_fee_waived": "provider_joining_fee_waived",
+  "provider.welcome_kit_sent": "provider_welcome_kit_sent",
   "provider.suspended": "provider_suspended",
   "provider.reactivated": "provider_reactivated",
   "provider.photo_removed": "provider_photo_removed",
@@ -118,6 +121,7 @@ function hrefFor(type: KnownType, data: Record<string, unknown>): string {
     return "/provider/profile";
   if (type.startsWith("provider.portfolio_")) return PROVIDER_PORTFOLIO_PATH;
   if (type.startsWith("provider.visit_fee_")) return "/provider/services";
+  if (type.startsWith("provider.joining_fee_")) return "/provider/onboarding";
   if (type.startsWith("provider.") || type === "verification.approved") return "/provider";
   return "/provider/onboarding";
 }

@@ -148,3 +148,6 @@ public sealed class M0044SuperAdmin() : SqlScriptMigration("0044_super_admin.sql
 
 [Migration(2026123001, "Replaced and removed verification documents are kept")]
 public sealed class M0045KeepDocuments() : SqlScriptMigration("0045_keep_documents.sql");
+
+[Migration(2026123002, "Commission settings are described in percent")]
+public sealed class M0046CommissionPercentLabels() : SqlScriptMigration("0046_commission_percent_labels.sql");

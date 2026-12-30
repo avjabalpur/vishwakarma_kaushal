@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Container } from "@/components/shared/container";
+import { safeNextPath } from "@/features/auth";
 import { CustomerOnboardingView } from "@/features/customer-onboarding/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -35,6 +36,11 @@ async function StepFromQuery({
 }: {
   searchParams: PageProps<"/[locale]/customer/onboarding">["searchParams"];
 }) {
-  const { step } = await searchParams;
-  return <CustomerOnboardingView requestedStep={typeof step === "string" ? step : undefined} />;
+  const { step, next } = await searchParams;
+  return (
+    <CustomerOnboardingView
+      requestedStep={typeof step === "string" ? step : undefined}
+      next={typeof next === "string" ? safeNextPath(next) : undefined}
+    />
+  );
 }

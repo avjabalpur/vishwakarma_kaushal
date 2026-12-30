@@ -26,11 +26,13 @@ export function AboutForm({
   cities,
   displayName,
   homeRegionId,
+  next,
 }: {
   path: string;
   cities: RegionItem[];
   displayName: string;
   homeRegionId: string | null;
+  next?: string;
 }) {
   const t = useTranslations("customerOnboarding.about");
   const locale = useLocale();
@@ -60,7 +62,13 @@ export function AboutForm({
           {
             onSuccess: () =>
               router.replace(
-                { pathname: path, query: { step: homeRegionId ? "address" : "done" } },
+                {
+                  pathname: path,
+                  query: {
+                    step: homeRegionId ? "address" : "done",
+                    ...(homeRegionId && next ? { next } : {}),
+                  },
+                },
                 { locale: language },
               ),
           },
