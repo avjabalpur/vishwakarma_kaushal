@@ -38,3 +38,33 @@ Status: every finding below was fixed and rechecked on 2026-12-30.
 - Every customer page in both languages, without missing texts or script errors.
 
 Not tested: real phones, screen readers, printing, SMS or push (not built).
+
+## 3. Page review (2026-12-30)
+
+Every customer page and booking state, checked on screen in English and Hindi at 360px, and measured in English at 1366px. **All 12 are fixed and rechecked (2026-12-30).**
+
+| # | Severity | Finding |
+|---|---|---|
+| R1 | High | Service search finds nothing for "plumber", "electrician", "welder", "barhai" or the misspelling "carpanter". It only matches the names of services, while the search box itself suggests "electrician". |
+| R2 | High | When the API is down, a signed-in customer is sent to the sign-in page from the account, addresses and booking form pages. Professional and booking pages say "Not found"; notifications show an untranslated technical error page. |
+| R3 | Medium | A customer is called "the customer" on their own booking ("The customer has until … to answer", "Waiting for the customer", "Confirmed by the customer", "Cancelled by the customer"). |
+| R4 | Medium | After the professional suggests another time, the badge still says "Waiting for the professional" and the text says the professional will answer. It is the customer's turn. |
+| R5 | Medium | Contrast is below the 4.5:1 accessibility minimum: green text and badges (3.1 to 3.3), orange section labels (3.0), red badges (4.4), some grey text (4.1). |
+| R6 | Medium | No `robots.txt`, `sitemap.xml`, canonical address, English/Hindi page links or sharing preview (Open Graph) for search engines and WhatsApp. |
+| R7 | Medium | The home page shows four demo professionals with invented ratings. They are labelled, but must be replaced or hidden before launch. |
+| R8 | Medium | A business is listed under its business name, but the booking pages and My bookings lead with the owner's name. |
+| R9 | Low | On phones the customer's own name is cut to "An…" on My account. |
+| R10 | Low | "Send booking request" stays grey without saying that a time must be chosen. |
+| R11 | Low | Closing the phone menu with Escape loses the keyboard position. |
+| R12 | Low | Small display faults: the footer offers "Sign in" to signed-in people; the clock icon beside the answer deadline shrinks to a dot; an empty Photos card or "—"; the receipt's "− ₹300" breaks over two lines; Progress does not show a cancellation or refusal; the not-found page has no main heading. |
+
+### How they were fixed
+
+- **R1:** the search knows who does the work, everyday names, Hindi in both scripts and small typing mistakes. The words are in `frontend/web/features/services/data/search-words.ts`; the Hindi ones are drafts.
+- **R2:** when the API cannot answer, pages say so with "Try again" (`error.tsx` in every area). "Not found" and the sign-in page appear only when the API said so. An API error is no longer remembered as an empty service list.
+- **R3, R4:** customers read their own wording ("Waiting for your answer"); professionals and admins keep theirs.
+- **R5:** darker text colours (`--color-*-strong` in `globals.css`); the axe check finds nothing on any customer page.
+- **R6:** `robots.txt`, `sitemap.xml`, canonical and language links, and sharing pictures in both languages. Professionals' pages are not in the site map: the API has no public list of them.
+- **R7:** the home page shows up to 4 real approved professionals who can be booked, best rated first (`GET /api/v1/providers/featured`). The section is hidden while there are none. The demo profiles are deleted.
+- **R8:** a business is called by its business name everywhere a customer sees it, with the owner below.
+- **R9 to R12:** fixed as described; Progress now also shows when a booking was declined or cancelled.

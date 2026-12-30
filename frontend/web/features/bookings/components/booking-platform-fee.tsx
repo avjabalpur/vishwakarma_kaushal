@@ -40,7 +40,7 @@ export async function BookingPlatformFee({ booking }: { booking: BookingDetail }
             paise > 0 && (
               <div key={key} className="flex justify-between gap-3">
                 <dt className="text-muted-foreground">{t(key)}</dt>
-                <dd className="text-success">−{money(paise)}</dd>
+                <dd className="text-success-strong">−{money(paise)}</dd>
               </div>
             ),
         )}

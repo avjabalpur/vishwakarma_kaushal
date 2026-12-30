@@ -140,7 +140,7 @@ function DocumentRow({
             <Button
               variant="ghost"
               size="sm"
-              className="text-danger"
+              className="text-danger-strong"
               loading={pending}
               onClick={() =>
                 run(() =>

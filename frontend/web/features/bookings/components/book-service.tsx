@@ -7,11 +7,11 @@ import { Badge } from "@/components/ui/badge";
 import { AddressForm, addressText, knownAddressLabel } from "@/features/addresses";
 import { getAddresses } from "@/features/addresses/server";
 import { CUSTOMER_ONBOARDING_PATH, LOGIN_PATH } from "@/features/auth";
-import { getCurrentUser } from "@/features/auth/server";
+import { requireSession } from "@/features/auth/server";
 import { citiesOf } from "@/features/catalog";
 import { getRegions } from "@/features/catalog/server";
 import { providerProfilePath } from "@/features/portfolio";
-import { ProviderAvatar } from "@/features/providers";
+import { ProviderAvatar, providerNames } from "@/features/providers";
 import { RatingSummary } from "@/features/reviews";
 import { ProviderReviews } from "@/features/reviews/server";
 import { Link, redirect } from "@/i18n/navigation";
@@ -33,7 +33,7 @@ export async function BookService({
 }) {
   const path = bookServicePath(providerServiceId);
   const [user, locale, t, tLabel] = await Promise.all([
-    getCurrentUser(),
+    requireSession(),
     getLocale(),
     getTranslations("bookings"),
     getTranslations("addresses.form.labels"),
@@ -68,6 +68,7 @@ export async function BookService({
   }
 
   const serviceName = locale === "hi" ? service.serviceNameHi : service.serviceNameEn;
+  const names = providerNames(service);
   const cities = citiesOf(regions, locale);
   const showAddressForm = addAddress || !addresses || addresses.length === 0;
 
@@ -78,12 +79,13 @@ export async function BookService({
       </h1>
       <Card className="flex flex-col gap-4 p-5">
         <div className="flex items-start gap-3">
-          <ProviderAvatar providerId={service.id} photoId={service.photoId} name={service.displayName} />
+          <ProviderAvatar providerId={service.id} photoId={service.photoId} name={names.title} />
           <div className="flex min-w-0 flex-col gap-1">
-            <p className="truncate font-semibold">{service.displayName}</p>
-            {service.businessName && (
-              <p className="truncate text-sm text-muted-foreground">{service.businessName}</p>
+            <p className="font-semibold">{names.title}</p>
+            {names.owner && (
+              <p className="text-sm text-muted-foreground">{t("detail.owner", { name: names.owner })}</p>
             )}
+            {names.businessName && <p className="text-sm text-muted-foreground">{names.businessName}</p>}
             {service.pmVishwakarma && (
               <Badge variant="accent" className="self-start">
                 <Award className="size-3" aria-hidden="true" />

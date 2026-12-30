@@ -24,7 +24,7 @@ export async function OnboardingProgress({ current }: { current: CustomerOnboard
                 active ? "text-foreground" : "text-muted-foreground",
               )}
             >
-              {done && <Check className="size-3.5 text-success" aria-hidden="true" />}
+              {done && <Check className="size-3.5 text-success-strong" aria-hidden="true" />}
               {t(step)}
             </span>
           </li>

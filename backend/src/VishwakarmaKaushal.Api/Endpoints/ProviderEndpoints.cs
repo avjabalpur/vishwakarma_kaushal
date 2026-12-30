@@ -168,6 +168,11 @@ internal static class ProviderEndpoints
                 + "PM Vishwakarma confirmed first, then rating and distance. Empty when the city or service is not available. "
                 + "search: name or business name; sort: rating, price, distance, experience or jobs, dir: asc or desc.");
 
+        api.MapGet("/providers/featured", (ProviderSearch providerSearch, CancellationToken ct) => providerSearch.GetFeaturedAsync(ct))
+            .WithTags("Providers")
+            .AllowAnonymous()
+            .WithSummary("Up to 4 approved professionals who can be booked now, best rated first, for the home page. Empty when there are none.");
+
         api.MapGet("/provider-services/{id:guid}", async Task<Results<Ok<ProviderSearchItem>, ProblemHttpResult>> (Guid id,
                 ProviderSearch search, HttpContext http, CancellationToken ct) =>
             {

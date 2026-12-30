@@ -11,7 +11,7 @@ import { DISMISSED_COOKIE, type PublicAnnouncement } from "../types/announcement
 const TONE_STYLES = {
   info: "bg-primary text-primary-foreground",
   offer: "bg-accent text-accent-foreground",
-  warning: "bg-danger-soft text-danger border-b border-danger/30",
+  warning: "bg-danger-soft text-danger-strong border-b border-danger/30",
 } as const;
 
 const TONE_ICONS = { info: Info, offer: Megaphone, warning: TriangleAlert } as const;

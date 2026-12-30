@@ -576,6 +576,7 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
                    b.address_line AS AddressLine, b.locality AS Locality, b.city AS City, b.pincode AS Pincode,
                    b.scheduled_date AS ScheduledDate, b.time_slot AS TimeSlot, b.preferred_slots AS PreferredSlots,
                    b.respond_by AS RespondBy, b.expected_finish_date AS ExpectedFinishDate, b.expired_at AS ExpiredAt,
+                   b.declined_at AS DeclinedAt, b.cancelled_at AS CancelledAt,
                    b.customer_note AS CustomerNote,
                    b.agreed_amount_paise AS AgreedAmountPaise, b.visit_charge_paise AS VisitChargePaise, b.total_paise AS TotalPaise,
                    b.completion_code AS CompletionCode, b.cancelled_by AS CancelledBy, b.cancellation_reason AS Reason,
@@ -646,13 +647,15 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
             ProviderAccountType = r.ProviderAccountType,
             WorkerHistory = r.ProviderAccountType == "business" ? await GetWorkersAsync(bookingId, ct).ConfigureAwait(false) : null,
             StartCode = r.StartCode,
+            DeclinedAt = DbTime.ToOffset(r.DeclinedAt),
+            CancelledAt = DbTime.ToOffset(r.CancelledAt),
         };
         return (detail, r.CustomerId, r.ProviderUserId);
     }
 
     public Task<PagedResult<BookingListItem>> ListForCustomerAsync(Guid customerId, bool active, ListQuery list, PageRequest page,
         CancellationToken ct) =>
-        ListAsync("b.customer_id = @OwnerId", "pu.display_name", "pu.display_name ILIKE @Text OR p.business_name ILIKE @Text", customerId,
+        ListAsync("b.customer_id = @OwnerId", "CASE WHEN p.account_type = 'business' THEN COALESCE(p.business_name, pu.display_name) ELSE pu.display_name END", "pu.display_name ILIKE @Text OR p.business_name ILIKE @Text", customerId,
             active, list, page, ct);
 
     public Task<PagedResult<BookingListItem>> ListForProviderAsync(Guid providerId, bool active, ListQuery list, PageRequest page,
@@ -881,6 +884,8 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
         public DateTime? RespondBy { get; set; }
         public DateTime? ExpectedFinishDate { get; set; }
         public DateTime? ExpiredAt { get; set; }
+        public DateTime? DeclinedAt { get; set; }
+        public DateTime? CancelledAt { get; set; }
         public string? CustomerNote { get; set; }
         public long? AgreedAmountPaise { get; set; }
         public long? VisitChargePaise { get; set; }

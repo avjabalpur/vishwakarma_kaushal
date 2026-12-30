@@ -47,7 +47,11 @@ export async function BookingWorkerSection({ booking, viewer }: { booking: Booki
       </h2>
 
       {worker ? (
-        <WorkerLine worker={worker} label={t(`status.${current!}`)} badge={STATUS_BADGE[current!]} />
+        <WorkerLine
+          worker={worker}
+          label={t(`${viewer === "customer" ? "statusForCustomer" : "status"}.${current!}`)}
+          badge={STATUS_BADGE[current!]}
+        />
       ) : (
         <p className="text-sm text-muted-foreground">
           {viewer === "provider" ? t("providerNone") : t("customerNone")}
@@ -55,7 +59,7 @@ export async function BookingWorkerSection({ booking, viewer }: { booking: Booki
       )}
       {current === "change_requested" && worker?.customerNote && (
         <p className="text-sm text-muted-foreground">
-          {t("customerReason", { reason: worker.customerNote })}
+          {t(viewer === "customer" ? "yourReason" : "customerReason", { reason: worker.customerNote })}
         </p>
       )}
 

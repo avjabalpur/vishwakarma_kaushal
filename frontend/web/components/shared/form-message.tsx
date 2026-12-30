@@ -15,7 +15,7 @@ export function FormMessage({
       role={tone === "error" ? "alert" : "status"}
       className={cn(
         "rounded-lg px-3 py-2 text-sm",
-        tone === "error" ? "bg-danger-soft text-danger" : "bg-success-soft text-success",
+        tone === "error" ? "bg-danger-soft text-danger-strong" : "bg-success-soft text-success-strong",
         className,
       )}
     >

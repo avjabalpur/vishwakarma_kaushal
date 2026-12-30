@@ -62,7 +62,9 @@ export async function AdminBookingList({ filters }: { filters: AdminBookingFilte
         ))}
       </nav>
       {counts != null && counts.overdue > 0 && (
-        <p className="text-sm font-medium text-danger">{t("views.overdueNote", { count: counts.overdue })}</p>
+        <p className="text-sm font-medium text-danger-strong">
+          {t("views.overdueNote", { count: counts.overdue })}
+        </p>
       )}
       <Card className="p-4">
         <AdminBookingFilter

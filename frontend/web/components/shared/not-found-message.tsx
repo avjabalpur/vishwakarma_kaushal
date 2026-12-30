@@ -11,6 +11,7 @@ export async function NotFoundMessage({ homeHref }: { homeHref: string }) {
     <EmptyState
       icon={<SearchX />}
       title={t("title")}
+      titleAs="h1"
       text={t("text")}
       action={
         <Link href={homeHref} className={buttonVariants({ size: "sm" })}>

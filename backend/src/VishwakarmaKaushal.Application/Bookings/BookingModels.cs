@@ -68,7 +68,7 @@ public sealed record BookingPayment(Guid Id, long AmountPaise, string Method, st
 public sealed record PaymentInput(long AmountPaise, string? Method, string? Note);
 
 /// <summary>
-/// A row in "my bookings". CounterpartName: the professional for a customer, the customer for a professional.
+/// A row in "my bookings". CounterpartName: the professional (a business: its business name) for a customer, the customer for a professional.
 /// TimeSlot: the confirmed slot (null until confirmed); PreferredSlots: the slots the customer chose.
 /// </summary>
 public sealed record BookingListItem(
@@ -158,7 +158,9 @@ public sealed record BookingDetail(
     IReadOnlyList<BookingWorker>? WorkerHistory = null,
     string? StartCode = null,
     Commission.BookingPlatformFee? PlatformFee = null,
-    Commission.CommissionRule? FeeRule = null);
+    Commission.CommissionRule? FeeRule = null,
+    DateTimeOffset? DeclinedAt = null,
+    DateTimeOffset? CancelledAt = null);
 
 /// <summary>
 /// A worker a business named for a booking (docs/architecture/business-accounts.md). Status: pending (waiting for the

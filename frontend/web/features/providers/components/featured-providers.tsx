@@ -1,22 +1,20 @@
-import { Info } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Container } from "@/components/shared/container";
 import { SectionHeading } from "@/components/shared/section-heading";
-import { showDemoContent } from "@/config/env";
-import { DEMO_PROVIDERS } from "../data/demo-providers";
-import { ProviderCard } from "./provider-card";
+import { getFeaturedProviders } from "../queries/get-featured-providers";
+import { ProviderResultCard } from "./provider-result-card";
 
 /**
- * Homepage "featured professionals". Until real, approved providers exist this shows clearly labelled demo
- * profiles, and only when demo content is switched on.
+ * Homepage "featured professionals": real, approved professionals who can be booked now, best rated first. Nothing
+ * is shown while there are none. Read at request time: render inside <Suspense>.
  */
-export function FeaturedProviders() {
-  const t = useTranslations("providers.featured");
-  const tCommon = useTranslations("common");
-
-  if (!showDemoContent) {
-    return null;
-  }
+export async function FeaturedProviders() {
+  const [featured, t, locale] = await Promise.all([
+    getFeaturedProviders(),
+    getTranslations("providers.featured"),
+    getLocale(),
+  ]);
+  if (featured.length === 0) return null;
 
   return (
     <section aria-labelledby="featured-title" className="py-14 sm:py-20">
@@ -27,14 +25,10 @@ export function FeaturedProviders() {
           title={t("title")}
           description={t("description")}
         />
-        <p className="flex items-start gap-2 rounded-lg bg-accent-soft px-4 py-3 text-sm text-navy-900">
-          <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          {tCommon("demoNotice")}
-        </p>
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {DEMO_PROVIDERS.map((provider) => (
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {featured.map(({ provider, cityNameEn, cityNameHi }) => (
             <li key={provider.id}>
-              <ProviderCard provider={provider} />
+              <ProviderResultCard provider={provider} cityName={locale === "hi" ? cityNameHi : cityNameEn} />
             </li>
           ))}
         </ul>

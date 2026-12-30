@@ -3,11 +3,14 @@ import type { ReactNode } from "react";
 /** Shown when a list has nothing to display: explains why and, optionally, what to do next. */
 export function EmptyState({
   title,
+  titleAs: Title = "p",
   text,
   action,
   icon,
 }: {
   title: string;
+  /** "h1" when this is all the page shows. */
+  titleAs?: "p" | "h1";
   text?: string;
   action?: ReactNode;
   icon?: ReactNode;
@@ -19,7 +22,7 @@ export function EmptyState({
           {icon}
         </span>
       )}
-      <p className="font-semibold">{title}</p>
+      <Title className="font-semibold">{title}</Title>
       {text && <p className="max-w-md text-sm text-muted-foreground">{text}</p>}
       {action && <div className="mt-2">{action}</div>}
     </div>

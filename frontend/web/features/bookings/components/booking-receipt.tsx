@@ -3,6 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { Wordmark } from "@/components/shared/wordmark";
 import { buttonVariants } from "@/components/ui/button";
+import { providerNames } from "@/features/providers";
 import { Link } from "@/i18n/navigation";
 import { formatDate, formatDateTime } from "@/lib/format-date";
 import { formatPaise } from "@/lib/format-money";
@@ -45,6 +46,12 @@ export async function BookingReceipt({ booking }: { booking: BookingDetail }) {
       `payments.methods.${value === "cash" || value === "upi" || value === "bank_transfer" ? value : "other"}`,
     );
 
+  const professional = providerNames({
+    accountType: booking.providerAccountType,
+    businessName: booking.providerBusinessName,
+    displayName: booking.providerName,
+  });
+
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
@@ -80,10 +87,9 @@ export async function BookingReceipt({ booking }: { booking: BookingDetail }) {
             {address && <p className="text-muted-foreground">{address}</p>}
           </Party>
           <Party title={t("professional")}>
-            <p className="font-semibold">{booking.providerName ?? "—"}</p>
-            {booking.providerBusinessName && booking.providerBusinessName !== booking.providerName && (
-              <p>{booking.providerBusinessName}</p>
-            )}
+            <p className="font-semibold">{professional.title || "—"}</p>
+            {professional.owner && <p>{tBookings("detail.owner", { name: professional.owner })}</p>}
+            {professional.businessName && <p>{professional.businessName}</p>}
             {booking.providerPhone && <p>{formatIndianPhone(booking.providerPhone)}</p>}
           </Party>
         </div>
@@ -199,7 +205,7 @@ function Line({ label, value, strong = false }: { label: string; value: string; 
       }
     >
       <dt>{label}</dt>
-      <dd>{value}</dd>
+      <dd className="shrink-0 whitespace-nowrap">{value}</dd>
     </div>
   );
 }

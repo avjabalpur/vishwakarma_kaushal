@@ -135,7 +135,11 @@ export function ProviderStatusActions({ providerId, status }: { providerId: stri
           </div>
         </form>
       ) : (
-        <Button variant="outline" className="self-start text-danger" onClick={() => setConfirming(true)}>
+        <Button
+          variant="outline"
+          className="self-start text-danger-strong"
+          onClick={() => setConfirming(true)}
+        >
           <Ban className="size-4" aria-hidden="true" />
           {t("suspend")}
         </Button>
@@ -192,7 +196,7 @@ export function JoiningFeeForm({
           <Button
             size="sm"
             variant="ghost"
-            className="text-danger"
+            className="text-danger-strong"
             loading={pending}
             onClick={() =>
               run(() =>
@@ -378,7 +382,7 @@ export function WelcomeKitForm({
           <Button
             size="sm"
             variant="ghost"
-            className="text-danger"
+            className="text-danger-strong"
             loading={pending}
             onClick={() =>
               run(() =>

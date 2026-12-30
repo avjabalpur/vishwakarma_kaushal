@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FormMessage } from "@/components/shared/form-message";
 import { buttonVariants } from "@/components/ui/button";
-import { getCurrentUser } from "@/features/auth/server";
+import { requireSession } from "@/features/auth/server";
 import { ONBOARDING_PATH } from "@/features/provider-onboarding";
 import { Link, redirect } from "@/i18n/navigation";
 import { PROVIDER_PANEL_PATH } from "../lib/paths";
@@ -16,7 +16,7 @@ import { getProviderDashboard } from "../queries/get-dashboard";
  * UI: every provider API call checks the permission and the approval again.
  */
 export async function ProviderAccessGate({ children }: { children: ReactNode }) {
-  const [user, locale] = await Promise.all([getCurrentUser(), getLocale()]);
+  const [user, locale] = await Promise.all([requireSession(), getLocale()]);
   if (!user) {
     redirect({ href: { pathname: "/login", query: { next: PROVIDER_PANEL_PATH } }, locale });
     return null;

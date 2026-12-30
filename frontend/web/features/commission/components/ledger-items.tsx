@@ -49,7 +49,7 @@ export async function LedgerItems({
             )}
             {entry.reversed && <Badge>{t("ledger.reversed")}</Badge>}
           </div>
-          <span className={cn("font-semibold tabular-nums", amount < 0 && "text-success")}>
+          <span className={cn("font-semibold tabular-nums", amount < 0 && "text-success-strong")}>
             {amount < 0 ? `−${money(-amount)}` : `+${money(amount)}`}
           </span>
         </div>

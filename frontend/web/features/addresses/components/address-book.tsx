@@ -2,7 +2,7 @@ import { MapPin } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/shared/empty-state";
 import { LOGIN_PATH } from "@/features/auth";
-import { getCurrentUser } from "@/features/auth/server";
+import { requireSession } from "@/features/auth/server";
 import { citiesOf } from "@/features/catalog";
 import { getRegions } from "@/features/catalog/server";
 import { redirect } from "@/i18n/navigation";
@@ -16,7 +16,7 @@ const MAX_ADDRESSES = 10;
 /** The signed-in user's saved addresses: add, change, choose the default, delete. Render inside <Suspense>. */
 export async function AddressBook() {
   const [user, addresses, regions, t, tCommon, locale] = await Promise.all([
-    getCurrentUser(),
+    requireSession(),
     getAddresses(),
     getRegions("customers"),
     getTranslations("addresses.list"),

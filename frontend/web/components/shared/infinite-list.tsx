@@ -94,7 +94,7 @@ export function InfiniteList({
       {hasMore && (
         <div ref={sentinel} className="flex flex-col items-center gap-2 py-2">
           {status === "error" && (
-            <p role="alert" className="text-sm text-danger">
+            <p role="alert" className="text-sm text-danger-strong">
               {t("loadError")}
             </p>
           )}

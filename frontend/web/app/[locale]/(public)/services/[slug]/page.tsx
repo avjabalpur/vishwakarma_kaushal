@@ -9,6 +9,7 @@ import { getCategories } from "@/features/catalog/server";
 import { ProviderResults } from "@/features/providers/server";
 import { readSearchParam } from "@/features/search";
 import { readListParams } from "@/lib/list-query";
+import { pageMetadata } from "@/lib/page-metadata";
 import { CityPicker, getSelectedCity, ServiceUnavailable } from "@/features/services/server";
 import { Link } from "@/i18n/navigation";
 
@@ -27,7 +28,12 @@ export async function generateMetadata({
   ]);
   if (!service) return {};
   const name = localizedName(service, locale);
-  return { title: t("metaTitle", { service: name }), description: t("metaDescription", { service: name }) };
+  return pageMetadata({
+    path: `/services/${slug}`,
+    locale,
+    title: t("metaTitle", { service: name }),
+    description: t("metaDescription", { service: name }),
+  });
 }
 
 /** Every service and trade page is known ahead (the catalog is cached); new ones still render on request. */

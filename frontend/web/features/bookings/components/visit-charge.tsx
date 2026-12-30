@@ -15,13 +15,15 @@ type VisitChargeProps = {
 export function VisitCharge({ visitFeePaise, visitFeeWaivedAbovePaise, explain = false }: VisitChargeProps) {
   const t = useTranslations("bookings.visit");
   const locale = useLocale();
-  if (visitFeePaise == null) return <span className="text-sm text-success">{t("free")}</span>;
+  if (visitFeePaise == null) return <span className="text-sm text-success-strong">{t("free")}</span>;
   const money = (paise: number | string) => formatPaise(Number(paise), locale);
   return (
     <span className="flex flex-col gap-0.5 text-sm">
       <span className="font-medium text-foreground">{t("charge", { amount: money(visitFeePaise) })}</span>
       {visitFeeWaivedAbovePaise != null && (
-        <span className="text-success">{t("waived", { amount: money(visitFeeWaivedAbovePaise) })}</span>
+        <span className="text-success-strong">
+          {t("waived", { amount: money(visitFeeWaivedAbovePaise) })}
+        </span>
       )}
       {explain && <span className="text-muted-foreground">{t("onlyVisit")}</span>}
     </span>

@@ -5,7 +5,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { AddressForm } from "@/features/addresses";
 import { getAddresses } from "@/features/addresses/server";
 import { AFTER_LOGIN_PATH, CUSTOMER_ONBOARDING_PATH, LOGIN_PATH } from "@/features/auth";
-import { getCurrentUser } from "@/features/auth/server";
+import { requireSession } from "@/features/auth/server";
 import { citiesOf, localizedName } from "@/features/catalog";
 import { getRegions } from "@/features/catalog/server";
 import { MyReferral, WelcomeOffers } from "@/features/referrals/server";
@@ -20,7 +20,7 @@ import { OnboardingProgress } from "./onboarding-progress";
  */
 export async function CustomerOnboardingView({ requestedStep }: { requestedStep?: string }) {
   const [user, regions, locale, t] = await Promise.all([
-    getCurrentUser(),
+    requireSession(),
     getRegions("customers"),
     getLocale(),
     getTranslations("customerOnboarding"),
@@ -60,7 +60,7 @@ export async function CustomerOnboardingView({ requestedStep }: { requestedStep?
         <>
           <Card className="flex flex-col gap-4 p-5 sm:p-6">
             <div className="flex items-start gap-3">
-              <CheckCircle2 className="size-8 shrink-0 text-success" aria-hidden="true" />
+              <CheckCircle2 className="size-8 shrink-0 text-success-strong" aria-hidden="true" />
               <StepHeading
                 title={t("done.heading", { name: user.displayName ?? "" })}
                 help={

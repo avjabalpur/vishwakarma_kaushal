@@ -33,7 +33,7 @@ export async function OnboardingStepper({
               >
                 {done ? (
                   <CheckCircle2
-                    className={cn("size-5", active ? "text-accent" : "text-success")}
+                    className={cn("size-5", active ? "text-accent" : "text-success-strong")}
                     aria-hidden="true"
                   />
                 ) : (

@@ -8,6 +8,10 @@
     "cancelled": "Cancelled",
     "expired": "Expired"
   },
+  "statusTimeSuggested": {
+    "customer": "Waiting for your answer",
+    "provider": "Waiting for the customer"
+  },
   "slots": {
     "08-10": "8 – 10 am",
     "10-12": "10 am – 12 pm",
@@ -46,7 +50,8 @@
     "privacy": "Your phone number and full address are shared with the professional only after they accept.",
     "pmVishwakarma": "PM Vishwakarma",
     "slotHint": "Tick every 2-hour slot that suits you. The professional confirms one of them.",
-    "seeProfile": "See profile and past work"
+    "seeProfile": "See profile and past work",
+    "chooseTime": "Choose at least one time to continue."
   },
   "list": {
     "customerTitle": "My bookings",
@@ -99,13 +104,16 @@
       "confirmed": "Accepted by the professional",
       "started": "Work started",
       "completed": "Completed",
-      "expired": "Expired (not answered in time)"
+      "expired": "Expired (not answered in time)",
+      "declined": "Declined by the professional",
+      "cancelled": "Cancelled"
     },
     "reason": "Reason: {reason}",
     "cancelledBy": {
       "customer": "Cancelled by the customer.",
       "provider": "Cancelled by the professional.",
-      "admin": "Cancelled by our team."
+      "admin": "Cancelled by our team.",
+      "you": "You cancelled this booking."
     },
     "declinedText": "The professional could not take this booking.",
     "next": {
@@ -116,7 +124,8 @@
         "completed": "The work is finished. Thank you for booking with Vishwakarma Kaushal.",
         "declined": "Try another professional for this service.",
         "cancelled": "This booking is cancelled.",
-        "expired": "The professional did not answer in time, so this request has ended. Try another professional for this service."
+        "expired": "The professional did not answer in time, so this request has ended. Try another professional for this service.",
+        "timeSuggested": "The professional can't come at the times you chose and suggested another time. Please answer below."
       },
       "provider": {
         "requested": "Choose one of the customer's times to accept the booking, or suggest another time if none suits you. The customer's phone and address are shared once you accept.",
@@ -130,11 +139,16 @@
     },
     "respondBy": {
       "provider": "The professional has until {time} to answer. After that the request expires.",
-      "customer": "The customer has until {time} to answer the suggested time. After that the request expires."
+      "customer": "The customer has until {time} to answer the suggested time. After that the request expires.",
+      "you": "You have until {time} to answer the suggested time. After that the request expires."
     },
     "findAnother": "Find another professional",
     "preferredSlots": "Times that suit the customer: {slots}",
-    "ongoingJobs": "{count, plural, one {You have # other job running on this day.} other {You have # other jobs running on this day.}} Make sure you can manage this one too."
+    "ongoingJobs": "{count, plural, one {You have # other job running on this day.} other {You have # other jobs running on this day.}} Make sure you can manage this one too.",
+    "owner": "Owner: {name}",
+    "customerNoteYours": "Your description of the work",
+    "photosYours": "Your photos",
+    "preferredSlotsYours": "Times that suit you: {slots}"
   },
   "code": {
     "title": "Your completion code",
@@ -169,7 +183,8 @@
     "extraHint": "Extra work is added to the agreed price once the customer accepts it. This is the only way to change the price.",
     "finishDate": "Expected finish date (optional)",
     "finishDateHint": "For work that takes more than a day.",
-    "agreedTotal": "Agreed price (work and extras)"
+    "agreedTotal": "Agreed price (work and extras)",
+    "waitingForYou": "Waiting for your answer"
   },
   "actions": {
     "accept": "Accept booking",
@@ -248,7 +263,12 @@
     "customerAsk": "Did you pay this?",
     "confirm": "Yes, I paid",
     "dispute": "No, I didn't",
-    "left": "Left to pay: {amount}"
+    "left": "Left to pay: {amount}",
+    "statusForCustomer": {
+      "pending": "Waiting for you to confirm",
+      "confirmed": "Confirmed by you",
+      "disputed": "You said this was not paid"
+    }
   },
   "slotPicker": {
     "loading": "Loading free times…",
@@ -464,7 +484,14 @@
     "startCodeHint": "The customer gives this 4-digit code to the worker at the door.",
     "startCodeTitle": "Start code",
     "startCodeText": "Give this code to the worker when they arrive, only if it is the person you confirmed. You will get the completion code once the work starts.",
-    "history": "Earlier workers ({count})"
+    "history": "Earlier workers ({count})",
+    "statusForCustomer": {
+      "pending": "Waiting for your answer",
+      "confirmed": "Confirmed by you",
+      "change_requested": "You asked for someone else",
+      "replaced": "Replaced"
+    },
+    "yourReason": "Your reason: {reason}"
   },
   "visit": {
     "free": "Free visit",

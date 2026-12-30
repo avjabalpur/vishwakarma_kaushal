@@ -27,7 +27,7 @@ export function ConfirmButton({
         type="button"
         variant="outline"
         size="sm"
-        className="text-danger"
+        className="text-danger-strong"
         aria-expanded={asking}
         disabled={pending}
         onClick={() => setAsking((value) => !value)}

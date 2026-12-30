@@ -20,7 +20,7 @@ export function Textarea({ label, hint, error, id, className, required, ...props
       <label htmlFor={fieldId} className="text-sm font-medium text-foreground">
         {label}
         {required && (
-          <span className="text-danger" aria-hidden="true">
+          <span className="text-danger-strong" aria-hidden="true">
             {" "}
             *
           </span>
@@ -44,7 +44,7 @@ export function Textarea({ label, hint, error, id, className, required, ...props
         </p>
       )}
       {error && (
-        <p id={`${fieldId}-error`} role="alert" className="text-sm text-danger">
+        <p id={`${fieldId}-error`} role="alert" className="text-sm text-danger-strong">
           {error}
         </p>
       )}

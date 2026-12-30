@@ -1,3 +1,4 @@
 import "server-only";
 
-export { getCurrentUser } from "./queries/get-current-user";
+export { SignedOutOnly } from "./components/signed-out-only";
+export { getCurrentUser, requireSession } from "./queries/get-current-user";

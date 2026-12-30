@@ -65,7 +65,7 @@ export async function BookingReviews({
             byline={formatDate(state.mine.createdAt, locale)}
             note={
               state.mine.status === "hidden" ? (
-                <p className="text-sm text-danger">{t("booking.hidden")}</p>
+                <p className="text-sm text-danger-strong">{t("booking.hidden")}</p>
               ) : undefined
             }
           />

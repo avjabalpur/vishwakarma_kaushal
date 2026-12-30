@@ -26,7 +26,7 @@ export async function CommissionBanner() {
       role={summary.blocked ? "alert" : "status"}
       className={cn(
         "mb-5 flex flex-col gap-2 rounded-(--radius-card) p-4 text-sm sm:flex-row sm:items-center sm:justify-between",
-        summary.blocked ? "bg-danger-soft text-danger" : "bg-accent-soft text-foreground",
+        summary.blocked ? "bg-danger-soft text-danger-strong" : "bg-accent-soft text-foreground",
       )}
     >
       <p className="font-medium">

@@ -36,7 +36,11 @@ function StatusCard({
           aria-hidden="true"
           className={cn(
             "[&>svg]:size-6",
-            tone === "success" ? "text-success" : tone === "danger" ? "text-danger" : "text-primary",
+            tone === "success"
+              ? "text-success-strong"
+              : tone === "danger"
+                ? "text-danger-strong"
+                : "text-primary",
           )}
         >
           {icon}

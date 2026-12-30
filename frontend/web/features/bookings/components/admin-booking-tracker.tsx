@@ -86,10 +86,10 @@ export async function AdminBookingTracker({ view }: { view: AdminBookingView }) 
             <span
               className={cn(
                 "flex size-7 shrink-0 items-center justify-center rounded-full border",
-                step.state === "done" && "border-success bg-success-soft text-success",
+                step.state === "done" && "border-success bg-success-soft text-success-strong",
                 step.state === "current" && "border-accent bg-accent-soft text-navy-900",
                 step.state === "todo" && "border-border text-muted-foreground",
-                step.state === "ended" && "border-danger bg-danger-soft text-danger",
+                step.state === "ended" && "border-danger bg-danger-soft text-danger-strong",
               )}
               aria-hidden="true"
             >
@@ -152,7 +152,7 @@ async function NowLine({ view, when }: { view: AdminBookingView; when: string })
   if (!text && !overdue) return null;
   return (
     <div className="flex flex-col gap-1 rounded-lg bg-background p-3 text-sm">
-      {overdue && <p className="font-medium text-danger">{t("overdue", { when })}</p>}
+      {overdue && <p className="font-medium text-danger-strong">{t("overdue", { when })}</p>}
       {text && (
         <p>
           <span className="font-medium">{t("label")}</span> {text}

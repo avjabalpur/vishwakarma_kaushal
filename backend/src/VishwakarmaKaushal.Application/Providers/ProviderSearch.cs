@@ -37,6 +37,9 @@ public sealed record ProviderSearchItem(
 /// </summary>
 public sealed record ProviderSearchResult(bool CityLive, bool ServiceOffered, int Total, IReadOnlyList<ProviderSearchItem> Items, int Page, int PageSize);
 
+/// <summary>A professional on the home page: how search shows them (distance 0), and their city.</summary>
+public sealed record FeaturedProvider(ProviderSearchItem Provider, string CityNameEn, string CityNameHi);
+
 public interface IProviderSearchRepository
 {
     /// <summary>(CityLive, ServiceOffered) for the city and the service or trade.</summary>
@@ -44,6 +47,9 @@ public interface IProviderSearchRepository
 
     Task<(int Total, IReadOnlyList<ProviderSearchItem> Items)> SearchAsync(Guid categoryId, Guid cityId, ListQuery list, int offset, int limit,
         CancellationToken ct);
+
+    /// <summary>The best rated professionals who can be booked, each with their lowest-priced service in their own live city.</summary>
+    Task<IReadOnlyList<FeaturedProvider>> GetFeaturedAsync(int limit, CancellationToken ct);
 
     /// <summary>One professional's service as search shows it (distance 0), while it can be booked; null otherwise.</summary>
     Task<ProviderSearchItem?> GetServiceAsync(Guid providerServiceId, CancellationToken ct);
@@ -64,6 +70,11 @@ public sealed class ProviderSearch(IProviderSearchRepository repository)
         var (total, items) = await repository.SearchAsync(categoryId, cityId, list, page.Skip, page.PageSize, ct).ConfigureAwait(false);
         return new ProviderSearchResult(true, true, total, items, page.Page, page.PageSize);
     }
+
+    private const int FeaturedCount = 4;
+
+    /// <summary>Real professionals for the home page; empty until some can be booked.</summary>
+    public Task<IReadOnlyList<FeaturedProvider>> GetFeaturedAsync(CancellationToken ct) => repository.GetFeaturedAsync(FeaturedCount, ct);
 
     /// <summary>The professional and price shown on the booking page.</summary>
     public async Task<Result<ProviderSearchItem>> GetServiceAsync(Guid providerServiceId, CancellationToken ct) =>

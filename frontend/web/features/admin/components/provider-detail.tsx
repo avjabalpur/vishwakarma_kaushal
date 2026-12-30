@@ -91,7 +91,7 @@ export async function ProviderDetail({ id }: { id: string }) {
           role="note"
           className="flex gap-3 rounded-(--radius-card) border border-danger/30 bg-danger-soft p-4 text-sm"
         >
-          <ShieldAlert className="size-5 shrink-0 text-danger" aria-hidden="true" />
+          <ShieldAlert className="size-5 shrink-0 text-danger-strong" aria-hidden="true" />
           <p>
             <span className="font-semibold">
               {t("suspendedSince", { date: formatDate(account.suspendedAt, locale) })}

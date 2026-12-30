@@ -159,7 +159,7 @@ export async function BalanceItems({ items }: { items: CommissionBalanceItem[] }
               </div>
               <div className="flex flex-col">
                 <dt className="text-muted-foreground">{t("summary.overdue")}</dt>
-                <dd className={cn("font-semibold tabular-nums", overdue > 0 && "text-danger")}>
+                <dd className={cn("font-semibold tabular-nums", overdue > 0 && "text-danger-strong")}>
                   {money(overdue)}
                 </dd>
               </div>

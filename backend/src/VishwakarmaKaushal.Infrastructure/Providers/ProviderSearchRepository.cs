@@ -84,6 +84,40 @@ public sealed class ProviderSearchRepository(DbSession session) : IProviderSearc
         return (rows.Count == 0 ? 0 : (int)rows[0].Total, rows.Select(r => r.ToModel()).ToList());
     }
 
+    public async Task<IReadOnlyList<FeaturedProvider>> GetFeaturedAsync(int limit, CancellationToken ct) =>
+        (await QueryAsync<FeaturedRow>($"""
+            SELECT p.id AS Id, u.display_name AS DisplayName, p.business_name AS BusinessName, p.profile_photo_file_id AS PhotoId,
+                   p.experience_years AS ExperienceYears, p.rating_avg AS RatingAvg, p.rating_count AS RatingCount,
+                   p.completed_jobs_count AS CompletedJobsCount, 0::float8 AS DistanceKm,
+                   p.pm_vishwakarma_verified_at IS NOT NULL AS PmVishwakarma,
+                   p.account_type AS AccountType, p.team_size_band AS TeamSizeBand,
+                   m.service_id AS ServiceId, m.name_en AS ServiceNameEn, m.name_hi AS ServiceNameHi,
+                   m.pricing_type AS PricingType, m.price_min_paise AS PriceMinPaise, m.price_max_paise AS PriceMaxPaise,
+                   m.unit AS Unit, p.visit_fee_waived_above_paise AS VisitFeeWaivedAbovePaise, p.visit_fee_paise AS VisitFeePaise,
+                   m.provider_service_id AS ProviderServiceId,
+                   COALESCE(ren.name, r.slug) AS CityNameEn, COALESCE(rhi.name, ren.name, r.slug) AS CityNameHi
+            FROM providers p
+            JOIN users u ON u.id = p.user_id AND u.status = 'active'
+            JOIN regions r ON r.id = p.base_region_id AND r.kind = 'city' AND r.operating_status = 'live'
+            LEFT JOIN region_translations ren ON ren.region_id = r.id AND ren.locale = 'en'
+            LEFT JOIN region_translations rhi ON rhi.region_id = r.id AND rhi.locale = 'hi'
+            CROSS JOIN LATERAL (
+              SELECT ps.id AS provider_service_id, s.id AS service_id, COALESCE(en.name, s.slug) AS name_en, COALESCE(hi.name, en.name, s.slug) AS name_hi,
+                     ps.pricing_type, ps.price_min_paise, ps.price_max_paise, ps.unit
+              FROM provider_services ps
+              JOIN categories s ON s.id = ps.category_id AND s.is_active
+              LEFT JOIN category_translations en ON en.category_id = s.id AND en.locale = 'en'
+              LEFT JOIN category_translations hi ON hi.category_id = s.id AND hi.locale = 'hi'
+              WHERE ps.provider_id = p.id AND ps.is_active AND {CatalogSql.ServiceOfferedIn("s", "r")}
+                AND NOT EXISTS (SELECT 1 FROM categories t WHERE t.id = s.parent_id AND NOT t.is_active)
+              ORDER BY ps.price_min_paise NULLS LAST, s.sort_order
+              LIMIT 1) m
+            WHERE p.status = 'approved' AND p.is_available AND p.deleted_at IS NULL AND p.commission_blocked_at IS NULL
+            ORDER BY p.rating_avg DESC, p.rating_count DESC, p.completed_jobs_count DESC, p.id
+            LIMIT @Limit
+            """, new { Limit = limit }, ct).ConfigureAwait(false))
+        .Select(r => new FeaturedProvider(r.ToModel(), r.CityNameEn, r.CityNameHi)).ToList();
+
     private async Task<List<T>> QueryAsync<T>(string sql, object parameters, CancellationToken ct)
     {
         var connection = await session.GetConnectionAsync(ct).ConfigureAwait(false);
@@ -119,7 +153,13 @@ public sealed class ProviderSearchRepository(DbSession session) : IProviderSearc
               AND NOT EXISTS (SELECT 1 FROM categories t WHERE t.id = s.parent_id AND NOT t.is_active)
             """, new { Id = providerServiceId }, ct).ConfigureAwait(false)).Select(r => r.ToModel()).FirstOrDefault();
 
-    private sealed class SearchRow
+    private sealed class FeaturedRow : SearchRow
+    {
+        public string CityNameEn { get; set; } = "";
+        public string CityNameHi { get; set; } = "";
+    }
+
+    private class SearchRow
     {
         public Guid Id { get; set; }
         public string? DisplayName { get; set; }

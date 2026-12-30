@@ -375,6 +375,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/providers/featured": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Up to 4 approved professionals who can be booked now, best rated first, for the home page. Empty when there are none. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FeaturedProvider"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/provider-services/{id}": {
         parameters: {
             query?: never;
@@ -7275,6 +7311,10 @@ export interface components {
             startCode?: null | string;
             platformFee?: null | components["schemas"]["BookingPlatformFee"];
             feeRule?: null | components["schemas"]["CommissionRule"];
+            /** Format: date-time */
+            declinedAt?: null | string;
+            /** Format: date-time */
+            cancelledAt?: null | string;
         };
         BookingListItem: {
             /** Format: uuid */
@@ -7639,6 +7679,11 @@ export interface components {
             helpEn?: null | string;
             helpHi?: null | string;
             hindiReviewed?: null | boolean;
+        };
+        FeaturedProvider: {
+            provider: components["schemas"]["ProviderSearchItem"];
+            cityNameEn: string;
+            cityNameHi: string;
         };
         FinishDateRequest: {
             /** Format: date */

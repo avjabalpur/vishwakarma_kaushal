@@ -5,8 +5,6 @@
     "skipToContent": "Skip to content",
     "loading": "Loading…",
     "tryAgain": "Try again",
-    "demoProfile": "Demo profile",
-    "demoNotice": "Sample profiles for preview only. Real, verified professionals will appear here after launch.",
     "pagination": {
       "loadMore": "Load more",
       "loading": "Loading more…",
@@ -87,7 +85,11 @@
       "ledger": "Booking code, reason or reference",
       "commissionBalances": "Name, business name or phone"
     },
-    "noMatches": "Nothing matches your search."
+    "noMatches": "Nothing matches your search.",
+    "loadFailed": {
+      "title": "This page could not be loaded",
+      "text": "Something is wrong on our side, or your connection was lost. Your bookings and details are safe. Please try again in a moment."
+    }
   },
   "layout": {
     "nav": {

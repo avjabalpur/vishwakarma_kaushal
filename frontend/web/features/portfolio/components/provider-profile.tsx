@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { bookServicePath, VisitCharge } from "@/features/bookings";
-import { ProviderAvatar, VerifiedBadge } from "@/features/providers";
+import { ProviderAvatar, providerNames, VerifiedBadge } from "@/features/providers";
 import { ProviderReviews } from "@/features/reviews/server";
 import { Link } from "@/i18n/navigation";
 import { formatPaise } from "@/lib/format-money";
@@ -38,24 +38,17 @@ export async function ProviderProfile({
   const jobs = Number(profile.completedJobsCount);
   const city = locale === "hi" ? profile.cityNameHi : profile.cityNameEn;
   const isBusiness = profile.accountType === "business" && profile.businessName != null;
+  const { title, owner, businessName } = providerNames(profile);
 
   return (
     <div className="flex flex-col gap-6">
       <Card className="flex flex-col gap-4 p-5 sm:p-6">
         <div className="flex items-start gap-4">
-          <ProviderAvatar
-            providerId={profile.id}
-            photoId={profile.photoId}
-            name={profile.displayName}
-            size="xl"
-          />
+          <ProviderAvatar providerId={profile.id} photoId={profile.photoId} name={title} size="xl" />
           <div className="flex min-w-0 flex-col gap-1">
-            <h1 className="text-2xl font-bold">{isBusiness ? profile.businessName : profile.displayName}</h1>
-            {isBusiness ? (
-              <p className="text-muted-foreground">{t("owner", { name: profile.displayName })}</p>
-            ) : (
-              profile.businessName && <p className="text-muted-foreground">{profile.businessName}</p>
-            )}
+            <h1 className="text-2xl font-bold">{title}</h1>
+            {owner && <p className="text-muted-foreground">{t("owner", { name: owner })}</p>}
+            {businessName && <p className="text-muted-foreground">{businessName}</p>}
             <div className="flex flex-wrap gap-1.5 pt-1">
               <VerifiedBadge accountType={profile.accountType} teamSizeBand={profile.teamSizeBand} />
               {profile.pmVishwakarma && (
@@ -122,12 +115,7 @@ export async function ProviderProfile({
           <ul className="grid gap-3 sm:grid-cols-2">
             {profile.services.map((service) => (
               <li key={service.providerServiceId}>
-                <ServiceRow
-                  service={service}
-                  locale={locale}
-                  canBook={profile.takingBookings}
-                  name={profile.displayName}
-                />
+                <ServiceRow service={service} locale={locale} canBook={profile.takingBookings} name={title} />
               </li>
             ))}
           </ul>

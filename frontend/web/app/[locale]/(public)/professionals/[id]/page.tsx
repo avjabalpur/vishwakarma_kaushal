@@ -1,20 +1,29 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Container } from "@/components/shared/container";
 import { getPublicProfile, ProviderProfile } from "@/features/portfolio/server";
+import { providerNames } from "@/features/providers";
 import { readListParams } from "@/lib/list-query";
+import { pageMetadata } from "@/lib/page-metadata";
 
 export async function generateMetadata({
   params,
 }: PageProps<"/[locale]/professionals/[id]">): Promise<Metadata> {
   const { id } = await params;
-  const [profile, t] = await Promise.all([getPublicProfile(id), getTranslations("portfolio.profile")]);
+  const [profile, t, locale] = await Promise.all([
+    getPublicProfile(id).catch(() => null), // the page itself shows the error
+    getTranslations("portfolio.profile"),
+    getLocale(),
+  ]);
   if (!profile) return { title: t("notFoundTitle") };
-  return {
-    title: t("metaTitle", { name: profile.displayName }),
-    description: t("metaDescription", { name: profile.displayName }),
-  };
+  const { title: name } = providerNames(profile);
+  return pageMetadata({
+    path: `/professionals/${id}`,
+    locale,
+    title: t("metaTitle", { name }),
+    description: t("metaDescription", { name }),
+  });
 }
 
 /** A professional's public page: profile, services, past work and reviews. */

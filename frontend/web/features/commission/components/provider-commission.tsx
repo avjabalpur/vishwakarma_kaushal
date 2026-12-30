@@ -41,7 +41,7 @@ export async function ProviderCommission({ list }: { list: ListParams }) {
       {summary.blocked && (
         <p
           role="alert"
-          className="rounded-(--radius-card) bg-danger-soft p-4 text-sm font-medium text-danger"
+          className="rounded-(--radius-card) bg-danger-soft p-4 text-sm font-medium text-danger-strong"
         >
           {t("blocked", { amount: money(overdue) })}
         </p>
@@ -133,7 +133,7 @@ export function Figure({
   return (
     <Card className={cn("flex flex-col gap-1 p-4", tone === "danger" && "border-danger/40 bg-danger-soft")}>
       <span className="text-sm text-muted-foreground">{label}</span>
-      <span className={cn("text-2xl font-bold tabular-nums", tone === "danger" && "text-danger")}>
+      <span className={cn("text-2xl font-bold tabular-nums", tone === "danger" && "text-danger-strong")}>
         {value}
       </span>
       {note && <span className="text-sm text-muted-foreground">{note}</span>}

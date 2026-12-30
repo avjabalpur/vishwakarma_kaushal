@@ -92,7 +92,7 @@ export function ReviewActions({ applicationId, status }: { applicationId: string
           type="submit"
           loading={pending}
           variant={decision === "approve" ? "primary" : "outline"}
-          className={decision === "reject" ? "self-start text-danger" : "self-start"}
+          className={decision === "reject" ? "self-start text-danger-strong" : "self-start"}
         >
           {t("decide")}: {label[decision]}
         </Button>

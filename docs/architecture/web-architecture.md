@@ -240,7 +240,7 @@ frontend/web/
 ├── components/
 │   ├── ui/                      # Button, Input, Card, Badge, Dialog … (shadcn-based)
 │   ├── layout/                  # SiteHeader, MobileNavigation, SiteFooter, AreaShell
-│   └── shared/                  # SectionHeading, EmptyState, LanguageSwitcher, DemoBadge
+│   └── shared/                  # SectionHeading, EmptyState, LanguageSwitcher
 │
 ├── features/                    # one folder per product capability; see web-feature-structure.md
 │   ├── home/                    # hero, how it works, why us, provider CTA
@@ -528,7 +528,7 @@ Semantic aliases (`--color-primary`, `--color-ring` …) map onto these so shadc
 |---|---|---|---|
 | **Primitives** | `components/ui/` | No | `Button`, `Input`, `Select`, `Card`, `Badge`, `Dialog`, `Sheet` |
 | **Layout** | `components/layout/` | Only brand and navigation | `SiteHeader`, `MobileNavigation`, `SiteFooter`, `AreaShell` |
-| **Shared** | `components/shared/` | Generic app patterns | `SectionHeading`, `EmptyState`, `LanguageSwitcher`, `DemoBadge` |
+| **Shared** | `components/shared/` | Generic app patterns | `SectionHeading`, `EmptyState`, `LanguageSwitcher` |
 | **Feature** | `features/*/components/` | Yes | `ServiceCategoryCard`, `ProviderCard`, `OnboardingStepper` |
 
 ### 13.3 Component patterns
@@ -582,18 +582,17 @@ Every data-driven screen handles all four states:
 | **Error** | Route-level `error.tsx` with a retry button; API errors mapped to translated messages; `global-error.tsx` as a last resort |
 | **Success** | Clear confirmation (toast or inline message), and focus moved to the confirmation for screen readers |
 
+Queries that a page depends on use `readOrThrow` (`services/api/unavailable.ts`): null means the API said there is nothing; a failing API throws and the area's `error.tsx` offers "Try again". Pages that need the user call `requireSession()`, so nobody is sent to sign-in because the API is down; `getCurrentUser()` is for parts that can do without.
+
 `not-found.tsx` handles unknown routes and records the user isn't allowed to see. Technical details (stack traces, raw API errors) are never shown to users.
 
 ---
 
 ## 16. Demo data
 
-The first milestone shows featured professionals before the backend exists. To avoid misleading anyone:
+The site shows no demo content (decision 2026-12-30). The home page's professionals are real: approved, bookable, best rated first (`GET /api/v1/providers/featured`), and the section is hidden while there are none.
 
-- Demo data lives only in `features/*/data/demo-*.ts` and is **never imported by `services/api/`**.
-- Every demo record has `isDemo: true`. `ProviderCard` shows a visible **"Demo profile"** badge (`DemoBadge`) and **never** a "Verified" badge for demo data.
-- Demo names, photos and phone numbers are clearly fictional. Photos are illustrations or licensed stock, never real people's photos presented as providers.
-- A feature flag (`NEXT_PUBLIC_SHOW_DEMO_CONTENT`) switches demo sections off once real data exists.
+If demo content is ever needed again, label it clearly, keep it out of `services/api`, and never show it as verified.
 
 ---
 
@@ -635,7 +634,7 @@ The first milestone shows featured professionals before the backend exists. To a
 ### SEO
 
 - `generateMetadata` on every public page: title, description, Open Graph and Twitter images, canonical URL, `hreflang` alternates.
-- `app/sitemap.ts` lists public pages and approved provider profiles; `app/robots.ts` blocks `/customer`, `/provider`, `/admin`, `/api`.
+- `app/sitemap.ts` lists the public pages in both languages (not professionals' pages: the API has no public list of them); `app/robots.ts` blocks `/customer`, `/provider`, `/admin`, `/api`.
 - Structured data (JSON-LD) for the organisation and service categories. Provider-level structured data only for **real, approved** providers, never demo data.
 - Semantic headings (one `h1` per page) and descriptive link text.
 
@@ -696,7 +695,6 @@ Test principles:
 | `NEXT_PUBLIC_API_BASE_URL` | Yes | Public .NET API address used by the browser |
 | `ACCESS_COOKIE_NAME` / `REFRESH_COOKIE_NAME` | No | Names of the API's token cookies (`vk_at`, `vk_rt`), used by `getServerApi()` and `proxy.ts` |
 | `NEXT_PUBLIC_SITE_URL` | Yes | Canonical URLs, Open Graph, sitemap |
-| `NEXT_PUBLIC_SHOW_DEMO_CONTENT` | Yes | Toggle demo sections |
 
 | Environment | Notes |
 |---|---|

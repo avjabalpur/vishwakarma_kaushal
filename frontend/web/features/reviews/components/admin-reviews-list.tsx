@@ -134,7 +134,7 @@ export async function AdminReviewItems({ items }: { items: AdminReview[] }) {
             })}
             note={
               hidden ? (
-                <p className="text-sm text-danger">
+                <p className="text-sm text-danger-strong">
                   {t("admin.hiddenBy", {
                     name: review.hiddenByName ?? "—",
                     date: formatDate(review.hiddenAt, locale),

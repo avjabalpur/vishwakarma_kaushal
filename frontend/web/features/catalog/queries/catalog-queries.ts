@@ -17,7 +17,9 @@ export async function getCategories(city?: {
   const { data } = await publicApi.GET("/api/v1/categories", {
     params: { query: city ? { regionId: city.regionId, audience: city.audience } : {} },
   });
-  return data ?? [];
+  // An error is never cached: an empty list would say "not in your city" long after the API is back.
+  if (!data) throw new Error("The catalog could not be read from the API");
+  return data;
 }
 
 /**
@@ -29,5 +31,7 @@ export async function getRegions(audience: RegionAudience): Promise<RegionItem[]
   cacheLife("hours");
   cacheTag(CATALOG_TAG);
   const { data } = await publicApi.GET("/api/v1/regions", { params: { query: { audience } } });
-  return data ?? [];
+  // An error is never cached: an empty list would say "not in your city" long after the API is back.
+  if (!data) throw new Error("The catalog could not be read from the API");
+  return data;
 }

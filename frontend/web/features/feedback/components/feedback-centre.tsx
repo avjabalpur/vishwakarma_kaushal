@@ -5,6 +5,7 @@ import { InfiniteList } from "@/components/shared/infinite-list";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { LOGIN_PATH } from "@/features/auth";
+import { requireSession } from "@/features/auth/server";
 import { redirect } from "@/i18n/navigation";
 import { formatDate, formatDateTime } from "@/lib/format-date";
 import { hasNextPage } from "@/lib/paging";
@@ -26,17 +27,19 @@ import { FeedbackStatusBadge } from "./feedback-status-badge";
  */
 export async function FeedbackCentre({ source, list }: { source: FeedbackSource; list: ListParams }) {
   const pathname = FEEDBACK_PATHS[source];
-  const [result, sortOptions, t, tCommon, locale] = await Promise.all([
+  const [user, result, sortOptions, t, tCommon, locale] = await Promise.all([
+    requireSession(),
     getMyFeedback(list),
     getSortOptions("myFeedback"),
     getTranslations("feedback"),
     getTranslations("common"),
     getLocale(),
   ]);
-  if (!result) {
+  if (!user) {
     redirect({ href: { pathname: LOGIN_PATH, query: { next: pathname } }, locale });
     return null;
   }
+  if (!result) return <EmptyState title={tCommon("tryAgain")} />;
   const filtered = Boolean(list.search || list.sort);
 
   return (

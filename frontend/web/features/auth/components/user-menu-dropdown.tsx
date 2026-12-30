@@ -221,7 +221,7 @@ export function UserMenuDropdown({
               tabIndex={-1}
               disabled={pending}
               onClick={signOut}
-              className={cn(itemClass, "text-danger disabled:opacity-60 [&>svg]:text-danger")}
+              className={cn(itemClass, "text-danger-strong disabled:opacity-60 [&>svg]:text-danger-strong")}
             >
               <LogOut />
               {t("signOut")}

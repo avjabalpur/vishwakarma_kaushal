@@ -1,12 +1,17 @@
 import { NextResponse, type NextRequest } from "next/server";
 import createMiddleware from "next-intl/middleware";
-import { LOGIN_PATH, PROTECTED_PATH_PREFIXES } from "./features/auth/config/routes";
+import {
+  LOGIN_PATH,
+  PROTECTED_PATH_PREFIXES,
+  SESSION_UNAVAILABLE_HEADER,
+} from "./features/auth/config/routes";
 import { routing } from "./i18n/routing";
 
 /**
  * Runs before every page request:
  *  1. Silent token refresh: if the 15-minute access token has expired but a refresh token exists, ask the API
- *     for a new pair and redirect once to the same URL, so the page renders with a valid token.
+ *     for a new pair and redirect once to the same URL, so the page renders with a valid token. If the API does not
+ *     answer, pages are told so: the visitor may still be signed in.
  *  2. Optimistic auth gate: protected pages without any session go to /login?next=... (the API remains the real
  *     security boundary).
  *  3. A professional who is not on the site: the not-found page with a real 404 status. The page itself cannot set it,
@@ -26,6 +31,7 @@ export default async function proxy(request: NextRequest) {
   const { pathname, locale } = splitLocale(request.nextUrl.pathname);
   const accessToken = request.cookies.get(ACCESS_COOKIE)?.value;
   const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;
+  request.headers.delete(SESSION_UNAVAILABLE_HEADER); // only this proxy may set it
 
   if (
     request.method === "GET" &&
@@ -34,7 +40,9 @@ export default async function proxy(request: NextRequest) {
     !request.cookies.has(REFRESH_ATTEMPT_COOKIE)
   ) {
     const setCookies = await refreshSession(refreshToken);
-    if (setCookies) {
+    if (setCookies === "unavailable") {
+      request.headers.set(SESSION_UNAVAILABLE_HEADER, "1");
+    } else if (setCookies) {
       const response = NextResponse.redirect(request.nextUrl);
       // Go through response.cookies for every cookie: it re-serialises Set-Cookie from its own list, so headers
       // appended by hand would be dropped.
@@ -91,17 +99,21 @@ async function isUnknownProfessional(request: NextRequest, pathname: string): Pr
   }
 }
 
-/** Calls POST /auth/refresh as the web client; returns the API's Set-Cookie headers, or null on failure. */
-async function refreshSession(refreshToken: string): Promise<string[] | null> {
+/**
+ * Calls POST /auth/refresh as the web client; returns the API's Set-Cookie headers, null when the session has ended, or
+ * "unavailable" when the API could not answer.
+ */
+async function refreshSession(refreshToken: string): Promise<string[] | "unavailable" | null> {
   try {
     const response = await fetch(`${API_BASE_URL}/api/v1/auth/refresh`, {
       method: "POST",
       headers: { "X-VK-Client": "web", cookie: `${REFRESH_COOKIE}=${refreshToken}` },
       cache: "no-store",
     });
+    if (response.status >= 500 || response.status === 429) return "unavailable";
     return response.ok ? response.headers.getSetCookie() : null;
   } catch {
-    return null;
+    return "unavailable";
   }
 }
 

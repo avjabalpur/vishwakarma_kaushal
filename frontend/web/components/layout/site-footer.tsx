@@ -1,6 +1,8 @@
 import { useTranslations } from "next-intl";
+import { Suspense } from "react";
 import { Container } from "@/components/shared/container";
 import { Wordmark } from "@/components/shared/wordmark";
+import { SignedOutOnly } from "@/features/auth/server";
 import { PRIVACY_PATH, TERMS_PATH } from "@/features/legal";
 import { SupportContact } from "@/features/settings/server";
 import { Link } from "@/i18n/navigation";
@@ -24,7 +26,11 @@ export function SiteFooter() {
         </FooterColumn>
         <FooterColumn title={t("footer.professionals")}>
           <FooterLink href="/#join-as-professional">{t("footer.registerAsProfessional")}</FooterLink>
-          <FooterLink href="/login">{t("signIn")}</FooterLink>
+          <Suspense>
+            <SignedOutOnly>
+              <FooterLink href="/login">{t("signIn")}</FooterLink>
+            </SignedOutOnly>
+          </Suspense>
         </FooterColumn>
         <FooterColumn title={t("footer.legal")}>
           <FooterLink href={PRIVACY_PATH}>{t("footer.privacy")}</FooterLink>

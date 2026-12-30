@@ -1,7 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Card } from "@/components/ui/card";
-import { getCurrentUser } from "@/features/auth/server";
+import { requireSession } from "@/features/auth/server";
 import { JoiningTerms } from "@/features/settings/server";
 import { citiesOf } from "@/features/catalog";
 import { getRegions } from "@/features/catalog/server";
@@ -25,7 +25,7 @@ import { StartForm } from "./start-form";
 /** Professional registration: start, then a five-step wizard, then the application's status. */
 export async function OnboardingView({ requestedStep }: { requestedStep?: string }) {
   const [user, state, locale, t, tCommon] = await Promise.all([
-    getCurrentUser(),
+    requireSession(),
     getOnboardingState(),
     getLocale(),
     getTranslations("providerOnboarding"),

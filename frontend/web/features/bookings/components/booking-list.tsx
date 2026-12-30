@@ -84,7 +84,7 @@ export async function BookingList({
       )}
 
       {!data ? (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="text-sm text-danger-strong">
           {t("list.unavailable")}
         </p>
       ) : data.items.length === 0 && filtered ? (
@@ -141,7 +141,10 @@ export async function BookingItems({ viewer, items }: { viewer: BookingViewer; i
               <span className="font-semibold">
                 {locale === "hi" ? item.serviceNameHi : item.serviceNameEn}
               </span>
-              <BookingStatusBadge status={item.status} />
+              <BookingStatusBadge
+                status={item.status}
+                timeSuggestedTo={item.timeProposalWaiting ? viewer : undefined}
+              />
             </div>
             <p className="text-sm text-muted-foreground">
               {[item.counterpartName, when(item), [item.locality, item.city].filter(Boolean).join(", ")]

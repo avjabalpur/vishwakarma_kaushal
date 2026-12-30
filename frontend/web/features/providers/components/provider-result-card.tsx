@@ -7,6 +7,7 @@ import { bookServicePath, VisitCharge } from "@/features/bookings";
 import { providerProfilePath } from "@/features/portfolio";
 import { Link } from "@/i18n/navigation";
 import { formatPaise } from "@/lib/format-money";
+import { providerNames } from "../lib/provider-names";
 import type { ProviderSearchItem } from "../types/provider-search";
 import { ProviderAvatar } from "./provider-avatar";
 import { VerifiedBadge } from "./verified-badge";
@@ -15,7 +16,14 @@ import { VerifiedBadge } from "./verified-badge";
  * A real, approved professional in search results: photo, name, PM Vishwakarma badge (checked by our team), rating,
  * experience, distance, and their price for the service, including the visit charge and when it is waived.
  */
-export function ProviderResultCard({ provider }: { provider: ProviderSearchItem }) {
+export function ProviderResultCard({
+  provider,
+  cityName,
+}: {
+  provider: ProviderSearchItem;
+  /** Shown in place of the distance when the card is not in one city's results. */
+  cityName?: string;
+}) {
   const t = useTranslations("providers.result");
   const locale = useLocale();
   const money = (paise: number | string | null | undefined) => formatPaise(Number(paise ?? 0), locale);
@@ -27,10 +35,8 @@ export function ProviderResultCard({ provider }: { provider: ProviderSearchItem 
       : provider.priceMaxPaise == null
         ? money(provider.priceMinPaise)
         : `${money(provider.priceMinPaise)} – ${money(provider.priceMaxPaise)}`;
-  // A business is listed under its business name, with the verified owner's name below.
-  const isBusiness = provider.accountType === "business" && provider.businessName != null;
-  const title = isBusiness ? provider.businessName! : provider.displayName;
-  const subtitle = isBusiness ? t("owner", { name: provider.displayName }) : provider.businessName;
+  const { title, owner, businessName } = providerNames(provider);
+  const subtitle = owner ? t("owner", { name: owner }) : businessName;
 
   return (
     <Card
@@ -95,9 +101,10 @@ export function ProviderResultCard({ provider }: { provider: ProviderSearchItem 
         )}
         <li className="flex items-center gap-2">
           <MapPin className="size-4" aria-hidden="true" />
-          {Number(provider.distanceKm) < 1
-            ? t("nearby")
-            : t("distance", { km: Number(provider.distanceKm).toFixed(1) })}
+          {cityName ??
+            (Number(provider.distanceKm) < 1
+              ? t("nearby")
+              : t("distance", { km: Number(provider.distanceKm).toFixed(1) }))}
         </li>
       </ul>
 
@@ -124,7 +131,7 @@ export function ProviderResultCard({ provider }: { provider: ProviderSearchItem 
         <Link
           href={bookServicePath(provider.providerServiceId)}
           className={buttonVariants({ width: "full" })}
-          aria-label={t("bookLabel", { name: provider.displayName })}
+          aria-label={t("bookLabel", { name: title })}
         >
           {t("book")}
         </Link>

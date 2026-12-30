@@ -20,7 +20,7 @@ export function Select({ label, hint, error, id, className, required, children, 
       <label htmlFor={selectId} className="text-sm font-medium text-foreground">
         {label}
         {required && (
-          <span className="text-danger" aria-hidden="true">
+          <span className="text-danger-strong" aria-hidden="true">
             {" "}
             *
           </span>
@@ -46,7 +46,7 @@ export function Select({ label, hint, error, id, className, required, children, 
         </p>
       )}
       {error && (
-        <p id={`${selectId}-error`} role="alert" className="text-sm text-danger">
+        <p id={`${selectId}-error`} role="alert" className="text-sm text-danger-strong">
           {error}
         </p>
       )}

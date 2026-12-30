@@ -19,7 +19,7 @@ import { getRegions } from "@/features/catalog/server";
 import { Link, redirect } from "@/i18n/navigation";
 import { formatIndianPhone } from "@/lib/format-phone";
 import { CUSTOMER_ONBOARDING_PATH, LOGIN_PATH } from "../config/routes";
-import { getCurrentUser } from "../queries/get-current-user";
+import { requireSession } from "../queries/get-current-user";
 import { SignOutButton } from "./sign-out-button";
 
 const extraRoles = ["provider", "admin"] as const;
@@ -27,7 +27,7 @@ const extraRoles = ["provider", "admin"] as const;
 /** The signed-in user's profile and the places they use most. Reads the session, so render inside <Suspense>. */
 export async function AccountSummary() {
   const [user, regions, t, locale] = await Promise.all([
-    getCurrentUser(),
+    requireSession(),
     getRegions("customers"),
     getTranslations("auth.account"),
     getLocale(),
@@ -60,9 +60,9 @@ export async function AccountSummary() {
           >
             {initials}
           </span>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-40">
             <p className="text-sm text-muted-foreground">{t("welcome")}</p>
-            <p className="truncate text-xl font-bold">{name}</p>
+            <p className="text-xl font-bold break-words">{name}</p>
             {roles.length > 0 && (
               <div className="mt-1 flex flex-wrap gap-1.5">
                 {roles.map((role) => (
