@@ -295,6 +295,7 @@ Guidelines:
 1. Customer: anyone may register and book services.
 2. Service provider: must be a Vishwakarma community member and must be approved before offering services.
 3. Admin: manages verification, users, categories, bookings, complaints, and platform operations.
+4. Super Admin (decision 2026-12-29): everything an admin can do, and the only role that adds or removes admins, manages roles, changes settings and blocks admins. See `docs/architecture/database-design.md` §4.1.
 
 ### Provider verification
 - Provider approval is required before listing services or receiving customer work.
@@ -327,7 +328,7 @@ Do not hardcode:
 - Eligibility policy beyond the evidence rules
 - OTP/SMS/WhatsApp vendor (fixed code until then)
 - Payment gateway
-- Commission percentage
+- Commission percentage (built 2026-12-27 as admin settings `commission.*`: 5% individual, 4% business, min ₹20, max ₹2,000, due in 3 days with a reminder 1 day before; see `docs/architecture/commission.md`. Change the values in Settings, never in code)
 - Subscription pricing
 - Cancellation/refund policy
 

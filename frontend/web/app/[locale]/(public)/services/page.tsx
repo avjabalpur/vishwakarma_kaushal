@@ -1,13 +1,19 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Container } from "@/components/shared/container";
 import { readSearchParam } from "@/features/search";
 import { CityPicker, getSelectedCity, ServiceDirectory } from "@/features/services/server";
+import { pageMetadata } from "@/lib/page-metadata";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("services.page");
-  return { title: t("metaTitle"), description: t("description") };
+  const [t, locale] = await Promise.all([getTranslations("services.page"), getLocale()]);
+  return pageMetadata({
+    path: "/services",
+    locale,
+    title: t("metaTitle"),
+    description: t("description"),
+  });
 }
 
 export default async function ServicesPage({ searchParams }: PageProps<"/[locale]/services">) {

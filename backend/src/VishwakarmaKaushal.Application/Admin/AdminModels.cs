@@ -40,7 +40,8 @@ public sealed record AdminUserDetail(
 
 public sealed record RoleDto(string Code, string Name, string? Description, bool IsSystem, IReadOnlyList<string> Permissions, long UserCount);
 
-public sealed record PermissionDto(string Code, string Description);
+/// <summary>Reserved: only the Super Admin role holds it; it cannot be added to another role.</summary>
+public sealed record PermissionDto(string Code, string Description, bool Reserved);
 
 public sealed record AdminCategory(
     Guid Id,
@@ -53,6 +54,7 @@ public sealed record AdminCategory(
     string NameHi,
     bool HindiReviewed);
 
+/// <summary>EntityName: whom or what the action affected, in words (a user's name or phone, a booking code…); null when unknown.</summary>
 public sealed record AuditLogItem(
     Guid Id,
     DateTimeOffset OccurredAt,
@@ -62,6 +64,7 @@ public sealed record AuditLogItem(
     string Action,
     string EntityType,
     Guid EntityId,
+    string? EntityName,
     string Changes);
 
 /// <summary>
@@ -113,10 +116,13 @@ public sealed record AdminProviderListItem(
     DateTimeOffset CreatedAt,
     DateTimeOffset? ApprovedAt,
     string? JoiningFeeStatus,
-    string? WelcomeKitStatus);
+    string? WelcomeKitStatus,
+    string AccountType = "individual",
+    string? TeamSizeBand = null,
+    string? BusinessName = null);
 
 /// <summary>Filters for the professionals list. FollowUp: "fee_pending" or "kit_pending" (approved, nothing recorded).</summary>
-public sealed record AdminProviderFilter(string? Search, string? Status, Guid? RegionId, Guid? CategoryId, string? FollowUp);
+public sealed record AdminProviderFilter(string? Status, Guid? RegionId, Guid? CategoryId, string? FollowUp);
 
 public sealed record AdminProviderApplication(Guid Id, string Status, DateTimeOffset? SubmittedAt, DateTimeOffset? DecidedAt, string? DecisionReason);
 
@@ -179,3 +185,57 @@ public sealed record AdminEvidenceType(
 
 /// <summary>A city with how many approved professionals are based there (dashboard).</summary>
 public sealed record CityProviderCount(Guid RegionId, string NameEn, string NameHi, long ApprovedProviders);
+
+/// <summary>
+/// A professional's request to switch individual ⇄ business, with their current type for comparison. Status: pending,
+/// approved, rejected or withdrawn.
+/// </summary>
+public sealed record AdminAccountTypeRequest(
+    Guid Id,
+    Guid ProviderId,
+    string ProviderName,
+    string Phone,
+    string CurrentType,
+    string? CurrentBusinessName,
+    string? CurrentTeamSizeBand,
+    string RequestedType,
+    string? BusinessName,
+    string? TeamSizeBand,
+    string? Note,
+    string Status,
+    string? DecisionReason,
+    string? DecidedByName,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? DecidedAt);
+
+/// <summary>The fields a decision needs, read with a row lock.</summary>
+public sealed record AccountTypeRequestState(
+    Guid Id, Guid ProviderId, Guid ProviderUserId, string RequestedType, string? BusinessName, string? TeamSizeBand, string Status);
+
+/// <summary>
+/// A professional's request to change the visit charge: the charge now (Current*), the one it replaced when sent (From*),
+/// the one wanted (VisitFeePaise null: free visits) and their reason. Status: pending, approved, rejected or withdrawn.
+/// </summary>
+public sealed record AdminVisitFeeRequest(
+    Guid Id,
+    Guid ProviderId,
+    string ProviderName,
+    string? BusinessName,
+    string Phone,
+    long? CurrentVisitFeePaise,
+    long? CurrentWaivedAbovePaise,
+    long? FromVisitFeePaise,
+    long? FromWaivedAbovePaise,
+    long? VisitFeePaise,
+    long? WaivedAbovePaise,
+    string Reason,
+    string Status,
+    string? DecisionReason,
+    string? DecidedByName,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? DecidedAt);
+
+/// <summary>The fields a visit charge decision needs, read with a row lock.</summary>
+public sealed record VisitFeeRequestState(
+    Guid Id, Guid ProviderId, Guid ProviderUserId, long? VisitFeePaise, long? WaivedAbovePaise, string Status, long? CurrentVisitFeePaise,
+    long? CurrentWaivedAbovePaise);

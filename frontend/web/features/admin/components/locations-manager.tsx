@@ -14,6 +14,7 @@ import { Link } from "@/i18n/navigation";
 import { browserApi } from "@/services/api/browser-client";
 import { withCatalogRefresh } from "../lib/with-catalog-refresh";
 import type { AdminRegion } from "../types/admin";
+import { HindiReviewedCheckbox } from "./hindi-reviewed-checkbox";
 
 const STATUSES = ["hidden", "onboarding", "live"] as const;
 type Status = (typeof STATUSES)[number];
@@ -316,6 +317,7 @@ function CityForm({ stateId, city, onDone }: { stateId?: string; city?: AdminReg
   const [lat, setLat] = useState(city?.latitude == null ? "" : String(city.latitude));
   const [lng, setLng] = useState(city?.longitude == null ? "" : String(city.longitude));
   const [radius, setRadius] = useState(String(city?.serviceRadiusKm ?? 25));
+  const [hindiReviewed, setHindiReviewed] = useState(false);
   const { run, pending, error } = useMutation();
 
   const latitude = Number(lat);
@@ -333,7 +335,7 @@ function CityForm({ stateId, city, onDone }: { stateId?: string; city?: AdminReg
     validPoint &&
     Number(radius) >= 1 &&
     Number(radius) <= 200;
-  const body = { nameEn, nameHi, latitude, longitude, serviceRadiusKm: Number(radius) };
+  const body = { nameEn, nameHi, latitude, longitude, serviceRadiusKm: Number(radius), hindiReviewed };
 
   return (
     <form
@@ -405,6 +407,9 @@ function CityForm({ stateId, city, onDone }: { stateId?: string; city?: AdminReg
           onChange={(e) => setRadius(e.target.value)}
         />
       </div>
+      {city && !city.hindiReviewed && (
+        <HindiReviewedCheckbox checked={hindiReviewed} onChange={setHindiReviewed} />
+      )}
       {validPoint && (
         <a
           href={`https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=12/${latitude}/${longitude}`}

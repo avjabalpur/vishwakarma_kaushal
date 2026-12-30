@@ -45,7 +45,7 @@ internal static class CustomerEndpoints
             .WithSummary("Saves the city the signed-in user browses services in (chosen on the services page).");
 
         me.MapGet("/offers", (CustomerOnboarding o, CancellationToken ct) => o.GetWelcomeOffersAsync(ct))
-            .WithSummary("Welcome offers the signed-in customer can use now (applied by the booking flow).");
+            .WithSummary("Welcome offers the signed-in customer can use now (a new booking keeps the best usable one).");
 
         me.MapGet("/addresses", (AddressBook a, CancellationToken ct) => a.ListAsync(ct))
             .WithSummary("Saved addresses, the default first.");

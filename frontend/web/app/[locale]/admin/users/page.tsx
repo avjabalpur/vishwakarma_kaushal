@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { PanelContentSkeleton } from "@/components/shared/panel-page-skeleton";
 import { UsersList } from "@/features/admin";
 import { readSearchParam } from "@/features/search";
+import { readListParams } from "@/lib/list-query";
 
 type SearchParams = PageProps<"/[locale]/admin/users">["searchParams"];
 
@@ -29,10 +30,9 @@ async function Users({ searchParams }: { searchParams: SearchParams }) {
   return (
     <UsersList
       filters={{
-        search: readSearchParam(params.search),
+        ...readListParams(params),
         role: readSearchParam(params.role),
         status: readSearchParam(params.status),
-        page: Number(readSearchParam(params.page)) || undefined,
       }}
     />
   );

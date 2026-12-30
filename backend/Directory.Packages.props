@@ -7,7 +7,7 @@
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.0" />
     <PackageVersion Include="Swashbuckle.AspNetCore.SwaggerUI" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.Caching.Hybrid" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.25.0" />
+    <PackageVersion Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.26.0" />
 
     <!-- Data -->
     <PackageVersion Include="Npgsql" Version="11.0.0" />

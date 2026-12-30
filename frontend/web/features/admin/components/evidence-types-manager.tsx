@@ -12,8 +12,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { useMutation } from "@/hooks/use-mutation";
 import { browserApi } from "@/services/api/browser-client";
 import type { AdminEvidenceType } from "../types/admin";
+import { HindiReviewedCheckbox } from "./hindi-reviewed-checkbox";
 
-const CATEGORIES = ["identity", "community", "skill"] as const;
+const CATEGORIES = ["identity", "community", "skill", "business"] as const;
 
 const fieldClass =
   "border-border bg-surface h-12 rounded-(--radius-control) border px-3 text-base focus-visible:outline-2 focus-visible:outline-ring";
@@ -119,6 +120,7 @@ function TypeForm({ type, onDone }: { type?: AdminEvidenceType; onDone: () => vo
   const [sortOrder, setSortOrder] = useState(String(type?.sortOrder ?? 100));
   const [isRequired, setIsRequired] = useState(type?.isRequired ?? false);
   const [isActive, setIsActive] = useState(type?.isActive ?? true);
+  const [hindiReviewed, setHindiReviewed] = useState(false);
   const locked = Boolean(type?.isLocked);
   const valid = nameEn.trim() !== "" && nameHi.trim() !== "";
 
@@ -137,6 +139,7 @@ function TypeForm({ type, onDone }: { type?: AdminEvidenceType; onDone: () => vo
           sortOrder: Number(sortOrder) || 0,
           isRequired,
           isActive,
+          hindiReviewed,
         };
         void run(
           () =>
@@ -223,6 +226,9 @@ function TypeForm({ type, onDone }: { type?: AdminEvidenceType; onDone: () => vo
           {t("activeLabel")}
         </label>
       </div>
+      {type && !type.hindiReviewed && (
+        <HindiReviewedCheckbox checked={hindiReviewed} onChange={setHindiReviewed} />
+      )}
       <p className="text-xs text-muted-foreground">{locked ? t("lockedHelp") : t("changesHelp")}</p>
       {error && <FormMessage tone="error">{error}</FormMessage>}
       <div className="flex flex-wrap gap-2">

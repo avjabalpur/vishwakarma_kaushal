@@ -1,6 +1,8 @@
 using Dapper;
+using VishwakarmaKaushal.Application.Common;
 using VishwakarmaKaushal.Application.Providers;
 using VishwakarmaKaushal.Infrastructure.Catalog;
+using VishwakarmaKaushal.Infrastructure.Common;
 using VishwakarmaKaushal.Infrastructure.Persistence;
 
 namespace VishwakarmaKaushal.Infrastructure.Providers;
@@ -24,9 +26,23 @@ public sealed class ProviderSearchRepository(DbSession session) : IProviderSearc
         return (row.CityLive, row.CityLive && row.ServiceOffered);
     }
 
-    public async Task<(int Total, IReadOnlyList<ProviderSearchItem> Items)> SearchAsync(Guid categoryId, Guid cityId, int offset, int limit,
-        CancellationToken ct)
+    private static readonly Dictionary<string, string> SortColumns = new()
     {
+        ["rating"] = "p.rating_avg",
+        ["price"] = "m.price_min_paise",
+        ["distance"] = "ST_Distance(p.base_location, r.center)",
+        ["experience"] = "p.experience_years",
+        ["jobs"] = "p.completed_jobs_count",
+    };
+
+    public async Task<(int Total, IReadOnlyList<ProviderSearchItem> Items)> SearchAsync(Guid categoryId, Guid cityId, ListQuery list, int offset,
+        int limit, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+        var order = SqlSort.OrderBy(list.Sort, SortColumns, """
+            (p.pm_vishwakarma_verified_at IS NOT NULL) DESC, p.rating_avg DESC, p.rating_count DESC,
+                     ST_Distance(p.base_location, r.center), p.id
+            """, "p.rating_count DESC, p.id");
         // The spatial index narrows candidates to 100 km (the largest travel distance); each professional's own
         // distance then decides. Phone numbers and addresses are never selected here.
         var rows = await QueryAsync<SearchRow>($"""
@@ -38,9 +54,11 @@ public sealed class ProviderSearchRepository(DbSession session) : IProviderSearc
                    p.completed_jobs_count AS CompletedJobsCount,
                    ST_Distance(p.base_location, r.center) / 1000.0 AS DistanceKm,
                    p.pm_vishwakarma_verified_at IS NOT NULL AS PmVishwakarma,
+                   p.account_type AS AccountType, p.team_size_band AS TeamSizeBand,
                    m.service_id AS ServiceId, m.name_en AS ServiceNameEn, m.name_hi AS ServiceNameHi,
                    m.pricing_type AS PricingType, m.price_min_paise AS PriceMinPaise, m.price_max_paise AS PriceMaxPaise,
-                   m.unit AS Unit, m.visit_fee_waived_above_paise AS VisitFeeWaivedAbovePaise, m.provider_service_id AS ProviderServiceId,
+                   m.unit AS Unit, p.visit_fee_waived_above_paise AS VisitFeeWaivedAbovePaise, p.visit_fee_paise AS VisitFeePaise,
+                   m.provider_service_id AS ProviderServiceId,
                    count(*) OVER () AS Total
             FROM r
             JOIN providers p ON ST_DWithin(p.base_location, r.center, 100000)
@@ -48,7 +66,7 @@ public sealed class ProviderSearchRepository(DbSession session) : IProviderSearc
             JOIN users u ON u.id = p.user_id AND u.status = 'active'
             CROSS JOIN LATERAL (
               SELECT ps.id AS provider_service_id, s.id AS service_id, COALESCE(en.name, s.slug) AS name_en, COALESCE(hi.name, en.name, s.slug) AS name_hi,
-                     ps.pricing_type, ps.price_min_paise, ps.price_max_paise, ps.unit, ps.visit_fee_waived_above_paise
+                     ps.pricing_type, ps.price_min_paise, ps.price_max_paise, ps.unit
               FROM provider_services ps
               JOIN categories s ON s.id = ps.category_id
               LEFT JOIN category_translations en ON en.category_id = s.id AND en.locale = 'en'
@@ -56,14 +74,49 @@ public sealed class ProviderSearchRepository(DbSession session) : IProviderSearc
               WHERE ps.provider_id = p.id AND ps.is_active AND {MatchingService} AND {CatalogSql.ServiceOfferedIn("s", "r")}
               ORDER BY ps.price_min_paise NULLS LAST, s.sort_order
               LIMIT 1) m
-            WHERE p.status = 'approved' AND p.is_available AND p.deleted_at IS NULL
-            ORDER BY (p.pm_vishwakarma_verified_at IS NOT NULL) DESC, p.rating_avg DESC, p.rating_count DESC,
-                     ST_Distance(p.base_location, r.center), p.id
+            WHERE p.status = 'approved' AND p.is_available AND p.deleted_at IS NULL AND p.commission_blocked_at IS NULL
+              AND (@Search::text IS NULL OR u.display_name ILIKE @Search OR p.business_name ILIKE @Search)
+            ORDER BY {order}
             OFFSET @Offset LIMIT @Limit
-            """, new { CategoryId = categoryId, CityId = cityId, Offset = offset, Limit = limit }, ct).ConfigureAwait(false);
+            """, new { CategoryId = categoryId, CityId = cityId, Search = SqlSort.Contains(list.Search), Offset = offset, Limit = limit }, ct)
+            .ConfigureAwait(false);
 
         return (rows.Count == 0 ? 0 : (int)rows[0].Total, rows.Select(r => r.ToModel()).ToList());
     }
+
+    public async Task<IReadOnlyList<FeaturedProvider>> GetFeaturedAsync(int limit, CancellationToken ct) =>
+        (await QueryAsync<FeaturedRow>($"""
+            SELECT p.id AS Id, u.display_name AS DisplayName, p.business_name AS BusinessName, p.profile_photo_file_id AS PhotoId,
+                   p.experience_years AS ExperienceYears, p.rating_avg AS RatingAvg, p.rating_count AS RatingCount,
+                   p.completed_jobs_count AS CompletedJobsCount, 0::float8 AS DistanceKm,
+                   p.pm_vishwakarma_verified_at IS NOT NULL AS PmVishwakarma,
+                   p.account_type AS AccountType, p.team_size_band AS TeamSizeBand,
+                   m.service_id AS ServiceId, m.name_en AS ServiceNameEn, m.name_hi AS ServiceNameHi,
+                   m.pricing_type AS PricingType, m.price_min_paise AS PriceMinPaise, m.price_max_paise AS PriceMaxPaise,
+                   m.unit AS Unit, p.visit_fee_waived_above_paise AS VisitFeeWaivedAbovePaise, p.visit_fee_paise AS VisitFeePaise,
+                   m.provider_service_id AS ProviderServiceId,
+                   COALESCE(ren.name, r.slug) AS CityNameEn, COALESCE(rhi.name, ren.name, r.slug) AS CityNameHi
+            FROM providers p
+            JOIN users u ON u.id = p.user_id AND u.status = 'active'
+            JOIN regions r ON r.id = p.base_region_id AND r.kind = 'city' AND r.operating_status = 'live'
+            LEFT JOIN region_translations ren ON ren.region_id = r.id AND ren.locale = 'en'
+            LEFT JOIN region_translations rhi ON rhi.region_id = r.id AND rhi.locale = 'hi'
+            CROSS JOIN LATERAL (
+              SELECT ps.id AS provider_service_id, s.id AS service_id, COALESCE(en.name, s.slug) AS name_en, COALESCE(hi.name, en.name, s.slug) AS name_hi,
+                     ps.pricing_type, ps.price_min_paise, ps.price_max_paise, ps.unit
+              FROM provider_services ps
+              JOIN categories s ON s.id = ps.category_id AND s.is_active
+              LEFT JOIN category_translations en ON en.category_id = s.id AND en.locale = 'en'
+              LEFT JOIN category_translations hi ON hi.category_id = s.id AND hi.locale = 'hi'
+              WHERE ps.provider_id = p.id AND ps.is_active AND {CatalogSql.ServiceOfferedIn("s", "r")}
+                AND NOT EXISTS (SELECT 1 FROM categories t WHERE t.id = s.parent_id AND NOT t.is_active)
+              ORDER BY ps.price_min_paise NULLS LAST, s.sort_order
+              LIMIT 1) m
+            WHERE p.status = 'approved' AND p.is_available AND p.deleted_at IS NULL AND p.commission_blocked_at IS NULL
+            ORDER BY p.rating_avg DESC, p.rating_count DESC, p.completed_jobs_count DESC, p.id
+            LIMIT @Limit
+            """, new { Limit = limit }, ct).ConfigureAwait(false))
+        .Select(r => new FeaturedProvider(r.ToModel(), r.CityNameEn, r.CityNameHi)).ToList();
 
     private async Task<List<T>> QueryAsync<T>(string sql, object parameters, CancellationToken ct)
     {
@@ -84,9 +137,11 @@ public sealed class ProviderSearchRepository(DbSession session) : IProviderSearc
                    p.experience_years AS ExperienceYears, p.rating_avg AS RatingAvg, p.rating_count AS RatingCount,
                    p.completed_jobs_count AS CompletedJobsCount, 0::float8 AS DistanceKm,
                    p.pm_vishwakarma_verified_at IS NOT NULL AS PmVishwakarma,
+                   p.account_type AS AccountType, p.team_size_band AS TeamSizeBand,
                    s.id AS ServiceId, COALESCE(en.name, s.slug) AS ServiceNameEn, COALESCE(hi.name, en.name, s.slug) AS ServiceNameHi,
                    ps.pricing_type AS PricingType, ps.price_min_paise AS PriceMinPaise, ps.price_max_paise AS PriceMaxPaise,
-                   ps.unit AS Unit, ps.visit_fee_waived_above_paise AS VisitFeeWaivedAbovePaise, ps.id AS ProviderServiceId, 1::bigint AS Total
+                   ps.unit AS Unit, p.visit_fee_waived_above_paise AS VisitFeeWaivedAbovePaise, p.visit_fee_paise AS VisitFeePaise,
+                   ps.id AS ProviderServiceId, 1::bigint AS Total
             FROM provider_services ps
             JOIN providers p ON p.id = ps.provider_id
             JOIN users u ON u.id = p.user_id AND u.status = 'active'
@@ -94,10 +149,17 @@ public sealed class ProviderSearchRepository(DbSession session) : IProviderSearc
             LEFT JOIN category_translations en ON en.category_id = s.id AND en.locale = 'en'
             LEFT JOIN category_translations hi ON hi.category_id = s.id AND hi.locale = 'hi'
             WHERE ps.id = @Id AND ps.is_active AND p.status = 'approved' AND p.is_available AND p.deleted_at IS NULL
+              AND p.commission_blocked_at IS NULL
               AND NOT EXISTS (SELECT 1 FROM categories t WHERE t.id = s.parent_id AND NOT t.is_active)
             """, new { Id = providerServiceId }, ct).ConfigureAwait(false)).Select(r => r.ToModel()).FirstOrDefault();
 
-    private sealed class SearchRow
+    private sealed class FeaturedRow : SearchRow
+    {
+        public string CityNameEn { get; set; } = "";
+        public string CityNameHi { get; set; } = "";
+    }
+
+    private class SearchRow
     {
         public Guid Id { get; set; }
         public string? DisplayName { get; set; }
@@ -117,11 +179,14 @@ public sealed class ProviderSearchRepository(DbSession session) : IProviderSearc
         public long? PriceMaxPaise { get; set; }
         public string? Unit { get; set; }
         public long? VisitFeeWaivedAbovePaise { get; set; }
+        public long? VisitFeePaise { get; set; }
         public Guid ProviderServiceId { get; set; }
+        public string AccountType { get; set; } = "individual";
+        public string? TeamSizeBand { get; set; }
         public long Total { get; set; }
 
         public ProviderSearchItem ToModel() => new(Id, DisplayName ?? "", BusinessName, PhotoId, ExperienceYears, RatingAvg, RatingCount,
             CompletedJobsCount, Math.Round(DistanceKm, 1), PmVishwakarma, ServiceId, ServiceNameEn, ServiceNameHi, PricingType,
-            PriceMinPaise, PriceMaxPaise, Unit, VisitFeeWaivedAbovePaise, ProviderServiceId);
+            PriceMinPaise, PriceMaxPaise, Unit, VisitFeeWaivedAbovePaise, ProviderServiceId, AccountType, TeamSizeBand, VisitFeePaise);
     }
 }

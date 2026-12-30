@@ -19,7 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { providerProfilePath } from "@/features/portfolio";
-import { ProviderAvatar } from "@/features/providers";
+import { ProviderAvatar, providerNames } from "@/features/providers";
 import { RatingSummary } from "@/features/reviews";
 import { BookingReviews } from "@/features/reviews/server";
 import { Link } from "@/i18n/navigation";
@@ -49,7 +49,11 @@ import {
   WorkUpdateForm,
 } from "./booking-actions";
 import { BookingStatusBadge, toBookingStatus } from "./booking-status-badge";
+import { BookingWorkerSection, StartCodeCard } from "./booking-worker";
 import { ListedPrice } from "./listed-price";
+import { creditPaise, offerDiscountPaise, payablePaise } from "../lib/offer";
+import { BookingPlatformFee } from "./booking-platform-fee";
+import { BookingOfferNote } from "./booking-offer-note";
 
 function Section({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
   return (
@@ -62,6 +66,8 @@ function Section({ icon, title, children }: { icon: ReactNode; title: string; ch
     </Card>
   );
 }
+
+const PHOTO_KINDS = ["request", "before", "after"] as const;
 
 /**
  * One booking for its customer or professional: what happens next, the actions allowed at this step, the price and
@@ -91,22 +97,46 @@ export async function BookingDetailView({
       ? "extra"
       : null;
   const overdue = worksOn && booking.expectedFinishDate != null && booking.expectedFinishDate < indiaDate(0);
+  // What the customer pays the professional: after completion the total less any welcome-offer discount.
   const expectedTotal =
     status === "completed" && booking.totalPaise != null
-      ? Number(booking.totalPaise)
+      ? payablePaise(Number(booking.totalPaise), booking)
       : priceAgreed
         ? Number(booking.agreedAmountPaise) + expectedVisitCharge(booking)
         : null;
+  // What can still be recorded: payments the customer disputed do not count. Unknown until the price is agreed.
+  const leftToRecord =
+    expectedTotal == null
+      ? null
+      : expectedTotal -
+        booking.payments
+          .filter((payment) => payment.status !== "disputed")
+          .reduce((sum, payment) => sum + Number(payment.amountPaise), 0);
   const quotationText = {
     title: (kind: "main" | "extra") => t(`quotation.kinds.${kind}`),
-    status: (value: "submitted" | "accepted" | "declined") => t(`quotation.status.${value}`),
+    status: (value: "submitted" | "accepted" | "declined") =>
+      t(value === "submitted" && isCustomer ? "quotation.waitingForYou" : `quotation.status.${value}`),
     material: t("quotation.material"),
     noMaterial: t("quotation.noMaterial"),
     finishBy: (date: string) => t("progress.finishBy", { date }),
   };
-  const isPerVisit = booking.pricingType === "per_visit";
+  // The professional's visit charge, copied when booking: with one, the booking can finish with the visit only.
+  const hasVisitFee = booking.visitFeePaise != null;
+  // A business names a worker and starts with the customer's start code (see BookingWorkerSection).
+  const isBusiness = booking.providerAccountType === "business";
+  const professional = providerNames({
+    accountType: booking.providerAccountType,
+    businessName: booking.providerBusinessName,
+    displayName: booking.providerName,
+  });
   const open = status === "requested" || status === "confirmed" || status === "in_progress";
-  const photoCount = (kind: string) => booking.photos.filter((p) => p.kind === kind).length;
+  // The customer shows the work before it starts; the professional adds photos before and after it.
+  const canAddPhoto = (kind: (typeof PHOTO_KINDS)[number]) =>
+    booking.photos.filter((p) => p.kind === kind).length < MAX_PHOTOS_PER_KIND &&
+    (kind === "request"
+      ? isCustomer && (status === "requested" || status === "confirmed")
+      : !isCustomer && (kind === "before" ? worksOn : status === "in_progress"));
+  const showPhotos = booking.photos.length > 0 || PHOTO_KINDS.some(canAddPhoto);
   const serviceName = locale === "hi" ? booking.serviceNameHi : booking.serviceNameEn;
   const slotLabel = (slot: string | null | undefined) => {
     const known = toTimeSlot(slot);
@@ -141,17 +171,21 @@ export async function BookingDetailView({
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{serviceName}</h1>
-          <BookingStatusBadge status={booking.status} />
+          <BookingStatusBadge status={booking.status} timeSuggestedTo={waitingProposal && viewer} />
         </div>
         <p className="text-sm text-muted-foreground">{t("detail.reference", { code: booking.code })}</p>
       </div>
 
-      <Card className="flex flex-col gap-4 border-primary/30 bg-primary/5 p-5">
-        <p>{t(`detail.next.${viewer}.${status}`)}</p>
+      <Card className="flex flex-col gap-4 border-primary/30 bg-primary/5 p-5 [--color-muted-foreground:var(--color-muted-strong)]">
+        <p>
+          {isCustomer && status === "requested" && waitingProposal
+            ? t("detail.next.customer.timeSuggested")
+            : t(`detail.next.${viewer}.${status}`)}
+        </p>
         {status === "requested" && booking.respondBy && (
           <p className="flex items-center gap-2 text-sm font-medium">
-            <CalendarClock className="size-4 text-primary" aria-hidden="true" />
-            {t(`detail.respondBy.${waitingProposal ? "customer" : "provider"}`, {
+            <CalendarClock className="size-4 shrink-0 text-primary" aria-hidden="true" />
+            {t(`detail.respondBy.${waitingProposal ? (isCustomer ? "you" : "customer") : "provider"}`, {
               time: formatDateTime(booking.respondBy, locale),
             })}
           </p>
@@ -163,7 +197,7 @@ export async function BookingDetailView({
           booking.cancelledBy && (
             <p className="text-sm">
               {t(
-                `detail.cancelledBy.${booking.cancelledBy === "provider" ? "provider" : booking.cancelledBy === "admin" ? "admin" : "customer"}`,
+                `detail.cancelledBy.${booking.cancelledBy === "provider" ? "provider" : booking.cancelledBy === "admin" ? "admin" : isCustomer ? "you" : "customer"}`,
               )}
             </p>
           )
@@ -219,7 +253,7 @@ export async function BookingDetailView({
         )}
         {!isCustomer && status === "confirmed" && (
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start">
-            <StartWork bookingId={booking.id} />
+            {!isBusiness && <StartWork bookingId={booking.id} />}
             <ProposeTimeForm
               bookingId={booking.id}
               providerId={booking.providerId}
@@ -229,22 +263,27 @@ export async function BookingDetailView({
             <ProviderCancel bookingId={booking.id} />
           </div>
         )}
-        {!isCustomer && status === "in_progress" && (priceAgreed || isPerVisit) && (
+        {!isCustomer && status === "in_progress" && (priceAgreed || hasVisitFee) && (
           <CompleteWork
             bookingId={booking.id}
             note={
-              !priceAgreed && isPerVisit
+              !priceAgreed && hasVisitFee
                 ? t("actions.completeVisitOnly", { amount: money(booking.visitFeePaise) })
                 : undefined
             }
           />
         )}
-        {!isCustomer && status === "in_progress" && !priceAgreed && !isPerVisit && (
+        {!isCustomer && status === "in_progress" && !priceAgreed && !hasVisitFee && (
           <p className="text-sm text-muted-foreground">{t("actions.priceNeeded")}</p>
         )}
       </Card>
 
-      {isCustomer && booking.completionCode && (
+      <BookingWorkerSection booking={booking} viewer={viewer} />
+
+      {isCustomer && booking.startCode && <StartCodeCard code={booking.startCode} />}
+
+      {/* Until the work starts a business booking shows the start code instead, so the two are not mixed up. */}
+      {isCustomer && booking.completionCode && !booking.startCode && (
         <Card className="flex flex-col items-start gap-2 border-accent/60 bg-accent-soft p-5">
           <h2 className="flex items-center gap-2 font-semibold">
             <KeyRound className="size-5 text-primary" aria-hidden="true" />
@@ -260,7 +299,7 @@ export async function BookingDetailView({
           bookingId={booking.id}
           viewer={viewer}
           state={booking.reviews}
-          counterpartName={isCustomer ? booking.providerName : booking.customerName}
+          counterpartName={isCustomer ? professional.title : booking.customerName}
         />
       )}
 
@@ -270,6 +309,7 @@ export async function BookingDetailView({
           priceMinPaise={booking.priceMinPaise}
           priceMaxPaise={booking.priceMaxPaise}
           unit={booking.unit}
+          visitFeePaise={booking.visitFeePaise}
           visitFeeWaivedAbovePaise={booking.visitFeeWaivedAbovePaise}
           explain={isCustomer && open && !priceAgreed}
         />
@@ -304,7 +344,7 @@ export async function BookingDetailView({
             kind={quotationKind}
             revising={waitingQuotation != null}
             hint={
-              quotationKind === "main" && isPerVisit && booking.visitFeeWaivedAbovePaise != null
+              quotationKind === "main" && hasVisitFee && booking.visitFeeWaivedAbovePaise != null
                 ? t("quotation.waiverHint", { amount: money(booking.visitFeeWaivedAbovePaise) })
                 : undefined
             }
@@ -317,7 +357,7 @@ export async function BookingDetailView({
               <dt className="text-muted-foreground">{t("detail.work")}</dt>
               <dd>{money(booking.agreedAmountPaise)}</dd>
             </div>
-            {isPerVisit && (
+            {hasVisitFee && (
               <div className="flex justify-between gap-3">
                 <dt className="text-muted-foreground">
                   {Number(booking.visitChargePaise) === 0 ? t("detail.visitWaived") : t("detail.visitCharge")}
@@ -329,8 +369,31 @@ export async function BookingDetailView({
               <dt>{t("detail.total")}</dt>
               <dd>{money(booking.totalPaise)}</dd>
             </div>
+            {offerDiscountPaise(booking) + creditPaise(booking) > 0 && (
+              <>
+                {offerDiscountPaise(booking) > 0 && (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-muted-foreground">{t("offer.discount")}</dt>
+                    <dd className="whitespace-nowrap">−{money(offerDiscountPaise(booking))}</dd>
+                  </div>
+                )}
+                {creditPaise(booking) > 0 && (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-muted-foreground">{t("offer.credit")}</dt>
+                    <dd className="whitespace-nowrap">−{money(creditPaise(booking))}</dd>
+                  </div>
+                )}
+                <div className="flex justify-between gap-3 text-base font-semibold">
+                  <dt>{isCustomer ? t("offer.youPay") : t("offer.customerPays")}</dt>
+                  <dd>{money(payablePaise(Number(booking.totalPaise), booking))}</dd>
+                </div>
+                {!isCustomer && <p className="text-muted-foreground">{t("offer.platformPaysBoth")}</p>}
+              </>
+            )}
           </dl>
         )}
+        <BookingOfferNote booking={booking} />
+        {!isCustomer && <BookingPlatformFee booking={booking} />}
         {isCustomer && status === "completed" && booking.totalPaise != null && (
           <Link
             href={receiptPath(booking.id)}
@@ -352,7 +415,9 @@ export async function BookingDetailView({
             <>
               <p>{formatBookingDate(booking.scheduledDate, locale)}</p>
               <p className="text-sm text-muted-foreground">
-                {t("detail.preferredSlots", { slots: preferredSlots.map((s) => t(`slots.${s}`)).join(", ") })}
+                {t(isCustomer ? "detail.preferredSlotsYours" : "detail.preferredSlots", {
+                  slots: preferredSlots.map((s) => t(`slots.${s}`)).join(", "),
+                })}
               </p>
             </>
           )}
@@ -479,7 +544,9 @@ export async function BookingDetailView({
                             : "accent"
                       }
                     >
-                      {t(`payments.status.${paymentStatusKey(payment.status)}`)}
+                      {t(
+                        `payments.${isCustomer ? "statusForCustomer" : "status"}.${paymentStatusKey(payment.status)}`,
+                      )}
                     </Badge>
                   </div>
                   <span className="text-sm text-muted-foreground">
@@ -492,7 +559,13 @@ export async function BookingDetailView({
               ))}
             </ul>
           )}
-          {!isCustomer && <RecordPaymentForm bookingId={booking.id} />}
+          {!isCustomer && (leftToRecord == null || leftToRecord >= 100) && (
+            <RecordPaymentForm
+              bookingId={booking.id}
+              leftPaise={leftToRecord}
+              leftText={leftToRecord == null ? null : t("payments.left", { amount: money(leftToRecord) })}
+            />
+          )}
         </Section>
       )}
 
@@ -502,12 +575,17 @@ export async function BookingDetailView({
             <ProviderAvatar
               providerId={booking.providerId}
               photoId={booking.providerPhotoId}
-              name={booking.providerName ?? ""}
+              name={professional.title}
             />
             <div className="flex flex-col gap-1">
-              <p className="font-semibold">{booking.providerName}</p>
-              {booking.providerBusinessName && (
-                <p className="text-sm text-muted-foreground">{booking.providerBusinessName}</p>
+              <p className="font-semibold">{professional.title}</p>
+              {professional.owner && (
+                <p className="text-sm text-muted-foreground">
+                  {t("detail.owner", { name: professional.owner })}
+                </p>
+              )}
+              {professional.businessName && (
+                <p className="text-sm text-muted-foreground">{professional.businessName}</p>
               )}
               {booking.providerPmVishwakarma && (
                 <Badge variant="accent" className="self-start">
@@ -542,71 +620,71 @@ export async function BookingDetailView({
         )}
         <ContactLine
           phone={isCustomer ? booking.providerPhone : booking.customerPhone}
-          hiddenText={t("detail.phoneHidden")}
+          hiddenText={booking.status === "requested" ? t("detail.phoneHidden") : null}
           callLabel={(phone) => t("detail.call", { phone })}
         />
         {booking.customerNote && (
           <div className="flex flex-col gap-1 border-t border-border pt-3">
-            <span className="text-sm text-muted-foreground">{t("detail.customerNote")}</span>
+            <span className="text-sm text-muted-foreground">
+              {t(isCustomer ? "detail.customerNoteYours" : "detail.customerNote")}
+            </span>
             <p className="whitespace-pre-line">{booking.customerNote}</p>
           </div>
         )}
       </Section>
 
-      <Section icon={<Camera />} title={t("detail.photos")}>
-        {(["request", "before", "after"] as const).map((kind) => {
-          const photos = booking.photos.filter((p) => p.kind === kind);
-          const canAdd =
-            photoCount(kind) < MAX_PHOTOS_PER_KIND &&
-            (kind === "request"
-              ? isCustomer && (status === "requested" || status === "confirmed")
-              : !isCustomer &&
-                (kind === "before"
-                  ? status === "confirmed" || status === "in_progress"
-                  : status === "in_progress"));
-          if (photos.length === 0 && !canAdd) return null;
-          return (
-            <div key={kind} className="flex flex-col gap-2">
-              <h3 className="text-sm font-medium text-muted-foreground">{t(`detail.photoKinds.${kind}`)}</h3>
-              {photos.length > 0 && (
-                <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-                  {photos.map((photo, index) => (
-                    <li key={photo.fileId}>
-                      <a
-                        href={bookingPhotoUrl(booking.id, photo.fileId)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element -- private photo served by the API with the sign-in cookie */}
-                        <img
-                          src={bookingPhotoUrl(booking.id, photo.fileId)}
-                          alt={t("detail.photoAlt", { number: index + 1 })}
-                          loading="lazy"
-                          className="aspect-square w-full rounded-lg border border-border object-cover"
-                        />
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {canAdd && (
-                <AddBookingPhoto
-                  bookingId={booking.id}
-                  kind={kind === "request" ? undefined : kind}
-                  label={
-                    kind === "request"
-                      ? t("actions.addPhoto")
-                      : kind === "before"
-                        ? t("actions.addBefore")
-                        : t("actions.addAfter")
-                  }
-                />
-              )}
-            </div>
-          );
-        })}
-        {booking.photos.length === 0 && !open && <p className="text-sm text-muted-foreground">—</p>}
-      </Section>
+      {showPhotos && (
+        <Section icon={<Camera />} title={t("detail.photos")}>
+          {PHOTO_KINDS.map((kind) => {
+            const photos = booking.photos.filter((p) => p.kind === kind);
+            const canAdd = canAddPhoto(kind);
+            if (photos.length === 0 && !canAdd) return null;
+            return (
+              <div key={kind} className="flex flex-col gap-2">
+                <h3 className="text-sm font-medium text-muted-foreground">
+                  {kind === "request" && isCustomer
+                    ? t("detail.photosYours")
+                    : t(`detail.photoKinds.${kind}`)}
+                </h3>
+                {photos.length > 0 && (
+                  <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+                    {photos.map((photo, index) => (
+                      <li key={photo.fileId}>
+                        <a
+                          href={bookingPhotoUrl(booking.id, photo.fileId)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element -- private photo served by the API with the sign-in cookie */}
+                          <img
+                            src={bookingPhotoUrl(booking.id, photo.fileId)}
+                            alt={t("detail.photoAlt", { number: index + 1 })}
+                            loading="lazy"
+                            className="aspect-square w-full rounded-lg border border-border object-cover"
+                          />
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {canAdd && (
+                  <AddBookingPhoto
+                    bookingId={booking.id}
+                    kind={kind === "request" ? undefined : kind}
+                    label={
+                      kind === "request"
+                        ? t("actions.addPhoto")
+                        : kind === "before"
+                          ? t("actions.addBefore")
+                          : t("actions.addAfter")
+                    }
+                  />
+                )}
+              </div>
+            );
+          })}
+        </Section>
+      )}
 
       <Section icon={<CalendarDays />} title={t("detail.timeline")}>
         <ol className="flex flex-col gap-2 text-sm">
@@ -616,6 +694,8 @@ export async function BookingDetailView({
               ["confirmed", booking.confirmedAt],
               ["started", booking.startedAt],
               ["completed", booking.completedAt],
+              ["declined", booking.declinedAt],
+              ["cancelled", booking.cancelledAt],
               ["expired", booking.expiredAt],
             ] as const
           )
@@ -638,10 +718,11 @@ function ContactLine({
   callLabel,
 }: {
   phone?: string | null;
-  hiddenText: string;
+  /** Why there is no number yet; null once the booking has ended (nothing more will be shared). */
+  hiddenText: string | null;
   callLabel: (phone: string) => string;
 }) {
-  if (!phone) return <p className="text-sm text-muted-foreground">{hiddenText}</p>;
+  if (!phone) return hiddenText && <p className="text-sm text-muted-foreground">{hiddenText}</p>;
   return (
     <a
       href={`tel:${phone}`}
@@ -698,9 +779,9 @@ function QuotationCard({
   );
 }
 
-/** The visit charge the booking will settle with (same rule as the API): per-visit, unless the agreed work is above the waiver. */
+/** The visit charge the booking will settle with (same rule as the API): the copied charge, unless the agreed work is above the waiver. */
 function expectedVisitCharge(booking: BookingDetail): number {
-  if (booking.pricingType !== "per_visit") return 0;
+  if (booking.visitFeePaise == null) return 0;
   const waiver = booking.visitFeeWaivedAbovePaise;
   const agreed = booking.agreedAmountPaise;
   if (waiver != null && agreed != null && Number(agreed) > Number(waiver)) return 0;

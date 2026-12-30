@@ -20,15 +20,27 @@ public sealed record ProviderProfileRequest(
     double? Latitude = null,
     double? Longitude = null,
     int? ServiceRadiusKm = null,
-    IReadOnlyList<string>? Languages = null);
+    IReadOnlyList<string>? Languages = null,
+    string? AccountType = null,
+    string? TeamSizeBand = null,
+    bool AcceptBusinessTerms = false);
 
 public sealed record ProviderServiceRequest(
-    Guid CategoryId, string? PricingType, long? PriceMinPaise = null, long? PriceMaxPaise = null, string? Unit = null, string? Notes = null,
-    long? VisitFeeWaivedAbovePaise = null);
+    Guid CategoryId, string? PricingType, long? PriceMinPaise = null, long? PriceMaxPaise = null, string? Unit = null, string? Notes = null);
+
+/// <summary>VisitFeePaise: the charge for every visit, null for free visits. WaivedAbovePaise: not charged when the work booked in the same visit costs more.</summary>
+public sealed record VisitFeeRequest(long? VisitFeePaise, long? WaivedAbovePaise = null);
+
+/// <summary>After approval: the visit charge wanted (null: free visits), the waiver amount and the reason (5-500 characters).</summary>
+public sealed record VisitFeeChangeRequest(long? VisitFeePaise, long? WaivedAbovePaise = null, string? Reason = null);
 
 public sealed record SetProviderServicesRequest(IReadOnlyList<ProviderServiceRequest>? Services);
 
 public sealed record AvailabilityRequest(bool IsAvailable);
+
+/// <summary>AccountType: individual or business. A business needs BusinessName, TeamSizeBand and AcceptBusinessTerms. Note: for our team.</summary>
+public sealed record AccountTypeRequestBody(string? AccountType, string? BusinessName = null, string? TeamSizeBand = null,
+    bool AcceptBusinessTerms = false, string? Note = null);
 
 /// <summary>Title: what was made (3-100). Place: town or area only, never a customer's address. Year: when it was done.</summary>
 public sealed record PortfolioProjectRequest(string? Title, Guid? CategoryId = null, string? Description = null, string? Place = null, int? Year = null);
@@ -59,13 +71,41 @@ internal static class ProviderEndpoints
 
         me.MapPut("/profile", async Task<Results<NoContent, ProblemHttpResult>> (ProviderProfileRequest b, ProviderOnboarding o, HttpContext http, CancellationToken ct) =>
                 NoContentOr(await o.UpdateProfileAsync(new ProfileInput(b.DisplayName, b.BusinessName, b.Bio, b.ExperienceYears, b.BaseRegionId,
-                    b.Latitude, b.Longitude, b.ServiceRadiusKm, b.Languages), ct), http))
+                    b.Latitude, b.Longitude, b.ServiceRadiusKm, b.Languages, b.AccountType, b.TeamSizeBand, b.AcceptBusinessTerms), ct), http))
             .RequirePermission(Permissions.ProviderProfileManage)
-            .WithSummary("Profile, city (or GPS point) and travel distance.");
+            .WithSummary("Profile, city (or GPS point), travel distance, and individual or business account (business name, team size band, terms).");
+
+        me.MapPost("/account-type-request", async Task<Results<NoContent, ProblemHttpResult>> (AccountTypeRequestBody b, ProviderOnboarding o,
+                HttpContext http, CancellationToken ct) =>
+                NoContentOr(await o.RequestAccountTypeAsync(new AccountTypeRequestInput(b.AccountType, b.BusinessName, b.TeamSizeBand,
+                    b.AcceptBusinessTerms, b.Note), ct), http))
+            .RequirePermission(Permissions.ProviderProfileManage)
+            .WithSummary("Approved professionals: asks our team to switch between individual and business. One request waits at a time.");
+
+        me.MapDelete("/account-type-request", async Task<Results<NoContent, ProblemHttpResult>> (ProviderOnboarding o, HttpContext http,
+                CancellationToken ct) => NoContentOr(await o.WithdrawAccountTypeRequestAsync(ct), http))
+            .RequirePermission(Permissions.ProviderProfileManage)
+            .WithSummary("Withdraws the account type request still waiting for our team.");
+
+        me.MapPut("/visit-fee", async Task<Results<NoContent, ProblemHttpResult>> (VisitFeeRequest b, ProviderOnboarding o, HttpContext http,
+                CancellationToken ct) => NoContentOr(await o.SetVisitFeeAsync(new VisitFeeInput(b.VisitFeePaise, b.WaivedAbovePaise), ct), http))
+            .RequirePermission(Permissions.ProviderProfileManage)
+            .WithSummary("Before approval: sets the visit charge for every booking (null: free visits) and the work amount above which it is not charged (paise). After approval send a request.");
+
+        me.MapPost("/visit-fee-request", async Task<Results<NoContent, ProblemHttpResult>> (VisitFeeChangeRequest b, ProviderOnboarding o,
+                HttpContext http, CancellationToken ct) =>
+                NoContentOr(await o.RequestVisitFeeAsync(new VisitFeeRequestInput(b.VisitFeePaise, b.WaivedAbovePaise, b.Reason), ct), http))
+            .RequirePermission(Permissions.ProviderProfileManage)
+            .WithSummary("Approved professionals: asks our team to change the visit charge, with the reason. One request waits at a time.");
+
+        me.MapDelete("/visit-fee-request", async Task<Results<NoContent, ProblemHttpResult>> (ProviderOnboarding o, HttpContext http,
+                CancellationToken ct) => NoContentOr(await o.WithdrawVisitFeeRequestAsync(ct), http))
+            .RequirePermission(Permissions.ProviderProfileManage)
+            .WithSummary("Withdraws the visit charge request still waiting for our team.");
 
         me.MapPut("/services", async Task<Results<NoContent, ProblemHttpResult>> (SetProviderServicesRequest b, ProviderOnboarding o, HttpContext http, CancellationToken ct) =>
-                NoContentOr(await o.SetServicesAsync(b.Services?.Select(s => new ServiceInput(s.CategoryId, s.PricingType, s.PriceMinPaise,
-                    s.PriceMaxPaise, s.Unit, s.Notes, s.VisitFeeWaivedAbovePaise)).ToList(), ct), http))
+                NoContentOr(await o.SetServicesAsync(b.Services?.Select(s => s is null ? null! : new ServiceInput(s.CategoryId, s.PricingType, s.PriceMinPaise,
+                    s.PriceMaxPaise, s.Unit, s.Notes)).ToList(), ct), http))
             .RequirePermission(Permissions.ProviderProfileManage)
             .WithSummary("Replaces the offered services and prices (amounts in paise). Services left out are deactivated.");
 
@@ -119,12 +159,19 @@ internal static class ProviderEndpoints
                 NoContentOr(await p.RemoveOwnAsync(ct), http))
             .RequirePermission(Permissions.ProviderProfileManage);
 
-        api.MapGet("/providers/search", (Guid categoryId, Guid regionId, int? page, ProviderSearch search, CancellationToken ct) =>
-                search.SearchAsync(categoryId, regionId, page, ct))
+        api.MapGet("/providers/search", (Guid categoryId, Guid regionId, string? search, string? sort, string? dir, int? page, int? pageSize,
+                PaginationPolicy paging, ProviderSearch providerSearch, CancellationToken ct) =>
+                providerSearch.SearchAsync(categoryId, regionId, ListSorts.ProviderResults.Query(search, sort, dir), paging.Request(page, pageSize), ct))
             .WithTags("Providers")
             .AllowAnonymous()
-            .WithSummary("Approved professionals for a service or trade (categoryId) in a live city (regionId), 20 per page. "
-                + "PM Vishwakarma confirmed first, then rating and distance. Empty when the city or service is not available.");
+            .WithSummary("Approved professionals for a service or trade (categoryId) in a live city (regionId), a page at a time. "
+                + "PM Vishwakarma confirmed first, then rating and distance. Empty when the city or service is not available. "
+                + "search: name or business name; sort: rating, price, distance, experience or jobs, dir: asc or desc.");
+
+        api.MapGet("/providers/featured", (ProviderSearch providerSearch, CancellationToken ct) => providerSearch.GetFeaturedAsync(ct))
+            .WithTags("Providers")
+            .AllowAnonymous()
+            .WithSummary("Up to 4 approved professionals who can be booked now, best rated first, for the home page. Empty when there are none.");
 
         api.MapGet("/provider-services/{id:guid}", async Task<Results<Ok<ProviderSearchItem>, ProblemHttpResult>> (Guid id,
                 ProviderSearch search, HttpContext http, CancellationToken ct) =>

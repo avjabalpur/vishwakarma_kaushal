@@ -40,13 +40,17 @@ public sealed class ProviderPhoto(
         var contentType = FileRules.DetectContentType(buffer.GetBuffer().AsSpan(0, (int)Math.Min(buffer.Length, 16)));
         if (contentType is null || !FileRules.PhotoTypes.Contains(contentType)) return InvalidPhoto;
 
-        buffer.Position = 0;
-        var key = await files.SaveAsync(buffer, "photos", ct).ConfigureAwait(false);
+        // Anyone can see this photo, so its hidden metadata (GPS location, camera) is removed first.
+        var stripped = ImageMetadata.Strip(buffer.GetBuffer().AsSpan(0, (int)buffer.Length), contentType);
+        if (stripped is null) return InvalidPhoto;
+
+        using var cleanPhoto = new MemoryStream(stripped, writable: false);
+        var key = await files.SaveAsync(cleanPhoto, "photos", ct).ConfigureAwait(false);
         string? oldKey;
         try
         {
             await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
-            oldKey = await providers.SetProfilePhotoAsync(providerId.Value, userId, key, contentType, buffer.Length, clock.UtcNow, ct)
+            oldKey = await providers.SetProfilePhotoAsync(providerId.Value, userId, key, contentType, stripped.Length, clock.UtcNow, ct)
                 .ConfigureAwait(false);
             await transaction.CommitAsync(ct).ConfigureAwait(false);
         }

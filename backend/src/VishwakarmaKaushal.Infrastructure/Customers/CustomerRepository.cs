@@ -41,7 +41,8 @@ public sealed class CustomerRepository(DbSession session) : ICustomerRepository
         ExecuteAsync("UPDATE users SET home_region_id = @RegionId WHERE id = @UserId", new { UserId = userId, RegionId = regionId }, ct);
 
     public async Task<IReadOnlyList<WelcomeOffer>> GetWelcomeOffersAsync(Guid userId, DateTimeOffset now, CancellationToken ct) =>
-        // Active, started, not ended, still within the days after sign-up, and for every city or the customer's city.
+        // Active, started, not ended, still within the days after sign-up, for every city or the customer's city, and not
+        // yet used on as many bookings as the offer allows.
         (await QueryAsync<OfferRow>("""
             SELECT o.id AS Id, o.name_en AS NameEn, o.name_hi AS NameHi, o.discount_kind AS DiscountKind, o.percent_off AS PercentOff,
                    o.flat_off_paise AS FlatOffPaise, o.max_discount_paise AS MaxDiscountPaise, o.min_booking_paise AS MinBookingPaise,
@@ -56,6 +57,10 @@ public sealed class CustomerRepository(DbSession session) : ICustomerRepository
               AND (o.ends_at IS NULL OR o.ends_at > @Now)
               AND (o.valid_days_after_signup IS NULL OR u.created_at + make_interval(days => o.valid_days_after_signup) > @Now)
               AND (o.region_id IS NULL OR o.region_id = u.home_region_id)
+              AND (SELECT count(*) FROM bookings b
+                   WHERE b.offer_id = o.id AND b.customer_id = u.id
+                     AND b.status NOT IN ('cancelled', 'declined', 'expired')
+                     AND NOT (b.status = 'completed' AND COALESCE(b.offer_discount_paise, 0) = 0)) < o.first_bookings
             ORDER BY o.created_at DESC
             """, new { UserId = userId, Now = now }, ct).ConfigureAwait(false)).Select(r => r.ToModel()).ToList();
 

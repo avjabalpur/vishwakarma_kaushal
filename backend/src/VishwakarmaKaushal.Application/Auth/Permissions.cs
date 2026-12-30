@@ -40,6 +40,9 @@ public static class Permissions
     public const string PromotionsManage = "promotions.manage";
     public const string ReferralsManage = "referrals.manage";
     public const string FeedbackManage = "feedback.manage";
+    public const string BookingManage = "marketplace.booking.manage";
+    public const string CommissionView = "commission.view";
+    public const string CommissionManage = "commission.manage";
 
     public static IReadOnlyList<string> All { get; } =
     [
@@ -48,6 +51,18 @@ public static class Permissions
         VerificationReview, VerificationDocumentsView, ProviderSuspend, CatalogManage,
         ReviewModerate, ComplaintManage, UsersView, UsersRolesManage, UsersStatusManage, AuditView,
         SettingsView, SettingsManage, ProvidersManage, VerificationTypesManage, AnnouncementsManage,
-        PromotionsManage, ReferralsManage, FeedbackCreate, FeedbackManage,
+        PromotionsManage, ReferralsManage, FeedbackCreate, FeedbackManage, BookingManage, CommissionView, CommissionManage,
     ];
+
+    /// <summary>Held only by the Super Admin role; the API refuses to add them to any other role.</summary>
+    public static IReadOnlyList<string> Reserved { get; } = [UsersRolesManage, SettingsManage];
+
+    /// <summary>What customers and professionals hold for their own work. Anyone holding more is an admin of some kind.</summary>
+    private static readonly HashSet<string> Personal = new(StringComparer.Ordinal)
+    {
+        RequestCreate, BookingCreate, ReviewCreate, ComplaintCreate, FeedbackCreate,
+        ProviderProfileManage, VerificationApply, QuotationCreate, BookingFulfil,
+    };
+
+    public static bool IsAdministrative(IEnumerable<string> permissions) => permissions.Any(p => !Personal.Contains(p));
 }

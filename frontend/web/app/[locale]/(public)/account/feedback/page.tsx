@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Container } from "@/components/shared/container";
 import { FeedbackCentre } from "@/features/feedback/server";
-import { readSearchParam } from "@/features/search";
+import { readListParams } from "@/lib/list-query";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("feedback");
@@ -30,11 +30,6 @@ export default async function AccountFeedbackPage({ searchParams }: PageProps<"/
   );
 }
 
-async function Centre({
-  searchParams,
-}: {
-  searchParams: PageProps<"/[locale]/account/feedback">["searchParams"];
-}) {
-  const page = Number(readSearchParam((await searchParams).page)) || undefined;
-  return <FeedbackCentre source="website" page={page} />;
+async function Centre({ searchParams }: Pick<PageProps<"/[locale]/account/feedback">, "searchParams">) {
+  return <FeedbackCentre source="website" list={readListParams(await searchParams)} />;
 }

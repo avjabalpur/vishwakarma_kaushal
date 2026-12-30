@@ -21,9 +21,7 @@
     "services": "Services and prices",
     "noServices": "No services listed right now.",
     "onInspection": "Price after inspection",
-    "visitWaived": "Visit charge waived on work above {amount}",
     "price": {
-      "per_visit": "{price} per visit",
       "per_hour": "{price} per hour",
       "per_day": "{price} per day",
       "fixed": "{price}",
@@ -34,7 +32,9 @@
     "bookLabel": "Book {service} with {name}",
     "notFoundTitle": "Professional not found",
     "metaTitle": "{name}: services and past work",
-    "metaDescription": "See {name}'s services, prices, past work and reviews on Vishwakarma Kaushal."
+    "metaDescription": "See {name}'s services, prices, past work and reviews on Vishwakarma Kaushal.",
+    "owner": "Owner: {name}",
+    "businessNote": "A business with a team. We verified the owner. For each booking the business tells you which worker is coming, and you confirm before the work starts."
   },
   "form": {
     "title": "What did you make or fix?",

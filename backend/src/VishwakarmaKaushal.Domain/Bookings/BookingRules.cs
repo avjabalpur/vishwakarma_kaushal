@@ -133,19 +133,43 @@ public static class BookingPricing
         pricingType == PricingTypes.Fixed ? priceMinPaise : null;
 
     /// <summary>
-    /// The charges at completion, or null when the work price is still not agreed. Per-visit services may finish with
-    /// the visit only (the customer declined the quotation or no further work was needed); the visit charge is waived
-    /// when the accepted work costs more than the professional's amount.
+    /// The charges at completion, or null when the work price is still not agreed and there is no visit charge. With a
+    /// visit charge (copied from the professional when booking) the booking may finish with the visit only (the customer
+    /// booked no work); the visit charge is waived when the agreed work costs more than the professional's amount.
     /// </summary>
-    public static BookingCharges? Settle(string pricingType, long? visitFeePaise, long? waivedAbovePaise, long? agreedAmountPaise)
+    public static BookingCharges? Settle(long? visitFeePaise, long? waivedAbovePaise, long? agreedAmountPaise)
     {
-        if (pricingType == PricingTypes.PerVisit)
+        if (visitFeePaise is { } fee)
         {
             var work = agreedAmountPaise ?? 0;
-            var visit = VisitFee.ChargePaise(visitFeePaise ?? 0, waivedAbovePaise, agreedAmountPaise is not null, work);
+            var visit = VisitFee.ChargePaise(fee, waivedAbovePaise, agreedAmountPaise is not null, work);
             return new BookingCharges(work, visit, work + visit);
         }
 
         return agreedAmountPaise is { } agreed ? new BookingCharges(agreed, 0, agreed) : null;
+    }
+}
+
+/// <summary>
+/// The discount a welcome offer gives on a booking's final total: a percent (rounded down, at most the cap when there
+/// is one) or a flat amount, never more than the total, and nothing when the total is below the offer's minimum.
+/// </summary>
+public static class OfferDiscount
+{
+    public const string Percent = "percent";
+    public const string Flat = "flat";
+
+    public static long Calculate(string discountKind, int? percentOff, long? flatOffPaise, long? maxDiscountPaise, long minBookingPaise,
+        long totalPaise)
+    {
+        if (totalPaise <= 0 || totalPaise < minBookingPaise) return 0;
+        var discount = discountKind switch
+        {
+            Percent when percentOff is { } percent => totalPaise * percent / 100,
+            Flat when flatOffPaise is { } flat => flat,
+            _ => 0,
+        };
+        if (discountKind == Percent && maxDiscountPaise is { } cap) discount = Math.Min(discount, cap);
+        return Math.Clamp(discount, 0, totalPaise);
     }
 }

@@ -2,14 +2,14 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Card } from "@/components/ui/card";
 import { redirect } from "@/i18n/navigation";
 import { LOGIN_PATH } from "../config/routes";
-import { getCurrentUser } from "../queries/get-current-user";
+import { requireSession } from "../queries/get-current-user";
 import { SettingsForm } from "./settings-form";
 import { SignOutButton } from "./sign-out-button";
 
 /** Account settings: profile, language and sign-out everywhere. Reads the session: render inside <Suspense>. */
 export async function AccountSettings() {
   const [user, t, locale] = await Promise.all([
-    getCurrentUser(),
+    requireSession(),
     getTranslations("auth.settings"),
     getLocale(),
   ]);

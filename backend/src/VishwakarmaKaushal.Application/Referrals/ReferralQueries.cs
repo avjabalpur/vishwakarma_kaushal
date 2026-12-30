@@ -14,13 +14,13 @@ public sealed class ReferralQueries(IReferralRepository referrals)
             .Where(r => r.IsActive && r.ReferrerType == party)
             .Select(r => new ReferralOffer(r.ReferredType, r.ReferrerReward, r.ReferrerAmountPaise, r.ReferredReward, r.ReferredAmountPaise))
             .ToList();
-        return new MyReferral(code, party, stats.Invited, stats.Qualified, stats.CreditPaise, stats.CashPaise, offers);
+        return new MyReferral(code, party, stats.Invited, stats.Qualified, stats.CreditPaise, stats.CreditAvailablePaise, stats.CashPaise, offers);
     }
 
     public Task<IReadOnlyList<ReferralRule>> GetRulesAsync(CancellationToken ct) => referrals.GetRulesAsync(ct);
 
-    public Task<PagedResult<AdminReferral>> GetReferralsAsync(string? status, string? search, PageRequest page, CancellationToken ct) =>
-        referrals.GetReferralsAsync(string.IsNullOrWhiteSpace(status) ? null : status, string.IsNullOrWhiteSpace(search) ? null : search.Trim(), page, ct);
+    public Task<PagedResult<AdminReferral>> GetReferralsAsync(string? status, ListQuery list, PageRequest page, CancellationToken ct) =>
+        referrals.GetReferralsAsync(string.IsNullOrWhiteSpace(status) ? null : status, list, page, ct);
 
     public Task<ReferralSummary> GetSummaryAsync(CancellationToken ct) => referrals.GetSummaryAsync(ct);
 

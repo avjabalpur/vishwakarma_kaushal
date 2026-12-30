@@ -1,15 +1,22 @@
 import { NextResponse, type NextRequest } from "next/server";
 import createMiddleware from "next-intl/middleware";
-import { LOGIN_PATH, PROTECTED_PATH_PREFIXES } from "./features/auth/config/routes";
+import {
+  LOGIN_PATH,
+  PROTECTED_PATH_PREFIXES,
+  SESSION_UNAVAILABLE_HEADER,
+} from "./features/auth/config/routes";
 import { routing } from "./i18n/routing";
 
 /**
  * Runs before every page request:
  *  1. Silent token refresh: if the 15-minute access token has expired but a refresh token exists, ask the API
- *     for a new pair and redirect once to the same URL, so the page renders with a valid token.
+ *     for a new pair and redirect once to the same URL, so the page renders with a valid token. If the API does not
+ *     answer, pages are told so: the visitor may still be signed in.
  *  2. Optimistic auth gate: protected pages without any session go to /login?next=... (the API remains the real
  *     security boundary).
- *  3. Locale routing (English at /, Hindi at /hi).
+ *  3. A professional who is not on the site: the not-found page with a real 404 status. The page itself cannot set it,
+ *     because its shell is sent before the profile is read.
+ *  4. Locale routing (English at /, Hindi at /hi).
  */
 const handleI18nRouting = createMiddleware(routing);
 
@@ -24,6 +31,7 @@ export default async function proxy(request: NextRequest) {
   const { pathname, locale } = splitLocale(request.nextUrl.pathname);
   const accessToken = request.cookies.get(ACCESS_COOKIE)?.value;
   const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;
+  request.headers.delete(SESSION_UNAVAILABLE_HEADER); // only this proxy may set it
 
   if (
     request.method === "GET" &&
@@ -32,7 +40,9 @@ export default async function proxy(request: NextRequest) {
     !request.cookies.has(REFRESH_ATTEMPT_COOKIE)
   ) {
     const setCookies = await refreshSession(refreshToken);
-    if (setCookies) {
+    if (setCookies === "unavailable") {
+      request.headers.set(SESSION_UNAVAILABLE_HEADER, "1");
+    } else if (setCookies) {
       const response = NextResponse.redirect(request.nextUrl);
       // Go through response.cookies for every cookie: it re-serialises Set-Cookie from its own list, so headers
       // appended by hand would be dropped.
@@ -53,10 +63,14 @@ export default async function proxy(request: NextRequest) {
   const hasSession = Boolean(refreshToken) || isFresh(accessToken);
   if (!hasSession && isProtected(pathname)) {
     const loginUrl = new URL(`${locale ? `/${locale}` : ""}${LOGIN_PATH}`, request.url);
-    loginUrl.searchParams.set("next", pathname);
+    loginUrl.searchParams.set("next", pathname + request.nextUrl.search);
     const response = NextResponse.redirect(loginUrl);
     response.cookies.delete(ACCESS_COOKIE);
     return response;
+  }
+
+  if (await isUnknownProfessional(request, pathname)) {
+    return NextResponse.rewrite(new URL(`/${locale ?? routing.defaultLocale}/not-found`, request.url));
   }
 
   return handleI18nRouting(request);
@@ -67,17 +81,39 @@ export const config = {
   matcher: "/((?!api|_next|_vercel|.*\\..*).*)",
 };
 
-/** Calls POST /auth/refresh as the web client; returns the API's Set-Cookie headers, or null on failure. */
-async function refreshSession(refreshToken: string): Promise<string[] | null> {
+/**
+ * True when the address is a professional's page and the API says there is no such professional. If the API cannot
+ * answer, the page decides.
+ */
+async function isUnknownProfessional(request: NextRequest, pathname: string): Promise<boolean> {
+  const id = /^\/professionals\/([^/]+)\/?$/.exec(pathname)?.[1];
+  if (!id || request.method !== "GET") return false;
+  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) return true;
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/v1/providers/${id}/profile`, { cache: "no-store" });
+    // Read to the end to free the connection. (Cancelling never finishes: Next keeps a second copy of the body.)
+    await response.arrayBuffer();
+    return response.status === 404;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Calls POST /auth/refresh as the web client; returns the API's Set-Cookie headers, null when the session has ended, or
+ * "unavailable" when the API could not answer.
+ */
+async function refreshSession(refreshToken: string): Promise<string[] | "unavailable" | null> {
   try {
     const response = await fetch(`${API_BASE_URL}/api/v1/auth/refresh`, {
       method: "POST",
       headers: { "X-VK-Client": "web", cookie: `${REFRESH_COOKIE}=${refreshToken}` },
       cache: "no-store",
     });
+    if (response.status >= 500 || response.status === 429) return "unavailable";
     return response.ok ? response.headers.getSetCookie() : null;
   } catch {
-    return null;
+    return "unavailable";
   }
 }
 

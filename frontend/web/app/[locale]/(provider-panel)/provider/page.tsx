@@ -4,11 +4,16 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/shared/page-header";
 import { PanelContentSkeleton } from "@/components/shared/panel-page-skeleton";
 import { ProviderSchedule } from "@/features/bookings/server";
-import { ProviderDashboard } from "@/features/provider-panel/server";
+import { ApprovedOnly, ProviderDashboard } from "@/features/provider-panel/server";
 import { MyReferral } from "@/features/referrals/server";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getTranslations("providerPanel.dashboard"))("title") };
+  const [t, tLayout] = await Promise.all([
+    getTranslations("providerPanel.dashboard"),
+    getTranslations("layout"),
+  ]);
+  // The layout's title template applies only to the pages below this one.
+  return { title: { absolute: `${t("title")} | ${tLayout("providerPanel")}` } };
 }
 
 export default async function ProviderHomePage() {
@@ -17,18 +22,20 @@ export default async function ProviderHomePage() {
     <>
       <PageHeader title={t("title")} description={t("description")} />
       <Suspense fallback={<PanelContentSkeleton />}>
-        <ProviderDashboard />
+        <ApprovedOnly>
+          <ProviderDashboard />
+          <div className="mt-6">
+            <Suspense>
+              <ProviderSchedule />
+            </Suspense>
+          </div>
+          <div className="mt-6">
+            <Suspense>
+              <MyReferral />
+            </Suspense>
+          </div>
+        </ApprovedOnly>
       </Suspense>
-      <div className="mt-6">
-        <Suspense>
-          <ProviderSchedule />
-        </Suspense>
-      </div>
-      <div className="mt-6">
-        <Suspense>
-          <MyReferral />
-        </Suspense>
-      </div>
     </>
   );
 }

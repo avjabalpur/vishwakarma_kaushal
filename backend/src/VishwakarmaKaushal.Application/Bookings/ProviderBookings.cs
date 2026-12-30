@@ -1,10 +1,13 @@
+using VishwakarmaKaushal.Application.Commission;
 using VishwakarmaKaushal.Application.Common;
 using VishwakarmaKaushal.Application.Common.Abstractions;
 using VishwakarmaKaushal.Application.Providers.Abstractions;
+using VishwakarmaKaushal.Application.Referrals;
 using VishwakarmaKaushal.Application.Settings;
 using VishwakarmaKaushal.Domain.Bookings;
 using VishwakarmaKaushal.Domain.Common;
 using VishwakarmaKaushal.Domain.Providers;
+using VishwakarmaKaushal.Domain.Users;
 
 namespace VishwakarmaKaushal.Application.Bookings;
 
@@ -19,6 +22,9 @@ public sealed class ProviderBookings(
     IAppSettings settings,
     IProviderRepository providers,
     IFileStorage files,
+    ReferralLifecycle referrals,
+    CommissionCharging commission,
+    ICommissionRepository commissionLedger,
     INotificationWriter notifications,
     IUnitOfWork unitOfWork,
     ICurrentUser currentUser,
@@ -28,13 +34,13 @@ public sealed class ProviderBookings(
     public const int MaxCodeAttempts = 5;
 
     /// <summary>Largest quotation: ₹1,00,00,000.</summary>
-    public const long MaxQuotationPaise = 1_00_00_000L * 100;
+    public const long MaxQuotationPaise = PricingTypes.MaxPricePaise;
 
-    public async Task<Result<PagedResult<BookingListItem>>> ListAsync(bool active, int? page, CancellationToken ct)
+    public async Task<Result<PagedResult<BookingListItem>>> ListAsync(bool active, ListQuery list, PageRequest page, CancellationToken ct)
     {
         var providerId = await providers.GetProviderIdAsync(currentUser.RequireUserId(), ct).ConfigureAwait(false);
         if (providerId is null) return ProviderErrors.NotStarted;
-        return await bookings.ListForProviderAsync(providerId.Value, active, new PageRequest(page, 20), ct).ConfigureAwait(false);
+        return await bookings.ListForProviderAsync(providerId.Value, active, list, page, ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -45,6 +51,7 @@ public sealed class ProviderBookings(
     {
         var (providerId, error) = await OwnProviderAsync(ct).ConfigureAwait(false);
         if (error is not null) return error;
+        if (await NewWorkErrorAsync(providerId, ct).ConfigureAwait(false) is { } newWorkError) return newWorkError;
 
         var now = clock.UtcNow;
         await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
@@ -60,7 +67,9 @@ public sealed class ProviderBookings(
         var loads = await schedule.GetSlotLoadAsync(providerId, booking.ScheduledDate, booking.ScheduledDate, bookingId, ct).ConfigureAwait(false);
         if (loads.Where(l => l.Slot == slot).Sum(l => l.Count) >= capacity) return BookingErrors.SlotFull;
 
-        await bookings.ConfirmAsync(bookingId, booking.ScheduledDate, slot, BookingTime.NewCompletionCode(), now, ct).ConfigureAwait(false);
+        // A business also gets a start code: the customer gives it to the worker at the door.
+        var startCode = booking.IsBusiness ? BookingTime.NewCompletionCode() : null;
+        await bookings.ConfirmAsync(bookingId, booking.ScheduledDate, slot, BookingTime.NewCompletionCode(), startCode, now, ct).ConfigureAwait(false);
         await bookings.AddEventAsync(bookingId, booking.Status, BookingStatus.Confirmed, currentUser.RequireUserId(), null, now, ct)
             .ConfigureAwait(false);
         await notifications.AddAsync(booking.CustomerId, "booking.confirmed", new { bookingId, code = booking.Code }, ct).ConfigureAwait(false);
@@ -91,6 +100,11 @@ public sealed class ProviderBookings(
         var booking = await bookings.LockAsync(bookingId, ct).ConfigureAwait(false);
         if (booking is null || booking.ProviderId != providerId) return BookingErrors.NotFound;
         if (!BookingStatus.AllowsTimeProposal(booking.Status)) return BookingErrors.WrongStatus;
+        if (booking.Status == BookingStatus.Requested && await NewWorkErrorAsync(providerId, ct).ConfigureAwait(false) is { } newWorkError)
+        {
+            return newWorkError;
+        }
+
         if (booking.Status == BookingStatus.Confirmed && booking.ScheduledDate == date && booking.TimeSlot == timeSlot)
         {
             return BookingErrors.InvalidProposal;
@@ -122,10 +136,75 @@ public sealed class ProviderBookings(
             (b, now) => bookings.DeclineAsync(b.Id, clean, now, ct), ct);
     }
 
-    /// <summary>The professional has arrived and starts (or inspects) the work.</summary>
-    public Task<Result> StartAsync(Guid bookingId, CancellationToken ct) =>
-        ChangeAsync(bookingId, BookingStatus.Confirmed, BookingStatus.InProgress, "booking.started", null,
-            (b, now) => bookings.StartAsync(b.Id, now, ct), ct);
+    /// <summary>
+    /// The professional has arrived and starts (or inspects) the work. A business must have a worker the customer
+    /// confirmed, and enters the customer's start code; after 5 wrong codes the customer gets a new one.
+    /// </summary>
+    public async Task<Result> StartAsync(Guid bookingId, string? code, CancellationToken ct)
+    {
+        var (providerId, error) = await OwnProviderAsync(ct).ConfigureAwait(false);
+        if (error is not null) return error;
+
+        var now = clock.UtcNow;
+        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        var booking = await bookings.LockAsync(bookingId, ct).ConfigureAwait(false);
+        if (booking is null || booking.ProviderId != providerId) return BookingErrors.NotFound;
+        if (booking.Status != BookingStatus.Confirmed) return BookingErrors.WrongStatus;
+
+        if (booking.UsesStartCode)
+        {
+            var workers = await bookings.GetWorkersAsync(bookingId, ct).ConfigureAwait(false);
+            if (workers.Count == 0 || workers[^1].Status != BookingWorkers.Confirmed) return BookingErrors.WorkerNotConfirmed;
+
+            if (code?.Trim() != booking.StartCode)
+            {
+                var replace = booking.StartAttempts + 1 >= BookingWorkers.MaxStartCodeAttempts;
+                await bookings.RecordWrongStartCodeAsync(bookingId, replace ? BookingTime.NewCompletionCode() : null, ct).ConfigureAwait(false);
+                if (replace)
+                {
+                    await notifications.AddAsync(booking.CustomerId, "booking.start_code_replaced", new { bookingId, code = booking.Code }, ct)
+                        .ConfigureAwait(false);
+                }
+
+                await transaction.CommitAsync(ct).ConfigureAwait(false);
+                return replace ? BookingErrors.StartCodeReplaced : BookingErrors.WrongStartCode;
+            }
+        }
+
+        await bookings.StartAsync(bookingId, now, ct).ConfigureAwait(false);
+        await bookings.AddEventAsync(bookingId, booking.Status, BookingStatus.InProgress, currentUser.RequireUserId(), null, now, ct).ConfigureAwait(false);
+        await notifications.AddAsync(booking.CustomerId, "booking.started", new { bookingId, code = booking.Code, reason = (string?)null }, ct)
+            .ConfigureAwait(false);
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// A business names the worker it will send (name and mobile number). Allowed after accepting and until the work
+    /// starts; a worker already named is replaced. The customer confirms or asks for someone else.
+    /// </summary>
+    public async Task<Result> AssignWorkerAsync(Guid bookingId, string? name, string? phone, CancellationToken ct)
+    {
+        var cleanName = name?.Trim() ?? "";
+        var parsed = PhoneNumber.Parse(phone ?? "");
+        if (cleanName.Length is < 2 or > 100 || parsed.IsFailure) return BookingErrors.InvalidWorker;
+
+        var (providerId, error) = await OwnProviderAsync(ct).ConfigureAwait(false);
+        if (error is not null) return error;
+
+        var now = clock.UtcNow;
+        await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
+        var booking = await bookings.LockAsync(bookingId, ct).ConfigureAwait(false);
+        if (booking is null || booking.ProviderId != providerId) return BookingErrors.NotFound;
+        if (!booking.IsBusiness) return BookingErrors.NotBusiness;
+        if (!BookingWorkers.AllowsAssignment(booking.Status)) return BookingErrors.WrongStatus;
+
+        await bookings.AssignWorkerAsync(bookingId, cleanName, parsed.Value.E164, currentUser.RequireUserId(), now, ct).ConfigureAwait(false);
+        await notifications.AddAsync(booking.CustomerId, "booking.worker_assigned", new { bookingId, code = booking.Code, worker = cleanName }, ct)
+            .ConfigureAwait(false);
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
+        return Result.Success();
+    }
 
     /// <summary>Cancels an accepted booking before the work starts. A reason is required; the customer is told.</summary>
     public Task<Result> CancelAsync(Guid bookingId, string? reason, CancellationToken ct)
@@ -169,8 +248,8 @@ public sealed class ProviderBookings(
     }
 
     /// <summary>
-    /// Finishes the work with the code the customer reads out. The price must be agreed (except a per-visit booking,
-    /// which can end with the visit only). After 5 wrong codes the customer gets a new code.
+    /// Finishes the work with the code the customer reads out. The price must be agreed, except when the booking has a
+    /// visit charge: then it can end with the visit only. After 5 wrong codes the customer gets a new code.
     /// </summary>
     public async Task<Result> CompleteAsync(Guid bookingId, string? code, CancellationToken ct)
     {
@@ -183,7 +262,7 @@ public sealed class ProviderBookings(
         if (booking is null || booking.ProviderId != providerId) return BookingErrors.NotFound;
         if (booking.Status != BookingStatus.InProgress) return BookingErrors.WrongStatus;
 
-        var charges = BookingPricing.Settle(booking.PricingType, booking.VisitFeePaise, booking.VisitFeeWaivedAbovePaise, booking.AgreedAmountPaise);
+        var charges = BookingPricing.Settle(booking.VisitFeePaise, booking.VisitFeeWaivedAbovePaise, booking.AgreedAmountPaise);
         if (charges is null) return BookingErrors.PriceNotAgreed;
 
         if (code?.Trim() != booking.CompletionCode)
@@ -200,10 +279,25 @@ public sealed class ProviderBookings(
             return replace ? BookingErrors.CodeReplaced : BookingErrors.WrongCode;
         }
 
-        await bookings.CompleteAsync(bookingId, providerId, charges.VisitChargePaise, charges.TotalPaise, now, ct).ConfigureAwait(false);
+        // A welcome offer on the booking is worked out on the final total; the platform pays the discount.
+        var offer = await bookings.GetBookingOfferAsync(bookingId, ct).ConfigureAwait(false);
+        var discount = offer?.DiscountOn(charges.TotalPaise);
+        await bookings.CompleteAsync(bookingId, providerId, charges.VisitChargePaise, charges.TotalPaise, discount, now, ct).ConfigureAwait(false);
+
+        // Referral booking credit the customer already has pays what is left; then a pending customer referral
+        // qualifies on this first completed booking (its credit is used from the next booking on).
+        var credit = await referrals.UseBookingCreditAsync(booking.CustomerId, bookingId, charges.TotalPaise - (discount ?? 0), now, ct)
+            .ConfigureAwait(false);
+        if (credit > 0) await bookings.SetCreditAsync(bookingId, credit, ct).ConfigureAwait(false);
+
+        // The platform's commission on the work, and the discounts it funds credited to the professional.
+        await commission.ChargeAsync(bookingId, providerId, booking.ProviderAccountType, charges.TotalPaise, charges.VisitChargePaise,
+            discount ?? 0, credit, now, ct).ConfigureAwait(false);
+        await referrals.QualifyAsync(booking.CustomerId, ReferralParties.Customer, currentUser.RequireUserId(), now, ct).ConfigureAwait(false);
         await bookings.AddEventAsync(bookingId, booking.Status, BookingStatus.Completed, currentUser.RequireUserId(), null, now, ct)
             .ConfigureAwait(false);
-        await notifications.AddAsync(booking.CustomerId, "booking.completed", new { bookingId, code = booking.Code }, ct).ConfigureAwait(false);
+        await notifications.AddAsync(booking.CustomerId, "booking.completed", new { bookingId, code = booking.Code, discountPaise = discount ?? 0, creditPaise = credit }, ct)
+            .ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
         return Result.Success();
     }
@@ -277,7 +371,17 @@ public sealed class ProviderBookings(
         var booking = await bookings.LockAsync(bookingId, ct).ConfigureAwait(false);
         if (booking is null || booking.ProviderId != providerId) return BookingErrors.NotFound;
         if (!BookingProgress.AllowsPayments(booking.Status)) return BookingErrors.WrongStatus;
-        if (await bookings.CountPaymentsAsync(bookingId, ct).ConfigureAwait(false) >= BookingProgress.MaxPayments) return BookingErrors.TooManyPayments;
+
+        var recorded = await bookings.GetPaymentSummaryAsync(bookingId, ct).ConfigureAwait(false);
+        if (recorded.Count >= BookingProgress.MaxPayments) return BookingErrors.TooManyPayments;
+
+        // Never more than the customer owes. Before completion that is known once the price is agreed.
+        var payable = recorded.FinalPayablePaise
+            ?? (booking.AgreedAmountPaise is null
+                ? null
+                : BookingPricing.Settle(booking.VisitFeePaise, booking.VisitFeeWaivedAbovePaise, booking.AgreedAmountPaise)?.TotalPaise);
+        if (payable is { } most && recorded.RecordedPaise + input.AmountPaise > most) return BookingErrors.PaymentTooLarge;
+
 
         await bookings.AddPaymentAsync(bookingId, currentUser.RequireUserId(), input with { Note = note }, now, ct).ConfigureAwait(false);
         await notifications.AddAsync(booking.CustomerId, "booking.payment_recorded", new { bookingId, code = booking.Code }, ct).ConfigureAwait(false);
@@ -326,10 +430,11 @@ public sealed class ProviderBookings(
         var contentType = buffer.Length is 0 or > FileRules.MaxPhotoBytes
             ? null
             : FileRules.DetectContentType(buffer.GetBuffer().AsSpan(0, (int)Math.Min(buffer.Length, 16)));
-        if (contentType is not null && FileRules.PhotoTypes.Contains(contentType)) return (buffer, contentType);
-
+        var stripped = contentType is not null && FileRules.PhotoTypes.Contains(contentType)
+            ? ImageMetadata.Strip(buffer.GetBuffer().AsSpan(0, (int)buffer.Length), contentType) // GPS location, camera
+            : null;
         await buffer.DisposeAsync().ConfigureAwait(false);
-        return null;
+        return stripped is null ? null : (new MemoryStream(stripped, writable: false), contentType!);
     }
 
     private static bool IsWithinYear(DateOnly? date, DateOnly today) =>
@@ -339,6 +444,17 @@ public sealed class ProviderBookings(
     {
         var providerId = await providers.GetProviderIdAsync(currentUser.RequireUserId(), ct).ConfigureAwait(false);
         return providerId is null ? (Guid.Empty, ProviderErrors.NotStarted) : (providerId.Value, null);
+    }
+
+    /// <summary>
+    /// Why the professional cannot take new work: suspended, or blocked for an overdue platform fee. Work they already
+    /// accepted is not affected.
+    /// </summary>
+    private async Task<Error?> NewWorkErrorAsync(Guid providerId, CancellationToken ct)
+    {
+        var profile = await providers.GetProfileAsync(providerId, ct).ConfigureAwait(false);
+        if (profile?.Status != "approved") return ProviderErrors.Suspended;
+        return await commissionLedger.IsBlockedAsync(providerId, ct).ConfigureAwait(false) ? CommissionErrors.Blocked : null;
     }
 
     private async Task<Result> ChangeAsync(Guid bookingId, string from, string to, string notification, string? note,

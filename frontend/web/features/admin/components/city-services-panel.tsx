@@ -195,7 +195,7 @@ function ServicesEditor({
               />
             ))}
           </ul>
-          {selected.size === 0 && <p className="text-sm text-danger">{t("chooseOne")}</p>}
+          {selected.size === 0 && <p className="text-sm text-danger-strong">{t("chooseOne")}</p>}
         </div>
       )}
 

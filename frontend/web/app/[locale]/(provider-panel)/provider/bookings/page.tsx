@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { PanelContentSkeleton } from "@/components/shared/panel-page-skeleton";
 import { BookingList } from "@/features/bookings/server";
 import { readSearchParam } from "@/features/search";
+import { readListParams } from "@/lib/list-query";
 
 type Props = PageProps<"/[locale]/provider/bookings">;
 
@@ -30,7 +31,7 @@ async function List({ searchParams }: Pick<Props, "searchParams">) {
     <BookingList
       viewer="provider"
       past={readSearchParam(query.past) === "true"}
-      page={Math.max(1, Number(readSearchParam(query.page)) || 1)}
+      list={readListParams(query)}
     />
   );
 }

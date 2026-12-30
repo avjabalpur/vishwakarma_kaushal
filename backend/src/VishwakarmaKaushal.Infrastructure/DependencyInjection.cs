@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Options;
+using VishwakarmaKaushal.Application.Common;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -45,6 +47,7 @@ public static class DependencyInjection
         services.AddScoped<Application.Announcements.IAnnouncementRepository, Announcements.AnnouncementRepository>();
         services.AddScoped<Application.Promotions.IPromoLinkRepository, Promotions.PromoLinkRepository>();
         services.AddScoped<Application.Referrals.IReferralRepository, Referrals.ReferralRepository>();
+        services.AddScoped<Application.Commission.ICommissionRepository, Commission.CommissionRepository>();
         services.AddScoped<Application.Offers.IOfferRepository, Offers.OfferRepository>();
         services.AddScoped<Application.Customers.ICustomerRepository, Customers.CustomerRepository>();
         services.AddScoped<Application.Addresses.IAddressRepository, Customers.AddressRepository>();
@@ -53,8 +56,10 @@ public static class DependencyInjection
         services.AddScoped<Application.Bookings.IBookingRepository, Bookings.BookingRepository>();
         services.AddScoped<Application.Bookings.IBookingScheduleRepository, Bookings.BookingScheduleRepository>();
         services.AddHostedService<BackgroundJobs.BookingExpiryJob>();
+        services.AddHostedService<BackgroundJobs.CommissionStandingJob>();
         services.AddScoped<Application.Reviews.IReviewRepository, Reviews.ReviewRepository>();
         services.AddScoped<Application.Feedback.IFeedbackRepository, Feedback.FeedbackRepository>();
+        services.AddScoped<Application.Complaints.IComplaintRepository, Complaints.ComplaintRepository>();
         services.AddOptions<Storage.StorageOptions>().BindConfiguration(Storage.StorageOptions.SectionName);
         services.AddSingleton<IFileStorage, Storage.LocalFileStorage>();
 
@@ -81,6 +86,15 @@ public static class DependencyInjection
         services.AddSingleton(new DatabaseConnectionStrings(
             Database: database,
             Migrations: string.IsNullOrWhiteSpace(migrations) ? database : migrations));
+
+        services.AddOptions<PaginationPolicy>()
+            .Bind(configuration.GetSection(PaginationPolicy.SectionName))
+            .Validate(o => o.DefaultPage >= 1, "PaginationPolicy:DefaultPage must be 1 or more.")
+            .Validate(o => o.MaxPageSize is >= 1 and <= 200, "PaginationPolicy:MaxPageSize must be 1-200.")
+            .Validate(o => o.DefaultPageSize >= 1 && o.DefaultPageSize <= o.MaxPageSize,
+                "PaginationPolicy:DefaultPageSize must be 1 to PaginationPolicy:MaxPageSize.")
+            .ValidateOnStart();
+        services.AddSingleton(sp => sp.GetRequiredService<IOptions<PaginationPolicy>>().Value);
 
         services.AddOptions<DatabaseOptions>()
             .Bind(configuration.GetSection(DatabaseOptions.SectionName))

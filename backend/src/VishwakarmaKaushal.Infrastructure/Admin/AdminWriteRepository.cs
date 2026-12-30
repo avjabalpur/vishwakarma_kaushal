@@ -1,6 +1,7 @@
 using Dapper;
 using VishwakarmaKaushal.Application.Admin;
 using VishwakarmaKaushal.Application.Admin.Abstractions;
+using VishwakarmaKaushal.Application.Auth;
 using VishwakarmaKaushal.Infrastructure.Persistence;
 
 namespace VishwakarmaKaushal.Infrastructure.Admin;
@@ -26,6 +27,17 @@ public sealed class AdminWriteRepository(DbSession session) : IAdminWriteReposit
             SELECT @UserId, code, @GrantedBy FROM unnest(@Roles) AS code
             ON CONFLICT (user_id, role_code) DO NOTHING;
             """, new { UserId = userId, Roles = roleCodes.ToArray(), GrantedBy = grantedBy }, cancellationToken);
+
+    public async Task<bool> LockOtherSuperAdminExistsAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        // Two statements: the check must start after the lock is held to see what the previous holder committed.
+        await ExecuteAsync("SELECT 1 FROM roles WHERE code = @Code FOR UPDATE", new { Code = Roles.SuperAdmin }, cancellationToken).ConfigureAwait(false);
+        return (await QueryAsync<bool>("""
+            SELECT EXISTS (
+              SELECT 1 FROM user_roles ur JOIN users u ON u.id = ur.user_id
+              WHERE ur.role_code = @Code AND ur.user_id <> @UserId AND u.status = 'active')
+            """, new { Code = Roles.SuperAdmin, UserId = userId }, cancellationToken).ConfigureAwait(false))[0];
+    }
 
     public Task SetUserStatusAsync(Guid userId, string status, CancellationToken cancellationToken) =>
         ExecuteAsync("UPDATE users SET status = @Status WHERE id = @Id AND status <> 'deleted'", new { Id = userId, Status = status }, cancellationToken);
@@ -82,7 +94,7 @@ public sealed class AdminWriteRepository(DbSession session) : IAdminWriteReposit
               SELECT 1 FROM verification_documents d
               JOIN verification_applications a ON a.id = d.application_id
               JOIN evidence_types e ON e.id = d.evidence_type_id
-              WHERE a.provider_id = @Id AND e.code = 'pm_vishwakarma_certificate')
+              WHERE a.provider_id = @Id AND e.code = 'pm_vishwakarma_certificate' AND d.removed_at IS NULL)
             """, new { Id = providerId }, cancellationToken).ConfigureAwait(false))[0];
 
     public Task SetPmVishwakarmaAsync(Guid providerId, Guid? adminId, DateTimeOffset? verifiedAt, CancellationToken cancellationToken) =>
@@ -90,6 +102,130 @@ public sealed class AdminWriteRepository(DbSession session) : IAdminWriteReposit
             UPDATE providers SET pm_vishwakarma_verified_at = @At, pm_vishwakarma_verified_by = @AdminId, version = version + 1
             WHERE id = @Id
             """, new { Id = providerId, AdminId = adminId, At = verifiedAt }, cancellationToken);
+
+    public async Task<(string AccountType, string? BusinessName, string? TeamSizeBand)?> GetAccountTypeAsync(Guid providerId,
+        CancellationToken cancellationToken)
+    {
+        var rows = await QueryAsync<AccountTypeRow>("""
+            SELECT account_type AS AccountType, business_name AS BusinessName, team_size_band AS TeamSizeBand
+            FROM providers WHERE id = @Id AND deleted_at IS NULL
+            """, new { Id = providerId }, cancellationToken).ConfigureAwait(false);
+        return rows.Count == 0 ? null : (rows[0].AccountType, rows[0].BusinessName, rows[0].TeamSizeBand);
+    }
+
+    public Task ChangeAccountTypeAsync(Guid providerId, string accountType, string? businessName, string? teamSizeBand, DateTimeOffset now,
+        CancellationToken cancellationToken) =>
+        ExecuteAsync("""
+            UPDATE providers SET account_type = @Type, team_size_band = @Band, business_name = COALESCE(@Name, business_name),
+                   business_terms_accepted_at = CASE WHEN @Type = 'business' THEN @Now END, version = version + 1
+            WHERE id = @Id;
+            UPDATE bookings SET start_code = NULL, start_attempts = 0
+            WHERE provider_id = @Id AND status = 'confirmed' AND start_code IS NOT NULL AND @Type = 'individual';
+            """, new { Id = providerId, Type = accountType, Name = businessName, Band = teamSizeBand, Now = now }, cancellationToken);
+
+    public async Task<AccountTypeRequestState?> LockAccountTypeRequestAsync(Guid requestId, CancellationToken cancellationToken) =>
+        (await QueryAsync<RequestStateRow>("""
+            SELECT r.id AS Id, r.provider_id AS ProviderId, p.user_id AS ProviderUserId, r.requested_type AS RequestedType,
+                   r.business_name AS BusinessName, r.team_size_band AS TeamSizeBand, r.status AS Status
+            FROM account_type_requests r JOIN providers p ON p.id = r.provider_id
+            WHERE r.id = @Id
+            FOR UPDATE OF r
+            """, new { Id = requestId }, cancellationToken).ConfigureAwait(false))
+        .Select(r => new AccountTypeRequestState(r.Id, r.ProviderId, r.ProviderUserId, r.RequestedType, r.BusinessName, r.TeamSizeBand, r.Status))
+        .FirstOrDefault();
+
+    public Task DecideAccountTypeRequestAsync(Guid requestId, bool approved, Guid adminId, string? reason, DateTimeOffset now,
+        CancellationToken cancellationToken) =>
+        ExecuteAsync("""
+            UPDATE account_type_requests SET status = @Status, decided_by = @AdminId, decided_at = @Now, decision_reason = @Reason
+            WHERE id = @Id AND status = 'pending'
+            """, new { Id = requestId, Status = approved ? "approved" : "rejected", AdminId = adminId, Reason = reason, Now = now },
+            cancellationToken);
+
+    public async Task<(long? VisitFeePaise, long? WaivedAbovePaise, bool RequestWaiting, Guid UserId)?> LockVisitFeeAsync(Guid providerId,
+        CancellationToken cancellationToken)
+    {
+        var rows = await QueryAsync<VisitFeeRow>("""
+            SELECT p.visit_fee_paise AS VisitFeePaise, p.visit_fee_waived_above_paise AS WaivedAbovePaise, p.user_id AS UserId,
+                   EXISTS (SELECT 1 FROM visit_fee_requests r WHERE r.provider_id = p.id AND r.status = 'pending') AS RequestWaiting
+            FROM providers p WHERE p.id = @Id AND p.deleted_at IS NULL
+            FOR UPDATE OF p
+            """, new { Id = providerId }, cancellationToken).ConfigureAwait(false);
+        return rows.Count == 0 ? null : (rows[0].VisitFeePaise, rows[0].WaivedAbovePaise, rows[0].RequestWaiting, rows[0].UserId);
+    }
+
+    public Task SetVisitFeeAsync(Guid providerId, long? visitFeePaise, long? waivedAbovePaise, CancellationToken cancellationToken) =>
+        ExecuteAsync("UPDATE providers SET visit_fee_paise = @Fee, visit_fee_waived_above_paise = @Waiver WHERE id = @Id",
+            new { Id = providerId, Fee = visitFeePaise, Waiver = waivedAbovePaise }, cancellationToken);
+
+    private sealed class VisitFeeRow
+    {
+        public long? VisitFeePaise { get; set; }
+        public long? WaivedAbovePaise { get; set; }
+        public Guid UserId { get; set; }
+        public bool RequestWaiting { get; set; }
+    }
+
+    public async Task<VisitFeeRequestState?> LockVisitFeeRequestAsync(Guid requestId, CancellationToken cancellationToken) =>
+        (await QueryAsync<VisitFeeStateRow>("""
+            SELECT r.id AS Id, r.provider_id AS ProviderId, p.user_id AS ProviderUserId, r.visit_fee_paise AS VisitFeePaise,
+                   r.waived_above_paise AS WaivedAbovePaise, r.status AS Status, p.visit_fee_paise AS CurrentVisitFeePaise,
+                   p.visit_fee_waived_above_paise AS CurrentWaivedAbovePaise
+            FROM visit_fee_requests r JOIN providers p ON p.id = r.provider_id
+            WHERE r.id = @Id
+            FOR UPDATE OF r, p
+            """, new { Id = requestId }, cancellationToken).ConfigureAwait(false))
+        .Select(r => new VisitFeeRequestState(r.Id, r.ProviderId, r.ProviderUserId, r.VisitFeePaise, r.WaivedAbovePaise, r.Status,
+            r.CurrentVisitFeePaise, r.CurrentWaivedAbovePaise))
+        .FirstOrDefault();
+
+    public async Task DecideVisitFeeRequestAsync(VisitFeeRequestState request, bool approved, Guid adminId, string? reason, DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (approved)
+        {
+            await ExecuteAsync("UPDATE providers SET visit_fee_paise = @Fee, visit_fee_waived_above_paise = @Waiver WHERE id = @Id",
+                new { Id = request.ProviderId, Fee = request.VisitFeePaise, Waiver = request.WaivedAbovePaise }, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        await ExecuteAsync("""
+            UPDATE visit_fee_requests SET status = @Status, decided_by = @AdminId, decided_at = @Now, decision_reason = @Reason
+            WHERE id = @Id AND status = 'pending'
+            """, new { request.Id, Status = approved ? "approved" : "rejected", AdminId = adminId, Reason = reason, Now = now },
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private sealed class VisitFeeStateRow
+    {
+        public Guid Id { get; set; }
+        public Guid ProviderId { get; set; }
+        public Guid ProviderUserId { get; set; }
+        public long? VisitFeePaise { get; set; }
+        public long? WaivedAbovePaise { get; set; }
+        public string Status { get; set; } = "";
+        public long? CurrentVisitFeePaise { get; set; }
+        public long? CurrentWaivedAbovePaise { get; set; }
+    }
+
+    private sealed class RequestStateRow
+    {
+        public Guid Id { get; set; }
+        public Guid ProviderId { get; set; }
+        public Guid ProviderUserId { get; set; }
+        public string RequestedType { get; set; } = "";
+        public string? BusinessName { get; set; }
+        public string? TeamSizeBand { get; set; }
+        public string Status { get; set; } = "";
+    }
+
+    private sealed class AccountTypeRow
+    {
+        public string AccountType { get; set; } = "";
+        public string? BusinessName { get; set; }
+        public string? TeamSizeBand { get; set; }
+    }
 
     public Task ReactivateProviderAsync(Guid providerId, CancellationToken cancellationToken) =>
         ExecuteAsync("""

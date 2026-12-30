@@ -5,7 +5,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { AddressForm } from "@/features/addresses";
 import { getAddresses } from "@/features/addresses/server";
 import { AFTER_LOGIN_PATH, CUSTOMER_ONBOARDING_PATH, LOGIN_PATH } from "@/features/auth";
-import { getCurrentUser } from "@/features/auth/server";
+import { requireSession } from "@/features/auth/server";
 import { citiesOf, localizedName } from "@/features/catalog";
 import { getRegions } from "@/features/catalog/server";
 import { MyReferral, WelcomeOffers } from "@/features/referrals/server";
@@ -16,11 +16,18 @@ import { OnboardingProgress } from "./onboarding-progress";
 
 /**
  * A new customer's first visit: about you (name, language, city, terms) → home address (optional) → welcome, with
- * the welcome offers and their invite code. Customers who have finished it are sent to their account.
+ * the welcome offers and their invite code. Customers who have finished it are sent to their account. next: the page
+ * they came from (a professional they were booking); they go back to it after the address.
  */
-export async function CustomerOnboardingView({ requestedStep }: { requestedStep?: string }) {
+export async function CustomerOnboardingView({
+  requestedStep,
+  next,
+}: {
+  requestedStep?: string;
+  next?: string;
+}) {
   const [user, regions, locale, t] = await Promise.all([
-    getCurrentUser(),
+    requireSession(),
     getRegions("customers"),
     getLocale(),
     getTranslations("customerOnboarding"),
@@ -31,7 +38,7 @@ export async function CustomerOnboardingView({ requestedStep }: { requestedStep?
   }
   const step = customerStep(user.needsOnboarding, requestedStep);
   if (!step) {
-    redirect({ href: AFTER_LOGIN_PATH, locale });
+    redirect({ href: next ?? AFTER_LOGIN_PATH, locale });
     return null;
   }
 
@@ -50,17 +57,18 @@ export async function CustomerOnboardingView({ requestedStep }: { requestedStep?
             cities={cities}
             displayName={user.displayName ?? ""}
             homeRegionId={user.homeRegionId}
+            next={next}
           />
         </Card>
       )}
 
-      {step === "address" && <AddressStep cities={cities} homeRegionId={user.homeRegionId} />}
+      {step === "address" && <AddressStep cities={cities} homeRegionId={user.homeRegionId} next={next} />}
 
       {step === "done" && (
         <>
           <Card className="flex flex-col gap-4 p-5 sm:p-6">
             <div className="flex items-start gap-3">
-              <CheckCircle2 className="size-8 shrink-0 text-success" aria-hidden="true" />
+              <CheckCircle2 className="size-8 shrink-0 text-success-strong" aria-hidden="true" />
               <StepHeading
                 title={t("done.heading", { name: user.displayName ?? "" })}
                 help={
@@ -88,16 +96,18 @@ export async function CustomerOnboardingView({ requestedStep }: { requestedStep?
 async function AddressStep({
   cities,
   homeRegionId,
+  next,
 }: {
   cities: Awaited<ReturnType<typeof citiesOf>>;
   homeRegionId: string | null;
+  next?: string;
 }) {
   const [addresses, t, locale] = await Promise.all([
     getAddresses(),
     getTranslations("customerOnboarding.address"),
     getLocale(),
   ]);
-  const doneHref = { pathname: CUSTOMER_ONBOARDING_PATH, query: { step: "done" } };
+  const doneHref = next ?? `${CUSTOMER_ONBOARDING_PATH}?step=done`;
   const saved = addresses?.[0];
 
   return (
@@ -127,7 +137,7 @@ async function AddressStep({
         <AddressForm
           cities={cities}
           defaultRegionId={homeRegionId}
-          nextHref={`${CUSTOMER_ONBOARDING_PATH}?step=done`}
+          nextHref={doneHref}
           submitLabel={t("save")}
           actions={
             <Link href={doneHref} className={buttonVariants({ variant: "ghost", size: "lg" })}>

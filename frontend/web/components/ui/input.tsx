@@ -21,7 +21,7 @@ export function Input({ label, hint, error, prefix, id, className, required, ...
       <label htmlFor={inputId} className="text-sm font-medium text-foreground">
         {label}
         {required && (
-          <span className="text-danger" aria-hidden="true">
+          <span className="text-danger-strong" aria-hidden="true">
             {" "}
             *
           </span>
@@ -53,7 +53,7 @@ export function Input({ label, hint, error, prefix, id, className, required, ...
         </p>
       )}
       {error && (
-        <p id={errorId} role="alert" className="text-sm text-danger">
+        <p id={errorId} role="alert" className="text-sm text-danger-strong">
           {error}
         </p>
       )}

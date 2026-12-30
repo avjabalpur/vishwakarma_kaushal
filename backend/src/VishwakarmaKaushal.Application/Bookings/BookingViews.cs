@@ -1,3 +1,4 @@
+using VishwakarmaKaushal.Application.Commission;
 using VishwakarmaKaushal.Application.Common;
 using VishwakarmaKaushal.Application.Common.Abstractions;
 using VishwakarmaKaushal.Application.Reviews;
@@ -17,6 +18,8 @@ public sealed class BookingViews(
     IBookingRepository bookings,
     IBookingScheduleRepository schedule,
     BookingReviewing reviewing,
+    ICommissionRepository commission,
+    ProviderCommission providerCommission,
     IFileStorage files,
     IUnitOfWork unitOfWork,
     ICurrentUser currentUser,
@@ -33,12 +36,17 @@ public sealed class BookingViews(
         {
             var codeVisible = f.Detail.Status is BookingStatus.Confirmed or BookingStatus.InProgress;
             var reviews = await ReviewsAsync(f.Detail, ReviewAuthors.Customer, f.CustomerId, ct).ConfigureAwait(false);
-            return f.Detail with
+            var withWorker = WithWorker(f.Detail);
+            return withWorker with
             {
                 Viewer = "customer",
                 CustomerPhone = null,
                 ProviderPhone = shares ? f.Detail.ProviderPhone : null,
                 CompletionCode = codeVisible ? f.Detail.CompletionCode : null,
+                // The start code is for the worker at the door: shown once the customer has confirmed who is coming.
+                StartCode = f.Detail.Status == BookingStatus.Confirmed && withWorker.Worker?.Status == BookingWorkers.Confirmed
+                    ? f.Detail.StartCode : null,
+                WorkerHistory = null,
                 Reviews = reviews,
             };
         }
@@ -59,8 +67,16 @@ public sealed class BookingViews(
                 ongoing = await schedule.CountOngoingJobsAsync(f.Detail.ProviderId, date, f.Detail.Id, ct).ConfigureAwait(false);
             }
 
-            return f.Detail with
+            // The platform fee: the rule before accepting, what was charged once completed. Never shown to the customer.
+            var fee = f.Detail.Status == BookingStatus.Completed
+                ? await commission.GetBookingFeeAsync(f.Detail.Id, ct).ConfigureAwait(false) : null;
+            var rule = f.Detail.Status is BookingStatus.Requested or BookingStatus.Confirmed or BookingStatus.InProgress
+                ? await providerCommission.RuleAsync(f.Detail.ProviderAccountType, ct).ConfigureAwait(false) : null;
+
+            return WithWorker(f.Detail) with
             {
+                PlatformFee = fee,
+                FeeRule = rule,
                 FullSlots = fullSlots,
                 OngoingJobs = ongoing,
                 Viewer = "provider",
@@ -69,11 +85,30 @@ public sealed class BookingViews(
                 AddressLine = shares ? f.Detail.AddressLine : null,
                 Pincode = shares ? f.Detail.Pincode : null,
                 CompletionCode = null,
+                StartCode = null,
                 Reviews = reviews,
             };
         }
 
         return BookingErrors.NotFound;
+    }
+
+    /// <summary>
+    /// For a business booking: the current worker (the latest named; earlier ones were replaced or turned down) and how
+    /// many times the customer can still ask for someone else. Worker phone numbers are hidden once the booking ended.
+    /// </summary>
+    internal static BookingDetail WithWorker(BookingDetail detail)
+    {
+        if (detail.WorkerHistory is not { } history) return detail;
+        var open = BookingStatus.Active.Contains(detail.Status);
+        var shown = open ? history : history.Select(w => w with { Phone = null }).ToList();
+        var changes = history.Count(w => w.Status == BookingWorkers.ChangeRequested);
+        return detail with
+        {
+            Worker = shown.Count == 0 ? null : shown[^1],
+            WorkerChangesLeft = Math.Max(0, BookingWorkers.MaxChangeRequests - changes),
+            WorkerHistory = shown,
+        };
     }
 
     private Task<BookingReviewState> ReviewsAsync(BookingDetail detail, string viewer, Guid customerId, CancellationToken ct) =>
@@ -121,12 +156,16 @@ public sealed class BookingViews(
         var contentType = FileRules.DetectContentType(buffer.GetBuffer().AsSpan(0, (int)Math.Min(buffer.Length, 16)));
         if (contentType is null || !FileRules.PhotoTypes.Contains(contentType)) return BookingErrors.InvalidPhoto;
 
-        buffer.Position = 0;
-        var key = await files.SaveAsync(buffer, "bookings", ct).ConfigureAwait(false);
+        // The exact address is only shared after accepting, so a GPS location in the photo must not give it away.
+        var stripped = ImageMetadata.Strip(buffer.GetBuffer().AsSpan(0, (int)buffer.Length), contentType);
+        if (stripped is null) return BookingErrors.InvalidPhoto;
+
+        using var cleanPhoto = new MemoryStream(stripped, writable: false);
+        var key = await files.SaveAsync(cleanPhoto, "bookings", ct).ConfigureAwait(false);
         try
         {
             await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
-            await bookings.AddPhotoAsync(bookingId, userId, photoKind, key, contentType, buffer.Length, clock.UtcNow, ct).ConfigureAwait(false);
+            await bookings.AddPhotoAsync(bookingId, userId, photoKind, key, contentType, stripped.Length, clock.UtcNow, ct).ConfigureAwait(false);
             await transaction.CommitAsync(ct).ConfigureAwait(false);
         }
         catch

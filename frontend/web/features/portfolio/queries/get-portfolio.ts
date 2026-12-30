@@ -1,7 +1,9 @@
 import "server-only";
 import { connection } from "next/server";
+import { cache } from "react";
 import { publicApi } from "@/services/api/public-client";
 import { getServerApi } from "@/services/api/server-client";
+import { readOrThrow } from "@/services/api/unavailable";
 import type { PortfolioProject, PublicProviderProfile } from "../types/portfolio";
 
 /** The signed-in professional's projects (hidden ones included); null when unavailable. */
@@ -30,16 +32,12 @@ export async function getAdminPortfolio(providerId: string): Promise<PortfolioPr
 
 /**
  * An approved professional's public page (profile, services, published portfolio); null when not available. Read at
- * request time: the portfolio changes whenever the professional edits it.
+ * request time (once per request): the portfolio changes whenever the professional edits it. Throws when the API is
+ * unavailable.
  */
-export async function getPublicProfile(providerId: string): Promise<PublicProviderProfile | null> {
+export const getPublicProfile = cache(async (providerId: string): Promise<PublicProviderProfile | null> => {
   await connection();
-  try {
-    const { data } = await publicApi.GET("/api/v1/providers/{id}/profile", {
-      params: { path: { id: providerId } },
-    });
-    return data ?? null;
-  } catch {
-    return null;
-  }
-}
+  return readOrThrow(() =>
+    publicApi.GET("/api/v1/providers/{id}/profile", { params: { path: { id: providerId } } }),
+  );
+});

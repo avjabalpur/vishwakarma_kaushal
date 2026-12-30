@@ -1,0 +1,125 @@
+{
+  "title": "Payments to the platform",
+  "description": "The platform fee on your completed jobs, what you have paid, and when the next amount is due.",
+  "unavailable": "Your platform fee balance could not be loaded. Please try again.",
+  "blocked": "New bookings are paused: {amount} of platform fee is overdue. They resume as soon as it is paid.",
+  "dueSoon": "{amount} of platform fee is due by {date}. Pay on time to keep receiving new bookings.",
+  "banner": { "open": "See details" },
+  "summary": {
+    "balance": "You owe",
+    "owedToYou": "The platform owes you",
+    "overdue": "Overdue",
+    "nextDue": "Next amount due",
+    "by": "by {date}"
+  },
+  "howToPay": {
+    "title": "How to pay",
+    "fallback": "Contact support to pay your platform fee. We will share the payment details with you.",
+    "recorded": "Payments are added here once our team has recorded them."
+  },
+  "rule": {
+    "text": "Platform fee: {rate}% of the work amount on each completed job (the visit charge is not included), at least {min} and at most {max}. It is due {days} days after the job is completed.",
+    "textNoMax": "Platform fee: {rate}% of the work amount on each completed job (the visit charge is not included), at least {min}. It is due {days} days after the job is completed."
+  },
+  "ledger": {
+    "title": "Entries",
+    "empty": "No entries yet",
+    "emptyText": "The platform fee for each completed job, your payments and any credits will appear here.",
+    "emptyAdmin": "No entries yet.",
+    "reference": "Ref. {reference}",
+    "paidOn": "paid on {date}",
+    "dueOn": "due by {date}",
+    "reversed": "Reversed",
+    "recordedBy": "Recorded by {name}",
+    "bySystem": "Added automatically"
+  },
+  "kinds": {
+    "commission": "Platform fee",
+    "offer_credit": "Welcome offer credit",
+    "referral_credit": "Referral credit",
+    "payment": "Payment received",
+    "payout": "Paid to you",
+    "waiver": "Waived",
+    "adjustment": "Adjustment",
+    "reversal": "Reversal"
+  },
+  "methods": { "cash": "Cash", "upi": "UPI", "bank_transfer": "Bank transfer", "other": "Other" },
+  "record": {
+    "amount": "Amount (₹)",
+    "method": "Paid by",
+    "reference": "Reference",
+    "referenceHint": "UPI or bank reference, receipt number (optional).",
+    "paidOn": "Paid on",
+    "note": "Note (optional, the professional sees it)",
+    "payment": {
+      "open": "Record payment",
+      "title": "Record a payment from the professional",
+      "save": "Record payment"
+    },
+    "payout": {
+      "open": "Record payout",
+      "title": "Record money paid to the professional",
+      "save": "Record payout"
+    }
+  },
+  "correct": {
+    "open": "Correct balance",
+    "title": "Correct the balance",
+    "kind": "Correction",
+    "kinds": {
+      "waiver": "Waive an amount",
+      "add": "Add to what they owe",
+      "remove": "Take off what they owe"
+    },
+    "help": {
+      "waiver": "Forgives part of what they owe, e.g. as goodwill.",
+      "add": "Adds an amount that is due at once; it can pause their bookings straight away.",
+      "remove": "Reduces what they owe, e.g. to fix a mistake."
+    },
+    "amount": "Amount (₹)",
+    "reason": "Reason",
+    "reasonHint": "5 to 500 characters. The professional sees it.",
+    "save": "Save correction"
+  },
+  "reverse": {
+    "open": "Reverse",
+    "reason": "Why reverse this entry?",
+    "hint": "E.g. the booking was refunded after a complaint. The professional sees it.",
+    "confirm": "Reverse entry"
+  },
+  "admin": {
+    "title": "Commission",
+    "description": "What professionals owe the platform, what is overdue, and who has new bookings paused.",
+    "providerTitle": "Professional's commission",
+    "back": "All professionals",
+    "openProfile": "Open profile",
+    "unnamed": "No name yet",
+    "notFound": "This professional was not found, or you cannot see commission.",
+    "owes": "Owes",
+    "weOwe": "We owe",
+    "blockedSince": "Bookings paused since {date}",
+    "accountType": { "individual": "Individual", "business": "Business" },
+    "actions": "Record or correct",
+    "actionsNote": "Every entry is kept with your name, and the professional is told. Recording a payment resumes their bookings at once when nothing is overdue any more.",
+    "balancesTitle": "Professionals",
+    "empty": "No professionals here.",
+    "filters": { "owed": "Owe us", "overdue": "Overdue", "blocked": "Paused", "credit": "We owe" },
+    "totals": {
+      "owed": "Owed by professionals",
+      "overdue": "Overdue",
+      "blocked": "Professionals paused",
+      "credit": "Owed to professionals"
+    },
+    "months": {
+      "title": "Last six months",
+      "month": "Month",
+      "bookings": "Jobs",
+      "work": "Work value",
+      "commission": "Fee charged",
+      "credits": "Credits",
+      "collected": "Collected",
+      "paidOut": "Paid out",
+      "waived": "Waived"
+    }
+  }
+}

@@ -1,6 +1,7 @@
 using Dapper;
 using VishwakarmaKaushal.Application.Common;
 using VishwakarmaKaushal.Application.Feedback;
+using VishwakarmaKaushal.Infrastructure.Common;
 using VishwakarmaKaushal.Infrastructure.Persistence;
 
 namespace VishwakarmaKaushal.Infrastructure.Feedback;
@@ -16,31 +17,49 @@ public sealed class FeedbackRepository(DbSession session) : IFeedbackRepository
             """, new { feedback.Id, feedback.UserId, feedback.Kind, feedback.Message, feedback.Source, feedback.Now }, ct);
     }
 
-    public async Task<int> CountSinceAsync(Guid userId, DateTimeOffset since, CancellationToken ct) =>
-        (await QueryAsync<int>("SELECT count(*)::int FROM app_feedback WHERE user_id = @UserId AND created_at > @Since",
-            new { UserId = userId, Since = since }, ct).ConfigureAwait(false))[0];
-
-    public async Task<PagedResult<MyFeedback>> ListForUserAsync(Guid userId, PageRequest page, CancellationToken ct)
+    public async Task<int> CountSinceAsync(Guid userId, DateTimeOffset since, CancellationToken ct)
     {
+        // Locks the person's row so messages sent at once cannot pass the limit together.
+        await QueryAsync<Guid>("SELECT id FROM users WHERE id = @UserId FOR NO KEY UPDATE", new { UserId = userId }, ct).ConfigureAwait(false);
+        return (await QueryAsync<int>("SELECT count(*)::int FROM app_feedback WHERE user_id = @UserId AND created_at > @Since",
+            new { UserId = userId, Since = since }, ct).ConfigureAwait(false))[0];
+    }
+
+    public async Task<PagedResult<MyFeedback>> ListForUserAsync(Guid userId, ListQuery list, PageRequest page, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(list);
         ArgumentNullException.ThrowIfNull(page);
-        var rows = await QueryAsync<FeedbackRow>("""
+        var rows = await QueryAsync<FeedbackRow>($$"""
             SELECT id AS Id, kind AS Kind, message AS Message, source AS Source, status AS Status, admin_reply AS AdminReply,
                    replied_at AS RepliedAt, created_at AS CreatedAt, updated_at AS UpdatedAt, count(*) OVER () AS Total
             FROM app_feedback
-            WHERE user_id = @UserId
-            ORDER BY created_at DESC
+            WHERE user_id = @UserId AND (@Search::text IS NULL OR message ILIKE @Search OR admin_reply ILIKE @Search)
+            ORDER BY {{SqlSort.OrderBy(list.Sort, OwnColumns, "created_at DESC, id", "id")}}
             OFFSET @Skip LIMIT @Take
-            """, new { UserId = userId, page.Skip, Take = page.PageSize }, ct).ConfigureAwait(false);
+            """, new { UserId = userId, Search = SqlSort.Contains(list.Search), page.Skip, Take = page.PageSize }, ct).ConfigureAwait(false);
 
         var items = rows.Select(r => new MyFeedback(r.Id, r.Kind, r.Message, r.Source, r.Status, r.AdminReply,
             DbTime.ToOffset(r.RepliedAt), DbTime.ToOffset(r.CreatedAt))).ToList();
         return new PagedResult<MyFeedback>(items, page.Page, page.PageSize, rows.Count == 0 ? 0 : rows[0].Total);
     }
 
-    public async Task<PagedResult<AdminFeedback>> ListForAdminAsync(string? status, string? kind, PageRequest page, CancellationToken ct)
+    private static readonly Dictionary<string, string> OwnColumns = new()
     {
+        ["createdAt"] = "created_at",
+        ["repliedAt"] = "replied_at",
+    };
+
+    private static readonly Dictionary<string, string> AdminColumns = new()
+    {
+        ["createdAt"] = "f.created_at",
+        ["repliedAt"] = "f.replied_at",
+    };
+
+    public async Task<PagedResult<AdminFeedback>> ListForAdminAsync(string? status, string? kind, ListQuery list, PageRequest page, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(list);
         ArgumentNullException.ThrowIfNull(page);
-        var rows = await QueryAsync<FeedbackRow>("""
+        var rows = await QueryAsync<FeedbackRow>($$"""
             SELECT f.id AS Id, f.kind AS Kind, f.message AS Message, f.source AS Source, f.status AS Status,
                    f.admin_reply AS AdminReply, f.replied_at AS RepliedAt, COALESCE(ru.display_name, ru.phone_e164) AS RepliedByName,
                    f.user_id AS UserId, u.display_name AS UserName, u.phone_e164 AS UserPhone,
@@ -49,9 +68,10 @@ public sealed class FeedbackRepository(DbSession session) : IFeedbackRepository
             JOIN users u ON u.id = f.user_id
             LEFT JOIN users ru ON ru.id = f.replied_by
             WHERE (@Status::text IS NULL OR f.status = @Status) AND (@Kind::text IS NULL OR f.kind = @Kind)
-            ORDER BY f.created_at DESC
+              AND (@Search::text IS NULL OR f.message ILIKE @Search OR u.display_name ILIKE @Search OR u.phone_e164 LIKE @Digits)
+            ORDER BY {{SqlSort.OrderBy(list.Sort, AdminColumns, "f.created_at DESC, f.id", "f.id")}}
             OFFSET @Skip LIMIT @Take
-            """, new { Status = status, Kind = kind, page.Skip, Take = page.PageSize }, ct).ConfigureAwait(false);
+            """, new { Status = status, Kind = kind, Search = SqlSort.Contains(list.Search), Digits = SqlSort.Digits(list.Search), page.Skip, Take = page.PageSize }, ct).ConfigureAwait(false);
 
         var items = rows.Select(r => new AdminFeedback(r.Id, r.Kind, r.Message, r.Source, r.Status, r.AdminReply,
             DbTime.ToOffset(r.RepliedAt), r.RepliedByName, r.UserId, r.UserName, r.UserPhone, DbTime.ToOffset(r.CreatedAt),

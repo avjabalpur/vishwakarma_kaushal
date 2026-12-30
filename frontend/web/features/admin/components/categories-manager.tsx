@@ -12,6 +12,9 @@ import { useMutation } from "@/hooks/use-mutation";
 import { browserApi } from "@/services/api/browser-client";
 import { withCatalogRefresh } from "../lib/with-catalog-refresh";
 import type { AdminCategory } from "../types/admin";
+import { HindiReviewedCheckbox } from "./hindi-reviewed-checkbox";
+
+const MAX_SORT_ORDER = 10000;
 
 /** Trades with their services: rename in both languages, show/hide, reorder, and add new ones. */
 export function CategoriesManager({ categories }: { categories: AdminCategory[] }) {
@@ -87,8 +90,16 @@ function CategoryEditor({ category }: { category: AdminCategory }) {
   const [nameEn, setNameEn] = useState(category.nameEn);
   const [nameHi, setNameHi] = useState(category.nameHi);
   const [sortOrder, setSortOrder] = useState(String(category.sortOrder));
+  const [hindiReviewed, setHindiReviewed] = useState(false);
   const { run, pending, error } = useMutation();
-  const update = (body: { nameEn?: string; nameHi?: string; sortOrder?: number; isActive?: boolean }) =>
+  const orderValid = /^\d+$/.test(sortOrder.trim()) && Number(sortOrder) <= MAX_SORT_ORDER;
+  const update = (body: {
+    nameEn?: string;
+    nameHi?: string;
+    sortOrder?: number;
+    isActive?: boolean;
+    hindiReviewed?: boolean;
+  }) =>
     run(() =>
       withCatalogRefresh(
         browserApi.PUT("/api/v1/admin/categories/{id}", { params: { path: { id: category.id } }, body }),
@@ -100,7 +111,7 @@ function CategoryEditor({ category }: { category: AdminCategory }) {
       className="flex flex-col gap-2"
       onSubmit={(event) => {
         event.preventDefault();
-        void update({ nameEn, nameHi, sortOrder: Number(sortOrder) || 0 });
+        if (orderValid) void update({ nameEn, nameHi, sortOrder: Number(sortOrder), hindiReviewed });
       }}
     >
       <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -115,9 +126,13 @@ function CategoryEditor({ category }: { category: AdminCategory }) {
           label={t("sortOrder")}
           inputMode="numeric"
           value={sortOrder}
+          error={orderValid ? undefined : t("invalidOrder", { max: MAX_SORT_ORDER })}
           onChange={(e) => setSortOrder(e.target.value)}
         />
       </div>
+      {!category.hindiReviewed && (
+        <HindiReviewedCheckbox checked={hindiReviewed} onChange={setHindiReviewed} />
+      )}
       {error && <FormMessage tone="error">{error}</FormMessage>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" size="sm" loading={pending}>

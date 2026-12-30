@@ -50,6 +50,9 @@ public interface IAddressRepository
 {
     Task<IReadOnlyList<AddressDto>> ListAsync(Guid userId, CancellationToken ct);
 
+    /// <summary>Locks the user until the transaction ends, so changes to their addresses happen one at a time.</summary>
+    Task LockOwnerAsync(Guid userId, CancellationToken ct);
+
     Task<int> CountAsync(Guid userId, CancellationToken ct);
 
     /// <summary>The live city's names, or null when the region is not a live city.</summary>

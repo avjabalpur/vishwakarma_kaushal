@@ -53,6 +53,15 @@ public sealed record QuotationAnswerRequest(bool Accept);
 /// <summary>Code: the 4-digit code shown in the customer's booking.</summary>
 public sealed record CompleteBookingRequest(string? Code);
 
+/// <summary>Code: the customer's 4-digit start code; required for a business account, not used otherwise.</summary>
+public sealed record StartBookingRequest(string? Code);
+
+/// <summary>The worker a business will send: name (2-100 characters) and mobile number. Shown to the customer.</summary>
+public sealed record AssignWorkerRequest(string? Name, string? Phone);
+
+/// <summary>Confirm the worker, or (false) ask for someone else with an optional reason (up to 300 characters).</summary>
+public sealed record WorkerAnswerRequest(bool Confirm, string? Note = null);
+
 /// <summary>
 /// Bookings: a customer books one professional's service; the price is agreed in the booking (listed fixed price or
 /// the professional's quotation). Both sides open the booking at /bookings/{id}; each action checks who is asking.
@@ -74,10 +83,13 @@ internal static class BookingEndpoints
             .WithSummary("Books a professional's service (from search) at one of your saved addresses, for every time that suits you. "
                 + "The professional accepts one of them, declines, or suggests another time before the answer deadline.");
 
-        api.MapGet("/me/bookings", (bool? past, int? page, CustomerBookings c, CancellationToken ct) => c.ListAsync(past != true, page, ct))
+        api.MapGet("/me/bookings", (bool? past, string? search, string? sort, string? dir, int? page, int? pageSize, PaginationPolicy paging,
+                CustomerBookings c, CancellationToken ct) =>
+                c.ListAsync(past != true, ListSorts.MyBookings.Query(search, sort, dir), paging.Request(page, pageSize), ct))
             .WithTags("Bookings")
             .RequireAuthorization()
-            .WithSummary("Your bookings as a customer: open ones (soonest first) or, with past=true, finished and cancelled ones.");
+            .WithSummary("Your bookings as a customer: open ones (soonest first) or, with past=true, finished and cancelled ones. "
+                + "search: booking code, service, professional, city or area; sort: scheduled, createdAt, total or code, dir: asc or desc.");
 
         bookings.MapPost("/{id:guid}/cancel", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, BookingReasonRequest b,
                 CustomerBookings c, HttpContext http, CancellationToken ct) => NoContentOr(await c.CancelAsync(id, b.Reason, ct), http))
@@ -105,15 +117,17 @@ internal static class BookingEndpoints
                 + "available, busy (full), blocked (away) or past.");
 
         // professional
-        api.MapGet("/me/provider/bookings", async Task<Results<Ok<PagedResult<BookingListItem>>, ProblemHttpResult>> (bool? past, int? page,
-                ProviderBookings p, HttpContext http, CancellationToken ct) =>
+        api.MapGet("/me/provider/bookings", async Task<Results<Ok<PagedResult<BookingListItem>>, ProblemHttpResult>> (bool? past,
+                string? search, string? sort, string? dir, int? page, int? pageSize, PaginationPolicy paging, ProviderBookings p, HttpContext http,
+                CancellationToken ct) =>
             {
-                var result = await p.ListAsync(past != true, page, ct);
+                var result = await p.ListAsync(past != true, ListSorts.MyBookings.Query(search, sort, dir), paging.Request(page, pageSize), ct);
                 return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Error!.ToProblem(http);
             })
             .WithTags("Bookings")
             .RequirePermission(Permissions.BookingFulfil)
-            .WithSummary("Your bookings as a professional: open ones (soonest first) or, with past=true, finished ones.");
+            .WithSummary("Your bookings as a professional: open ones (soonest first) or, with past=true, finished ones. "
+                + "search: booking code, service, customer, city or area; sort: scheduled, createdAt, total or code, dir: asc or desc.");
 
         bookings.MapPost("/{id:guid}/accept", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, AcceptBookingRequest b,
                 ProviderBookings p, HttpContext http, CancellationToken ct) => NoContentOr(await p.AcceptAsync(id, b.TimeSlot, ct), http))
@@ -160,10 +174,19 @@ internal static class BookingEndpoints
             .RequirePermission(Permissions.BookingFulfil)
             .WithSummary("Professional: cancels an accepted booking before starting (reason required).");
 
-        bookings.MapPost("/{id:guid}/start", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, ProviderBookings p, HttpContext http,
-                CancellationToken ct) => NoContentOr(await p.StartAsync(id, ct), http))
+        bookings.MapPost("/{id:guid}/start", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, [FromBody] StartBookingRequest? b,
+                ProviderBookings p, HttpContext http, CancellationToken ct) => NoContentOr(await p.StartAsync(id, b?.Code, ct), http))
             .RequirePermission(Permissions.BookingFulfil)
-            .WithSummary("Professional: has arrived and starts the visit or work.");
+            .WithSummary("Professional: has arrived and starts the visit or work. A business needs a confirmed worker and the customer's start code.");
+
+        bookings.MapPut("/{id:guid}/worker", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, AssignWorkerRequest b,
+                ProviderBookings p, HttpContext http, CancellationToken ct) => NoContentOr(await p.AssignWorkerAsync(id, b.Name, b.Phone, ct), http))
+            .RequirePermission(Permissions.BookingFulfil)
+            .WithSummary("Business: names (or replaces) the worker it will send, after accepting and before starting. The customer confirms.");
+
+        bookings.MapPost("/{id:guid}/worker/answer", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, WorkerAnswerRequest b,
+                CustomerBookings c, HttpContext http, CancellationToken ct) => NoContentOr(await c.RespondToWorkerAsync(id, b.Confirm, b.Note, ct), http))
+            .WithSummary("Customer: confirms the worker the business named, or asks for someone else (up to 3 times).");
 
         bookings.MapPost("/{id:guid}/quotation", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, QuotationRequest b,
                 ProviderBookings p, HttpContext http, CancellationToken ct) =>
@@ -215,6 +238,39 @@ internal static class BookingEndpoints
 
         bookings.MapGet("/{id:guid}/photos/{fileId:guid}", OpenPhotoAsync)
             .WithSummary("A photo of the booking, for its customer and professional only.");
+
+        // Admins: every booking, with contacts and history; cancel an open one.
+        var admin = api.MapGroup("/admin/bookings").WithTags("Admin").RequirePermission(Permissions.BookingManage);
+
+        admin.MapGet("", (string? status, string? search, string? view, string? sort, string? dir, int? page, int? pageSize,
+                PaginationPolicy paging, AdminBookings b, CancellationToken ct) =>
+                b.ListAsync(status, view, ListSorts.Bookings.Query(search, sort, dir), paging.Request(page, pageSize), ct))
+            .WithSummary("Bookings, a page at a time. view: current (in progress, or due today or overdue), upcoming (later days) or past "
+                + "(closed), sorted by schedule; none: every booking, newest first. status: requested, confirmed, in_progress, completed, "
+                + "declined, cancelled or expired. search: booking code, phone number (last digits) or part of a name. sort (replaces the view's order): scheduled, "
+                + "createdAt, total or code; dir: asc or desc.");
+
+        admin.MapGet("/counts", (AdminBookings b, CancellationToken ct) => b.CountsAsync(ct))
+            .WithSummary("How many bookings are current, upcoming, past and overdue (India's date).");
+
+        admin.MapGet("/{id:guid}", async Task<Results<Ok<AdminBookingView>, ProblemHttpResult>> (Guid id, AdminBookings b, HttpContext http,
+                CancellationToken ct) => Respond(await b.GetAsync(id, ct), http))
+            .WithSummary("One booking with both sides' contacts, the full address and its status history (never the completion code).");
+
+        admin.MapGet("/{id:guid}/photos/{fileId:guid}", async Task<Results<FileStreamHttpResult, ProblemHttpResult>> (Guid id, Guid fileId,
+                AdminBookings b, HttpContext http, CancellationToken ct) =>
+            {
+                var result = await b.OpenPhotoAsync(id, fileId, ct);
+                if (result.IsFailure) return result.Error!.ToProblem(http);
+                http.Response.Headers.CacheControl = "private, max-age=3600";
+                http.Response.Headers.XContentTypeOptions = "nosniff";
+                return TypedResults.File(result.Value.Content, result.Value.ContentType);
+            })
+            .WithSummary("A photo of the booking.");
+
+        admin.MapPost("/{id:guid}/cancel", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, BookingReasonRequest b,
+                AdminBookings m, HttpContext http, CancellationToken ct) => NoContentOr(await m.CancelAsync(id, b.Reason, ct), http))
+            .WithSummary("Cancels a requested, confirmed or in-progress booking. Both sides are notified with the reason. Audited.");
 
         return api;
     }

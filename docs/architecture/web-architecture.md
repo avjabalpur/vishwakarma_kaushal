@@ -196,7 +196,7 @@ Each area has its **own layout and navigation**:
 | Auth | `(auth)` | Minimal, centred card | Signed-out users |
 | Customer | `customer/` | Customer shell + bottom navigation on mobile | `customer` role |
 | Provider | `provider/` | Professional shell + bottom navigation | `provider` role |
-| Admin | `admin/` | Admin shell with side navigation; `noindex` | `admin` role |
+| Admin | `admin/` | Admin shell with side navigation; `noindex` | Any administration permission; roles and settings changes: Super Admin |
 
 Admin lives inside the same app for now (per `CLAUDE.md`). Moving it to `admin.vishwakarmakaushal.com` later only needs a host rewrite in `proxy.ts`; the code stays where it is.
 
@@ -240,7 +240,7 @@ frontend/web/
 ├── components/
 │   ├── ui/                      # Button, Input, Card, Badge, Dialog … (shadcn-based)
 │   ├── layout/                  # SiteHeader, MobileNavigation, SiteFooter, AreaShell
-│   └── shared/                  # SectionHeading, EmptyState, LanguageSwitcher, DemoBadge
+│   └── shared/                  # SectionHeading, EmptyState, LanguageSwitcher
 │
 ├── features/                    # one folder per product capability; see web-feature-structure.md
 │   ├── home/                    # hero, how it works, why us, provider CTA
@@ -360,6 +360,7 @@ Regenerate the types with `pnpm api:types` whenever the backend contract changes
 | **Read data to render a page** | Server Component → `getServerApi()` | Provider profile page, provider dashboard |
 | **Submit a form** | **Server Action** → `getServerApi()`, then revalidate or redirect | Save onboarding step, approve application |
 | **Interactive client data** (live filters, polling, login) | **TanStack Query** / direct call → `browserApi` | Admin queue auto-refresh, search-as-you-type, OTP login |
+| **Long lists** (infinite scroll) | Server Component renders page 1; `InfiniteList` (`components/shared/infinite-list.tsx`) calls a **Server Action** bound to the list's filters for page 2, 3, … when the user nears the end (IntersectionObserver, with a "Load more" button for keyboard users). The action returns the rendered items (the same `<XItems>` server component as page 1) and `hasMore`. The web sends no page size: the API's `PaginationPolicy` decides. Filters, search and sort stay in the URL (`search`, `sort`, `dir`; `lib/list-query.ts`) and go to the API, so every page is filtered and ordered on the server; the list gets a `key` from them so a new search starts at page 1. Admin lists, the customer's and professional's bookings, own feedback, public search results and the commission ledgers show search and a "Sort by" menu (a professional's public reviews: sort only, by leaving out `searchHint`; a list whose own order has a clear name passes it as `defaultLabel`, e.g. "Recommended") (`ListToolbar` / `SortSelect` in `components/shared`, choices per list in `lib/sort-options.ts`, matching the API's `ListSorts`) | Every admin list, bookings, notifications, feedback, search results |
 
 ```mermaid
 sequenceDiagram
@@ -527,7 +528,7 @@ Semantic aliases (`--color-primary`, `--color-ring` …) map onto these so shadc
 |---|---|---|---|
 | **Primitives** | `components/ui/` | No | `Button`, `Input`, `Select`, `Card`, `Badge`, `Dialog`, `Sheet` |
 | **Layout** | `components/layout/` | Only brand and navigation | `SiteHeader`, `MobileNavigation`, `SiteFooter`, `AreaShell` |
-| **Shared** | `components/shared/` | Generic app patterns | `SectionHeading`, `EmptyState`, `LanguageSwitcher`, `DemoBadge` |
+| **Shared** | `components/shared/` | Generic app patterns | `SectionHeading`, `EmptyState`, `LanguageSwitcher` |
 | **Feature** | `features/*/components/` | Yes | `ServiceCategoryCard`, `ProviderCard`, `OnboardingStepper` |
 
 ### 13.3 Component patterns
@@ -581,18 +582,17 @@ Every data-driven screen handles all four states:
 | **Error** | Route-level `error.tsx` with a retry button; API errors mapped to translated messages; `global-error.tsx` as a last resort |
 | **Success** | Clear confirmation (toast or inline message), and focus moved to the confirmation for screen readers |
 
+Queries that a page depends on use `readOrThrow` (`services/api/unavailable.ts`): null means the API said there is nothing; a failing API throws and the area's `error.tsx` offers "Try again". Pages that need the user call `requireSession()`, so nobody is sent to sign-in because the API is down; `getCurrentUser()` is for parts that can do without.
+
 `not-found.tsx` handles unknown routes and records the user isn't allowed to see. Technical details (stack traces, raw API errors) are never shown to users.
 
 ---
 
 ## 16. Demo data
 
-The first milestone shows featured professionals before the backend exists. To avoid misleading anyone:
+The site shows no demo content (decision 2026-12-30). The home page's professionals are real: approved, bookable, best rated first (`GET /api/v1/providers/featured`), and the section is hidden while there are none.
 
-- Demo data lives only in `features/*/data/demo-*.ts` and is **never imported by `services/api/`**.
-- Every demo record has `isDemo: true`. `ProviderCard` shows a visible **"Demo profile"** badge (`DemoBadge`) and **never** a "Verified" badge for demo data.
-- Demo names, photos and phone numbers are clearly fictional. Photos are illustrations or licensed stock, never real people's photos presented as providers.
-- A feature flag (`NEXT_PUBLIC_SHOW_DEMO_CONTENT`) switches demo sections off once real data exists.
+If demo content is ever needed again, label it clearly, keep it out of `services/api`, and never show it as verified.
 
 ---
 
@@ -634,7 +634,7 @@ The first milestone shows featured professionals before the backend exists. To a
 ### SEO
 
 - `generateMetadata` on every public page: title, description, Open Graph and Twitter images, canonical URL, `hreflang` alternates.
-- `app/sitemap.ts` lists public pages and approved provider profiles; `app/robots.ts` blocks `/customer`, `/provider`, `/admin`, `/api`.
+- `app/sitemap.ts` lists the public pages in both languages (not professionals' pages: the API has no public list of them); `app/robots.ts` blocks `/customer`, `/provider`, `/admin`, `/api`.
 - Structured data (JSON-LD) for the organisation and service categories. Provider-level structured data only for **real, approved** providers, never demo data.
 - Semantic headings (one `h1` per page) and descriptive link text.
 
@@ -695,7 +695,6 @@ Test principles:
 | `NEXT_PUBLIC_API_BASE_URL` | Yes | Public .NET API address used by the browser |
 | `ACCESS_COOKIE_NAME` / `REFRESH_COOKIE_NAME` | No | Names of the API's token cookies (`vk_at`, `vk_rt`), used by `getServerApi()` and `proxy.ts` |
 | `NEXT_PUBLIC_SITE_URL` | Yes | Canonical URLs, Open Graph, sitemap |
-| `NEXT_PUBLIC_SHOW_DEMO_CONTENT` | Yes | Toggle demo sections |
 
 | Environment | Notes |
 |---|---|

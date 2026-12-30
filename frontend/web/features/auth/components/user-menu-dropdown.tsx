@@ -149,7 +149,7 @@ export function UserMenuDropdown({
           }
         }}
         className={cn(
-          "flex h-11 items-center gap-2 rounded-full border border-border bg-surface py-1 pr-2 pl-1 text-sm font-semibold text-foreground transition-colors hover:border-primary/30 hover:bg-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+          "flex size-11 items-center justify-center gap-2 rounded-full border border-border bg-surface text-sm font-semibold text-foreground transition-colors hover:border-primary/30 hover:bg-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:w-auto sm:py-1 sm:pr-2 sm:pl-1",
           open && "border-primary/30 bg-background",
         )}
       >
@@ -158,7 +158,7 @@ export function UserMenuDropdown({
         <ChevronDown
           aria-hidden="true"
           className={cn(
-            "size-4 text-muted-foreground transition-transform motion-reduce:transition-none",
+            "hidden size-4 text-muted-foreground transition-transform motion-reduce:transition-none sm:block",
             open && "rotate-180",
           )}
         />
@@ -171,7 +171,7 @@ export function UserMenuDropdown({
           role="menu"
           aria-labelledby={triggerId}
           onKeyDown={onMenuKeyDown}
-          className="absolute top-full right-0 z-50 mt-2 w-72 origin-top-right rounded-2xl border border-border bg-surface p-2 shadow-(--shadow-popover) motion-safe:animate-menu-in"
+          className="absolute top-full right-0 z-50 mt-2 w-72 max-w-[calc(100vw-5rem)] origin-top-right rounded-2xl border border-border bg-surface p-2 shadow-(--shadow-popover) motion-safe:animate-menu-in"
         >
           <div className="flex items-center gap-3 rounded-xl bg-background px-3 py-3">
             <Avatar initials={initials} size="lg" />
@@ -221,7 +221,7 @@ export function UserMenuDropdown({
               tabIndex={-1}
               disabled={pending}
               onClick={signOut}
-              className={cn(itemClass, "text-danger disabled:opacity-60 [&>svg]:text-danger")}
+              className={cn(itemClass, "text-danger-strong disabled:opacity-60 [&>svg]:text-danger-strong")}
             >
               <LogOut />
               {t("signOut")}

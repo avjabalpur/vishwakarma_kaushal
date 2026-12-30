@@ -338,13 +338,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Approved professionals for a service or trade (categoryId) in a live city (regionId), 20 per page. PM Vishwakarma confirmed first, then rating and distance. Empty when the city or service is not available. */
+        /** Approved professionals for a service or trade (categoryId) in a live city (regionId), a page at a time. PM Vishwakarma confirmed first, then rating and distance. Empty when the city or service is not available. search: name or business name; sort: rating, price, distance, experience or jobs, dir: asc or desc. */
         get: {
             parameters: {
                 query: {
                     categoryId: string;
                     regionId: string;
+                    search?: string;
+                    sort?: string;
+                    dir?: string;
                     page?: number | string;
+                    pageSize?: number | string;
                 };
                 header?: never;
                 path?: never;
@@ -359,6 +363,42 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["ProviderSearchResult"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/providers/featured": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Up to 4 approved professionals who can be booked now, best rated first, for the home page. Empty when there are none. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FeaturedProvider"][];
                     };
                 };
             };
@@ -676,12 +716,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Your bookings as a customer: open ones (soonest first) or, with past=true, finished and cancelled ones. */
+        /** Your bookings as a customer: open ones (soonest first) or, with past=true, finished and cancelled ones. search: booking code, service, professional, city or area; sort: scheduled, createdAt, total or code, dir: asc or desc. */
         get: {
             parameters: {
                 query?: {
                     past?: boolean;
+                    search?: string;
+                    sort?: string;
+                    dir?: string;
                     page?: number | string;
+                    pageSize?: number | string;
                 };
                 header?: never;
                 path?: never;
@@ -756,12 +800,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Your bookings as a professional: open ones (soonest first) or, with past=true, finished ones. */
+        /** Your bookings as a professional: open ones (soonest first) or, with past=true, finished ones. search: booking code, service, customer, city or area; sort: scheduled, createdAt, total or code, dir: asc or desc. */
         get: {
             parameters: {
                 query?: {
                     past?: boolean;
+                    search?: string;
+                    sort?: string;
+                    dir?: string;
                     page?: number | string;
+                    pageSize?: number | string;
                 };
                 header?: never;
                 path?: never;
@@ -835,11 +883,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** What customers said about an approved professional: published reviews, newest first, 10 per page. Only the customer's first name is shown. */
+        /** What customers said about an approved professional: published reviews, newest first, a page at a time. Only the customer's first name is shown. sort: createdAt or rating, dir: asc or desc. */
         get: {
             parameters: {
                 query?: {
+                    sort?: string;
+                    dir?: string;
                     page?: number | string;
+                    pageSize?: number | string;
                 };
                 header?: never;
                 path: {
@@ -910,12 +961,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Users, newest first. search: phone digits or name; sort: createdAt, name, phone or lastLogin; dir: asc or desc. */
         get: {
             parameters: {
                 query?: {
                     search?: string;
                     role?: string;
                     status?: string;
+                    sort?: string;
+                    dir?: string;
                     page?: number | string;
                     pageSize?: number | string;
                 };
@@ -1359,7 +1413,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Professionals, newest first. followUp: fee_pending or kit_pending. */
+        /** Professionals, newest first. search: phone digits, name or business name; followUp: fee_pending or kit_pending; sort: createdAt, name, approvedAt or city; dir: asc or desc. */
         get: {
             parameters: {
                 query?: {
@@ -1368,6 +1422,8 @@ export interface paths {
                     regionId?: string;
                     categoryId?: string;
                     followUp?: string;
+                    sort?: string;
+                    dir?: string;
                     page?: number | string;
                     pageSize?: number | string;
                 };
@@ -1507,6 +1563,252 @@ export interface paths {
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/providers/{id}/account-type": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Switches a professional between individual and business (with business name, team size band and the owner's acceptance of responsibility). Audited; the professional is notified with the reason. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AccountTypeChangeRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/providers/{id}/visit-fee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Changes a professional's visit charge directly (paise; null: free visits), with a reason they see. Refused while a request is waiting. Audited. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VisitFeeChangeAdminRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/account-type-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Professionals' requests to switch individual/business. Default: waiting ones, oldest first; status filters. search: name, business name or phone; sort: createdAt, decidedAt or name; dir: asc or desc. */
+        get: {
+            parameters: {
+                query?: {
+                    status?: string;
+                    search?: string;
+                    sort?: string;
+                    dir?: string;
+                    page?: number | string;
+                    pageSize?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfAdminAccountTypeRequest"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/account-type-requests/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approves (the switch applies) or rejects (reason required) a professional's account type request. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AccountTypeRequestDecisionRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/visit-fee-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Professionals' requests to change their visit charge. Default: waiting ones, oldest first; status filters. search: name, business name or phone; sort: createdAt, decidedAt or name; dir: asc or desc. */
+        get: {
+            parameters: {
+                query?: {
+                    status?: string;
+                    search?: string;
+                    sort?: string;
+                    dir?: string;
+                    page?: number | string;
+                    pageSize?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfAdminVisitFeeRequest"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/visit-fee-requests/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approves (the new visit charge applies to new bookings) or rejects (reason required) a visit charge request. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AccountTypeRequestDecisionRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -2138,10 +2440,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** The audit log, newest first. search: action, entity, entity id, or the phone digits or name of who did it or whom it affected; sort: occurredAt or action; dir: asc or desc. */
         get: {
             parameters: {
                 query?: {
                     entityType?: string;
+                    search?: string;
+                    sort?: string;
+                    dir?: string;
                     page?: number | string;
                     pageSize?: number | string;
                 };
@@ -2252,7 +2558,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Profile, city (or GPS point) and travel distance. */
+        /** Profile, city (or GPS point), travel distance, and individual or business account (business name, team size band, terms). */
         put: {
             parameters: {
                 query?: never;
@@ -2277,6 +2583,156 @@ export interface paths {
         };
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/provider/account-type-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approved professionals: asks our team to switch between individual and business. One request waits at a time. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AccountTypeRequestBody"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /** Withdraws the account type request still waiting for our team. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/provider/visit-fee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Before approval: sets the visit charge for every booking (null: free visits) and the work amount above which it is not charged (paise). After approval send a request. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VisitFeeRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/provider/visit-fee-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approved professionals: asks our team to change the visit charge, with the reason. One request waits at a time. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VisitFeeChangeRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /** Withdraws the visit charge request still waiting for our team. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -2863,11 +3319,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Applications waiting for a decision (oldest first), or all with the given status. */
+        /** Applications waiting for a decision (oldest first), or all with the given status. search: name or phone; sort: submittedAt, createdAt or name; dir: asc or desc. */
         get: {
             parameters: {
                 query?: {
                     status?: string;
+                    search?: string;
+                    sort?: string;
+                    dir?: string;
                     page?: number | string;
                     pageSize?: number | string;
                 };
@@ -3588,12 +4047,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Referrals, newest first, with their rewards. status: pending | qualified | cancelled | to_pay (cash still to pay). */
+        /** Referrals, newest first, with their rewards. status: pending | qualified | cancelled | to_pay (cash still to pay). search: either person's name or phone; sort: createdAt or qualifiedAt; dir: asc or desc. */
         get: {
             parameters: {
                 query?: {
                     status?: string;
                     search?: string;
+                    sort?: string;
+                    dir?: string;
                     page?: number | string;
                     pageSize?: number | string;
                 };
@@ -3921,7 +4382,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Welcome offers the signed-in customer can use now (applied by the booking flow). */
+        /** Welcome offers the signed-in customer can use now (a new booking keeps the best usable one). */
         get: {
             parameters: {
                 query?: never;
@@ -4399,7 +4860,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Professional: has arrived and starts the visit or work. */
+        /** Professional: has arrived and starts the visit or work. A business needs a confirmed worker and the customer's start code. */
         post: {
             parameters: {
                 query?: never;
@@ -4409,7 +4870,91 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": null | components["schemas"]["StartBookingRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/worker": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Business: names (or replaces) the worker it will send, after accepting and before starting. The customer confirms. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AssignWorkerRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/worker/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Customer: confirms the worker the business named, or asks for someone else (up to 3 times). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["WorkerAnswerRequest"];
+                };
+            };
             responses: {
                 /** @description No Content */
                 204: {
@@ -4941,6 +5486,201 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bookings, a page at a time. view: current (in progress, or due today or overdue), upcoming (later days) or past (closed), sorted by schedule; none: every booking, newest first. status: requested, confirmed, in_progress, completed, declined, cancelled or expired. search: booking code, phone number (last digits) or part of a name. sort (replaces the view's order): scheduled, createdAt, total or code; dir: asc or desc. */
+        get: {
+            parameters: {
+                query?: {
+                    status?: string;
+                    search?: string;
+                    view?: string;
+                    sort?: string;
+                    dir?: string;
+                    page?: number | string;
+                    pageSize?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfAdminBookingListItem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bookings/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many bookings are current, upcoming, past and overdue (India's date). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminBookingCounts"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bookings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One booking with both sides' contacts, the full address and its status history (never the completion code). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminBookingView"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bookings/{id}/photos/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A photo of the booking. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    fileId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bookings/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancels a requested, confirmed or in-progress booking. Both sides are notified with the reason. Audited. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BookingReasonRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/reviews": {
         parameters: {
             query?: never;
@@ -4948,13 +5688,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** All reviews, newest first, 20 per page. status: published or hidden; author: customer or provider. */
+        /** All reviews, newest first, a page at a time. status: published or hidden; author: customer or provider. search: the comment, booking code, or a customer or professional name; sort: createdAt or rating; dir: asc or desc. */
         get: {
             parameters: {
                 query?: {
                     status?: string;
                     author?: string;
+                    search?: string;
+                    sort?: string;
+                    dir?: string;
                     page?: number | string;
+                    pageSize?: number | string;
                 };
                 header?: never;
                 path?: never;
@@ -5064,11 +5808,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The signed-in person's feedback with the admins' answers, newest first, 10 per page. */
+        /** The signed-in person's feedback with the admins' answers, newest first, a page at a time. search: the message or the answer; sort: createdAt or repliedAt, dir: asc or desc. */
         get: {
             parameters: {
                 query?: {
+                    search?: string;
+                    sort?: string;
+                    dir?: string;
                     page?: number | string;
+                    pageSize?: number | string;
                 };
                 header?: never;
                 path?: never;
@@ -5124,13 +5872,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** All feedback, newest first, 20 per page. status: open, in_review, resolved or closed; kind: feedback, suggestion or complaint. */
+        /** All feedback, newest first, a page at a time. status: open, in_review, resolved or closed; kind: feedback, suggestion or complaint. search: the message, or the sender's name or phone; sort: createdAt or repliedAt; dir: asc or desc. */
         get: {
             parameters: {
                 query?: {
                     status?: string;
                     kind?: string;
+                    search?: string;
+                    sort?: string;
+                    dir?: string;
                     page?: number | string;
+                    pageSize?: number | string;
                 };
                 header?: never;
                 path?: never;
@@ -5197,12 +5949,588 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bookings/{bookingId}/complaints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in customer's complaints about this booking with the team's answer, newest first. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    bookingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BookingComplaint"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** The booking's customer reports a problem, once the professional has accepted. One open complaint per booking. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    bookingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RaiseComplaintRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/complaints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Complaints about bookings, newest first, a page at a time. status: open, in_review, resolved or rejected. search: booking code, what happened, or a name or phone; sort: createdAt, resolvedAt or code; dir: asc or desc. */
+        get: {
+            parameters: {
+                query?: {
+                    status?: string;
+                    search?: string;
+                    sort?: string;
+                    dir?: string;
+                    page?: number | string;
+                    pageSize?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfAdminComplaint"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/complaints/{id}/respond": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Moves a complaint to in_review (assigned to you), or resolves or rejects it with a note. The customer is notified. Audited. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RespondToComplaintRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/provider/commission": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your platform fee: balance (negative: the platform owes you), overdue amount, the next amount and its due date, whether new bookings are blocked, the rule in force and how to pay. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProviderCommissionSummary"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/provider/commission/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your ledger with the platform, newest first: commission, offer and referral credits, payments, payouts and corrections. search: booking code, reason or reference; sort: createdAt or amount, dir: asc or desc. */
+        get: {
+            parameters: {
+                query?: {
+                    search?: string;
+                    sort?: string;
+                    dir?: string;
+                    page?: number | string;
+                    pageSize?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfLedgerEntry"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/commission": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Professionals with a platform fee balance or a block, most overdue first. filter: owed | overdue | blocked | credit (the platform owes them); search: name, business name or phone; sort: balance, overdue, name or blockedAt, dir: asc or desc. */
+        get: {
+            parameters: {
+                query?: {
+                    filter?: string;
+                    search?: string;
+                    sort?: string;
+                    dir?: string;
+                    page?: number | string;
+                    pageSize?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfCommissionBalanceItem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/commission/totals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Owed by professionals, owed to professionals, overdue, and how many are blocked. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CommissionTotals"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/commission/months": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The last months (default 6, up to 24; India time), newest first: bookings charged, work value, commission, credits, collected, paid out and waived. */
+        get: {
+            parameters: {
+                query?: {
+                    months?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CommissionMonth"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/providers/{id}/commission": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One professional's balance, overdue amount, next due amount and date, block and rule. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminProviderCommission"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/providers/{id}/commission/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One professional's ledger with who recorded each entry. search: booking code, reason or reference; sort: createdAt or amount. */
+        get: {
+            parameters: {
+                query?: {
+                    search?: string;
+                    sort?: string;
+                    dir?: string;
+                    page?: number | string;
+                    pageSize?: number | string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfLedgerEntry"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/providers/{id}/commission/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Records money the professional paid the platform. Unblocks them at once when nothing is overdue any more. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LedgerMoneyRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/providers/{id}/commission/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Records money the platform paid the professional: at most what it owes them (e.g. offer credits). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LedgerMoneyRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/providers/{id}/commission/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A waiver, adjustment or reversal with a reason (5–500 characters). Audited; the professional is told. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LedgerCorrectionRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         AcceptBookingRequest: {
             timeSlot: null | string;
+        };
+        AccountTypeChangeRequest: {
+            accountType: null | string;
+            businessName?: null | string;
+            teamSizeBand?: null | string;
+            /** @default false */
+            termsConfirmed: boolean;
+            reason?: null | string;
+        };
+        AccountTypeRequestBody: {
+            accountType: null | string;
+            businessName?: null | string;
+            teamSizeBand?: null | string;
+            /** @default false */
+            acceptBusinessTerms: boolean;
+            note?: null | string;
+        };
+        AccountTypeRequestDecisionRequest: {
+            approve: boolean;
+            reason?: null | string;
+        };
+        AccountTypeRequestDto: {
+            /** Format: uuid */
+            id: string;
+            requestedType: string;
+            businessName: null | string;
+            teamSizeBand: null | string;
+            note: null | string;
+            status: string;
+            decisionReason: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            decidedAt: null | string;
         };
         AddressDto: {
             /** Format: uuid */
@@ -5240,6 +6568,28 @@ export interface components {
             /** @default false */
             isDefault: boolean;
         };
+        AdminAccountTypeRequest: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            providerId: string;
+            providerName: string;
+            phone: string;
+            currentType: string;
+            currentBusinessName: null | string;
+            currentTeamSizeBand: null | string;
+            requestedType: string;
+            businessName: null | string;
+            teamSizeBand: null | string;
+            note: null | string;
+            status: string;
+            decisionReason: null | string;
+            decidedByName: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            decidedAt: null | string;
+        };
         AdminAnnouncement: {
             /** Format: uuid */
             id: string;
@@ -5268,6 +6618,53 @@ export interface components {
             updatedAt: string;
             updatedByName: null | string;
         };
+        AdminBookingCounts: {
+            /** Format: int32 */
+            current: number | string;
+            /** Format: int32 */
+            upcoming: number | string;
+            /** Format: int32 */
+            past: number | string;
+            /** Format: int32 */
+            overdue: number | string;
+        };
+        AdminBookingEvent: {
+            fromStatus: null | string;
+            toStatus: string;
+            actor: string;
+            actorName: null | string;
+            note: null | string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AdminBookingListItem: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            status: string;
+            serviceNameEn: string;
+            serviceNameHi: string;
+            customerName: null | string;
+            customerPhone: string;
+            /** Format: uuid */
+            providerId: string;
+            providerName: null | string;
+            providerPhone: string;
+            /** Format: date */
+            scheduledDate: string;
+            timeSlot: null | string;
+            city: string;
+            /** Format: int64 */
+            totalPaise: null | number | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** @default false */
+            overdue: boolean;
+        };
+        AdminBookingView: {
+            booking: components["schemas"]["BookingDetail"];
+            events: components["schemas"]["AdminBookingEvent"][];
+        };
         AdminCategory: {
             /** Format: uuid */
             id: string;
@@ -5281,6 +6678,30 @@ export interface components {
             nameEn: string;
             nameHi: string;
             hindiReviewed: boolean;
+        };
+        AdminComplaint: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            bookingId: string;
+            bookingCode: string;
+            bookingStatus: string;
+            serviceNameEn: string;
+            serviceNameHi: string;
+            reason: string;
+            description: string;
+            status: string;
+            customerName: null | string;
+            customerPhone: string;
+            providerName: null | string;
+            providerPhone: string;
+            assignedToName: null | string;
+            resolutionNote: null | string;
+            resolvedByName: null | string;
+            /** Format: date-time */
+            resolvedAt: null | string;
+            /** Format: date-time */
+            createdAt: string;
         };
         AdminEvidenceType: {
             /** Format: uuid */
@@ -5402,6 +6823,25 @@ export interface components {
             decidedAt: null | string;
             decisionReason: null | string;
         };
+        AdminProviderCommission: {
+            /** Format: uuid */
+            providerId: string;
+            name: null | string;
+            businessName: null | string;
+            phone: string;
+            accountType: string;
+            /** Format: int64 */
+            balancePaise: number | string;
+            /** Format: int64 */
+            overduePaise: number | string;
+            /** Format: date */
+            nextDueOn: null | string;
+            /** Format: int64 */
+            nextDuePaise: number | string;
+            /** Format: date-time */
+            blockedAt: null | string;
+            rule: components["schemas"]["CommissionRule"];
+        };
         AdminProviderDetail: {
             account: components["schemas"]["AdminProviderAccount"];
             profile: components["schemas"]["ProviderProfileDto"];
@@ -5433,6 +6873,10 @@ export interface components {
             approvedAt: null | string;
             joiningFeeStatus: null | string;
             welcomeKitStatus: null | string;
+            /** @default individual */
+            accountType: string;
+            teamSizeBand?: null | string;
+            businessName?: null | string;
         };
         AdminReferral: {
             /** Format: uuid */
@@ -5613,6 +7057,35 @@ export interface components {
             /** Format: date-time */
             lastLoginAt: null | string;
         };
+        AdminVisitFeeRequest: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            providerId: string;
+            providerName: string;
+            businessName: null | string;
+            phone: string;
+            /** Format: int64 */
+            currentVisitFeePaise: null | number | string;
+            /** Format: int64 */
+            currentWaivedAbovePaise: null | number | string;
+            /** Format: int64 */
+            fromVisitFeePaise: null | number | string;
+            /** Format: int64 */
+            fromWaivedAbovePaise: null | number | string;
+            /** Format: int64 */
+            visitFeePaise: null | number | string;
+            /** Format: int64 */
+            waivedAbovePaise: null | number | string;
+            reason: string;
+            status: string;
+            decisionReason: null | string;
+            decidedByName: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            decidedAt: null | string;
+        };
         AnnouncementRequest: {
             titleEn: null | string;
             titleHi?: null | string;
@@ -5643,6 +7116,7 @@ export interface components {
             services: components["schemas"]["ProviderServiceDto"][];
             community: null | components["schemas"]["CommunityDetailsDto"];
             documents: components["schemas"]["DocumentDto"][];
+            earlierDocuments: components["schemas"]["EarlierDocumentDto"][];
             evidenceTypes: components["schemas"]["EvidenceTypeDto"][];
             events: components["schemas"]["ApplicationEventDto"][];
         };
@@ -5706,6 +7180,10 @@ export interface components {
             updatedAt: string;
             updatedByName: null | string;
         };
+        AssignWorkerRequest: {
+            name: null | string;
+            phone: null | string;
+        };
         AuditLogItem: {
             /** Format: uuid */
             id: string;
@@ -5719,6 +7197,7 @@ export interface components {
             entityType: string;
             /** Format: uuid */
             entityId: string;
+            entityName: null | string;
             changes: string;
         };
         AvailabilityRequest: {
@@ -5733,6 +7212,18 @@ export interface components {
             /** Format: date */
             date: string;
             note: null | string;
+        };
+        BookingComplaint: {
+            /** Format: uuid */
+            id: string;
+            reason: string;
+            description: string;
+            status: string;
+            resolutionNote: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            resolvedAt: null | string;
         };
         BookingDetail: {
             /** Format: uuid */
@@ -5804,10 +7295,26 @@ export interface components {
             payments: components["schemas"]["BookingPayment"][];
             /** Format: int64 */
             paidPaise: number | string;
+            offer?: null | components["schemas"]["BookingOffer"];
+            /** Format: int64 */
+            creditPaise?: null | number | string;
             reviews?: null | components["schemas"]["BookingReviewState"];
             fullSlots?: null | string[];
             /** Format: int32 */
             ongoingJobs?: null | number | string;
+            /** @default individual */
+            providerAccountType: string;
+            worker?: null | components["schemas"]["BookingWorker"];
+            /** Format: int32 */
+            workerChangesLeft?: null | number | string;
+            workerHistory?: null | components["schemas"]["BookingWorker"][];
+            startCode?: null | string;
+            platformFee?: null | components["schemas"]["BookingPlatformFee"];
+            feeRule?: null | components["schemas"]["CommissionRule"];
+            /** Format: date-time */
+            declinedAt?: null | string;
+            /** Format: date-time */
+            cancelledAt?: null | string;
         };
         BookingListItem: {
             /** Format: uuid */
@@ -5832,6 +7339,21 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        BookingOffer: {
+            nameEn: string;
+            nameHi: null | string;
+            discountKind: string;
+            /** Format: int32 */
+            percentOff: null | number | string;
+            /** Format: int64 */
+            flatOffPaise: null | number | string;
+            /** Format: int64 */
+            maxDiscountPaise: null | number | string;
+            /** Format: int64 */
+            minBookingPaise: number | string;
+            /** Format: int64 */
+            discountPaise: null | number | string;
+        };
         BookingPayment: {
             /** Format: uuid */
             id: string;
@@ -5847,6 +7369,22 @@ export interface components {
             /** Format: uuid */
             fileId: string;
             kind: string;
+        };
+        BookingPlatformFee: {
+            /** Format: int64 */
+            basePaise: number | string;
+            /** Format: int32 */
+            rateBps: number | string;
+            /** Format: int64 */
+            amountPaise: number | string;
+            /** Format: date */
+            dueOn: null | string;
+            /** Format: int64 */
+            offerCreditPaise: number | string;
+            /** Format: int64 */
+            referralCreditPaise: number | string;
+            /** @default false */
+            reversed: boolean;
         };
         BookingQuotation: {
             /** Format: uuid */
@@ -5913,6 +7451,23 @@ export interface components {
             createdAt: string;
             photoIds: string[];
         };
+        BookingWorker: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            phone: null | string;
+            status: string;
+            customerNote: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            respondedAt: null | string;
+        };
+        BusinessFee: {
+            teamSizeBand: string;
+            /** Format: int64 */
+            amountPaise: number | string;
+        };
         CancelReferralRequest: {
             reason: null | string;
         };
@@ -5938,6 +7493,7 @@ export interface components {
             isActive?: null | boolean;
             nameEn?: null | string;
             nameHi?: null | string;
+            hindiReviewed?: null | boolean;
         };
         CityProviderCount: {
             /** Format: uuid */
@@ -5958,6 +7514,7 @@ export interface components {
             longitude?: null | number | string;
             /** Format: int32 */
             serviceRadiusKm?: null | number | string;
+            hindiReviewed?: null | boolean;
         };
         CityServicesRequest: {
             scope: null | string;
@@ -5965,6 +7522,59 @@ export interface components {
         };
         CityStatusRequest: {
             status: null | string;
+        };
+        CommissionBalanceItem: {
+            /** Format: uuid */
+            providerId: string;
+            name: null | string;
+            businessName: null | string;
+            phone: string;
+            accountType: string;
+            /** Format: int64 */
+            balancePaise: number | string;
+            /** Format: int64 */
+            overduePaise: number | string;
+            /** Format: date-time */
+            blockedAt: null | string;
+        };
+        CommissionMonth: {
+            month: string;
+            /** Format: int32 */
+            bookings: number | string;
+            /** Format: int64 */
+            workPaise: number | string;
+            /** Format: int64 */
+            commissionPaise: number | string;
+            /** Format: int64 */
+            creditsPaise: number | string;
+            /** Format: int64 */
+            collectedPaise: number | string;
+            /** Format: int64 */
+            paidOutPaise: number | string;
+            /** Format: int64 */
+            waivedPaise: number | string;
+        };
+        CommissionRule: {
+            /** Format: int32 */
+            rateBps: number | string;
+            /** Format: int64 */
+            minPaise: number | string;
+            /** Format: int64 */
+            maxPaise: number | string;
+            /** Format: int32 */
+            dueDays: number | string;
+            /** Format: int32 */
+            warningDays: number | string;
+        };
+        CommissionTotals: {
+            /** Format: int64 */
+            owedPaise: number | string;
+            /** Format: int64 */
+            creditPaise: number | string;
+            /** Format: int64 */
+            overduePaise: number | string;
+            /** Format: int32 */
+            blockedCount: number | string;
         };
         CommunityDetailsDto: {
             subCommunity: null | string;
@@ -6039,6 +7649,16 @@ export interface components {
             /** Format: date-time */
             uploadedAt: string;
         };
+        EarlierDocumentDto: {
+            /** Format: uuid */
+            id: string;
+            nameEn: string;
+            nameHi: string;
+            /** Format: date-time */
+            uploadedAt: string;
+            /** Format: date-time */
+            removedAt: string;
+        };
         EvidenceTypeDto: {
             code: string;
             category: string;
@@ -6058,6 +7678,12 @@ export interface components {
             nameHi?: null | string;
             helpEn?: null | string;
             helpHi?: null | string;
+            hindiReviewed?: null | boolean;
+        };
+        FeaturedProvider: {
+            provider: components["schemas"]["ProviderSearchItem"];
+            cityNameEn: string;
+            cityNameHi: string;
         };
         FinishDateRequest: {
             /** Format: date */
@@ -6101,6 +7727,44 @@ export interface components {
             note?: null | string;
         };
         JsonElement: unknown;
+        LedgerCorrectionRequest: {
+            kind: null | string;
+            /** Format: int64 */
+            amountPaise: number | string;
+            reason: null | string;
+            /** Format: uuid */
+            reversesId: null | string;
+        };
+        LedgerEntry: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            /** Format: int64 */
+            amountPaise: number | string;
+            /** Format: uuid */
+            bookingId: null | string;
+            bookingCode: null | string;
+            /** Format: date */
+            dueOn: null | string;
+            method: null | string;
+            reference: null | string;
+            /** Format: date */
+            paidOn: null | string;
+            reason: null | string;
+            recordedByName: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            reversed: boolean;
+        };
+        LedgerMoneyRequest: {
+            /** Format: int64 */
+            amountPaise: number | string;
+            method: null | string;
+            reference: null | string;
+            /** Format: date */
+            paidOn: null | string;
+            note: null | string;
+        };
         LoginResponse: {
             /** Format: uuid */
             userId: string;
@@ -6146,6 +7810,8 @@ export interface components {
             qualified: number | string;
             /** Format: int64 */
             creditEarnedPaise: number | string;
+            /** Format: int64 */
+            creditAvailablePaise: number | string;
             /** Format: int64 */
             cashEarnedPaise: number | string;
             offers: components["schemas"]["ReferralOffer"][];
@@ -6214,12 +7880,50 @@ export interface components {
             documents: components["schemas"]["DocumentDto"][];
             evidenceTypes: components["schemas"]["EvidenceTypeDto"][];
             completion: components["schemas"]["OnboardingCompletion"];
+            businessFees?: null | components["schemas"]["BusinessFee"][];
+            accountTypeRequest?: null | components["schemas"]["AccountTypeRequestDto"];
+            visitFeeRequest?: null | components["schemas"]["VisitFeeRequestDto"];
+            joiningFee?: null | components["schemas"]["OwnJoiningFeeDto"];
         };
         OtpRequestedResponse: {
             /** Format: int32 */
             expiresInSeconds: number | string;
             /** Format: int32 */
             resendAfterSeconds: number | string;
+        };
+        OwnJoiningFeeDto: {
+            /** Format: int64 */
+            amountPaise: number | string;
+            status: string;
+            requiredBeforeApproval: boolean;
+            paymentInstructions: string;
+        };
+        PagedResultOfAdminAccountTypeRequest: {
+            items: components["schemas"]["AdminAccountTypeRequest"][];
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            pageSize: number | string;
+            /** Format: int64 */
+            totalCount: number | string;
+        };
+        PagedResultOfAdminBookingListItem: {
+            items: components["schemas"]["AdminBookingListItem"][];
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            pageSize: number | string;
+            /** Format: int64 */
+            totalCount: number | string;
+        };
+        PagedResultOfAdminComplaint: {
+            items: components["schemas"]["AdminComplaint"][];
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            pageSize: number | string;
+            /** Format: int64 */
+            totalCount: number | string;
         };
         PagedResultOfAdminFeedback: {
             items: components["schemas"]["AdminFeedback"][];
@@ -6266,6 +7970,15 @@ export interface components {
             /** Format: int64 */
             totalCount: number | string;
         };
+        PagedResultOfAdminVisitFeeRequest: {
+            items: components["schemas"]["AdminVisitFeeRequest"][];
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            pageSize: number | string;
+            /** Format: int64 */
+            totalCount: number | string;
+        };
         PagedResultOfApplicationQueueItem: {
             items: components["schemas"]["ApplicationQueueItem"][];
             /** Format: int32 */
@@ -6286,6 +7999,24 @@ export interface components {
         };
         PagedResultOfBookingListItem: {
             items: components["schemas"]["BookingListItem"][];
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            pageSize: number | string;
+            /** Format: int64 */
+            totalCount: number | string;
+        };
+        PagedResultOfCommissionBalanceItem: {
+            items: components["schemas"]["CommissionBalanceItem"][];
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            pageSize: number | string;
+            /** Format: int64 */
+            totalCount: number | string;
+        };
+        PagedResultOfLedgerEntry: {
+            items: components["schemas"]["LedgerEntry"][];
             /** Format: int32 */
             page: number | string;
             /** Format: int32 */
@@ -6323,6 +8054,7 @@ export interface components {
         PermissionDto: {
             code: string;
             description: string;
+            reserved: boolean;
         };
         PmVishwakarmaRequest: {
             verified: boolean;
@@ -6383,6 +8115,21 @@ export interface components {
         PromoLinkTarget: {
             targetPath: string;
         };
+        ProviderCommissionSummary: {
+            /** Format: int64 */
+            balancePaise: number | string;
+            /** Format: int64 */
+            overduePaise: number | string;
+            /** Format: date */
+            nextDueOn: null | string;
+            /** Format: int64 */
+            nextDuePaise: number | string;
+            blocked: boolean;
+            /** Format: date-time */
+            blockedAt: null | string;
+            rule: components["schemas"]["CommissionRule"];
+            paymentInstructions: string;
+        };
         ProviderDashboard: {
             profile: components["schemas"]["ProviderProfileDto"];
             counts: components["schemas"]["ProviderWorkCounts"];
@@ -6415,6 +8162,15 @@ export interface components {
             suspensionReason?: null | string;
             /** Format: uuid */
             photoId?: null | string;
+            /** @default individual */
+            accountType: string;
+            teamSizeBand?: null | string;
+            /** @default false */
+            businessTermsAccepted: boolean;
+            /** Format: int64 */
+            visitFeePaise?: null | number | string;
+            /** Format: int64 */
+            visitFeeWaivedAbovePaise?: null | number | string;
         };
         ProviderProfileRequest: {
             displayName: null | string;
@@ -6431,6 +8187,10 @@ export interface components {
             /** Format: int32 */
             serviceRadiusKm?: null | number | string;
             languages?: null | string[];
+            accountType?: null | string;
+            teamSizeBand?: null | string;
+            /** @default false */
+            acceptBusinessTerms: boolean;
         };
         ProviderReview: {
             /** Format: uuid */
@@ -6481,6 +8241,11 @@ export interface components {
             visitFeeWaivedAbovePaise: null | number | string;
             /** Format: uuid */
             providerServiceId: string;
+            /** @default individual */
+            accountType: string;
+            teamSizeBand?: null | string;
+            /** Format: int64 */
+            visitFeePaise?: null | number | string;
         };
         ProviderSearchResult: {
             cityLive: boolean;
@@ -6488,6 +8253,10 @@ export interface components {
             /** Format: int32 */
             total: number | string;
             items: components["schemas"]["ProviderSearchItem"][];
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            pageSize: number | string;
         };
         ProviderServiceDto: {
             /** Format: uuid */
@@ -6504,8 +8273,6 @@ export interface components {
             unit: null | string;
             notes: null | string;
             isActive: boolean;
-            /** Format: int64 */
-            visitFeeWaivedAbovePaise?: null | number | string;
         };
         ProviderServiceRequest: {
             /** Format: uuid */
@@ -6517,8 +8284,6 @@ export interface components {
             priceMaxPaise?: null | number | string;
             unit?: null | string;
             notes?: null | string;
-            /** Format: int64 */
-            visitFeeWaivedAbovePaise?: null | number | string;
         };
         ProviderWorkCounts: {
             /** Format: int32 */
@@ -6571,6 +8336,13 @@ export interface components {
             takingBookings: boolean;
             services: components["schemas"]["PublicProviderService"][];
             projects: components["schemas"]["PortfolioProject"][];
+            /** @default individual */
+            accountType: string;
+            teamSizeBand?: null | string;
+            /** Format: int64 */
+            visitFeePaise?: null | number | string;
+            /** Format: int64 */
+            visitFeeWaivedAbovePaise?: null | number | string;
         };
         PublicProviderService: {
             /** Format: uuid */
@@ -6585,8 +8357,6 @@ export interface components {
             /** Format: int64 */
             priceMaxPaise: null | number | string;
             unit: null | string;
-            /** Format: int64 */
-            visitFeeWaivedAbovePaise: null | number | string;
         };
         QuotationAnswerRequest: {
             accept: boolean;
@@ -6598,6 +8368,10 @@ export interface components {
             notes: null | string;
             /** Format: date */
             expectedFinishDate?: null | string;
+        };
+        RaiseComplaintRequest: {
+            reason: null | string;
+            description: null | string;
         };
         ReferralOffer: {
             referredType: string;
@@ -6666,10 +8440,15 @@ export interface components {
         };
         RequestOtpRequest: {
             phone: null | string;
+            referralCode?: null | string;
         };
         ResetSettingRequest: {
             /** Format: int32 */
             version: number | string;
+        };
+        RespondToComplaintRequest: {
+            status: null | string;
+            note: null | string;
         };
         RespondToFeedbackRequest: {
             status: null | string;
@@ -6715,6 +8494,9 @@ export interface components {
             /** Format: int32 */
             capacity: number | string;
         };
+        StartBookingRequest: {
+            code: null | string;
+        };
         StartProviderRequest: {
             displayName: null | string;
         };
@@ -6747,6 +8529,45 @@ export interface components {
             phone: null | string;
             code: null | string;
             referralCode?: null | string;
+        };
+        VisitFeeChangeAdminRequest: {
+            /** Format: int64 */
+            visitFeePaise: null | number | string;
+            /** Format: int64 */
+            waivedAbovePaise?: null | number | string;
+            reason?: null | string;
+        };
+        VisitFeeChangeRequest: {
+            /** Format: int64 */
+            visitFeePaise: null | number | string;
+            /** Format: int64 */
+            waivedAbovePaise?: null | number | string;
+            reason?: null | string;
+        };
+        VisitFeeRequest: {
+            /** Format: int64 */
+            visitFeePaise: null | number | string;
+            /** Format: int64 */
+            waivedAbovePaise?: null | number | string;
+        };
+        VisitFeeRequestDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            fromVisitFeePaise: null | number | string;
+            /** Format: int64 */
+            fromWaivedAbovePaise: null | number | string;
+            /** Format: int64 */
+            visitFeePaise: null | number | string;
+            /** Format: int64 */
+            waivedAbovePaise: null | number | string;
+            reason: string;
+            status: string;
+            decisionReason: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            decidedAt: null | string;
         };
         WelcomeKitDto: {
             status: string;
@@ -6787,6 +8608,10 @@ export interface components {
             categoryNameHi: null | string;
             /** Format: date-time */
             validUntil: null | string;
+        };
+        WorkerAnswerRequest: {
+            confirm: boolean;
+            note?: null | string;
         };
     };
     responses: never;

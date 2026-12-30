@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Container } from "@/components/shared/container";
 import { BookingList } from "@/features/bookings/server";
 import { readSearchParam } from "@/features/search";
+import { readListParams } from "@/lib/list-query";
 
 type Props = PageProps<"/[locale]/customer/bookings">;
 
@@ -36,7 +37,7 @@ async function List({ searchParams }: Pick<Props, "searchParams">) {
     <BookingList
       viewer="customer"
       past={readSearchParam(query.past) === "true"}
-      page={Math.max(1, Number(readSearchParam(query.page)) || 1)}
+      list={readListParams(query)}
     />
   );
 }

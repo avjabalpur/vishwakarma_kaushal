@@ -210,7 +210,7 @@ function RuleForm({ rule, onDone }: { rule: ReferralRule; onDone: () => void }) 
         />
         <span>{t("active")}</span>
       </label>
-      {active && nothing && <p className="text-sm text-danger">{t("chooseReward")}</p>}
+      {active && nothing && <p className="text-sm text-danger-strong">{t("chooseReward")}</p>}
       {error && <FormMessage tone="error">{error}</FormMessage>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" size="sm" disabled={!valid || pending}>

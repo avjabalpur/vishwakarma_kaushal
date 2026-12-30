@@ -5,11 +5,12 @@ import { groupTrades, localizedName, type RegionItem } from "@/features/catalog"
 import { getCategories } from "@/features/catalog/server";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
+import { matchTrades } from "../lib/match-trades";
 import { tradeIcon } from "../lib/trade-icons";
 
 /**
  * Every trade and service. With a city, the ones offered there are green; the others stay grey and open a "not in
- * your city yet" page. `query` filters by name in either language.
+ * your city yet" page. `query` filters by what the visitor typed (see matchTrades).
  */
 export async function ServiceDirectory({ city, query }: { city: RegionItem | null; query?: string }) {
   const [all, offered, t, locale] = await Promise.all([
@@ -21,12 +22,7 @@ export async function ServiceDirectory({ city, query }: { city: RegionItem | nul
   const offeredIds = new Set(offered?.map((c) => c.id));
   const isOffered = (id: string) => offered !== null && offeredIds.has(id);
 
-  const needle = query?.trim().toLowerCase();
-  const matches = (item: { nameEn: string; nameHi: string }) =>
-    !needle || item.nameEn.toLowerCase().includes(needle) || item.nameHi.toLowerCase().includes(needle);
-  const trades = groupTrades(all)
-    .map((trade) => (matches(trade) ? trade : { ...trade, services: trade.services.filter(matches) }))
-    .filter((trade) => matches(trade) || trade.services.length > 0)
+  const trades = matchTrades(groupTrades(all), query)
     // Available first (green), then the rest (grey); the catalog order is kept within each group.
     .map((trade) => ({ ...trade, services: availableFirst(trade.services, isOffered) }));
   const sortedTrades = availableFirst(trades, isOffered);
@@ -62,7 +58,7 @@ export async function ServiceDirectory({ city, query }: { city: RegionItem | nul
                 <span
                   className={cn(
                     "grid size-10 shrink-0 place-items-center rounded-xl",
-                    tradeOffered ? "bg-success-soft text-success" : "bg-accent-soft text-navy-900",
+                    tradeOffered ? "bg-success-soft text-success-strong" : "bg-accent-soft text-navy-900",
                   )}
                 >
                   <Icon className="size-5" aria-hidden="true" />
@@ -82,7 +78,7 @@ export async function ServiceDirectory({ city, query }: { city: RegionItem | nul
                         className={cn(
                           "inline-flex min-h-9 items-center gap-1 rounded-full border px-3 py-1 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                           available
-                            ? "border-success/40 bg-success-soft font-medium text-success hover:border-success"
+                            ? "border-success/40 bg-success-soft font-medium text-success-strong hover:border-success"
                             : "border-border bg-background text-muted-foreground hover:border-primary hover:text-foreground",
                         )}
                       >

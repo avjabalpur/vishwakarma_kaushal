@@ -1,20 +1,29 @@
-import { Award, BadgeCheck, Briefcase, MapPin, Star } from "lucide-react";
+import { Award, Briefcase, MapPin, Star } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { bookServicePath } from "@/features/bookings";
+import { bookServicePath, VisitCharge } from "@/features/bookings";
 import { providerProfilePath } from "@/features/portfolio";
 import { Link } from "@/i18n/navigation";
 import { formatPaise } from "@/lib/format-money";
+import { providerNames } from "../lib/provider-names";
 import type { ProviderSearchItem } from "../types/provider-search";
 import { ProviderAvatar } from "./provider-avatar";
+import { VerifiedBadge } from "./verified-badge";
 
 /**
  * A real, approved professional in search results: photo, name, PM Vishwakarma badge (checked by our team), rating,
  * experience, distance, and their price for the service, including the visit charge and when it is waived.
  */
-export function ProviderResultCard({ provider }: { provider: ProviderSearchItem }) {
+export function ProviderResultCard({
+  provider,
+  cityName,
+}: {
+  provider: ProviderSearchItem;
+  /** Shown in place of the distance when the card is not in one city's results. */
+  cityName?: string;
+}) {
   const t = useTranslations("providers.result");
   const locale = useLocale();
   const money = (paise: number | string | null | undefined) => formatPaise(Number(paise ?? 0), locale);
@@ -26,6 +35,8 @@ export function ProviderResultCard({ provider }: { provider: ProviderSearchItem 
       : provider.priceMaxPaise == null
         ? money(provider.priceMinPaise)
         : `${money(provider.priceMinPaise)} – ${money(provider.priceMaxPaise)}`;
+  const { title, owner, businessName } = providerNames(provider);
+  const subtitle = owner ? t("owner", { name: owner }) : businessName;
 
   return (
     <Card
@@ -36,19 +47,17 @@ export function ProviderResultCard({ provider }: { provider: ProviderSearchItem 
       }
     >
       <div className="flex items-start gap-3">
-        <ProviderAvatar providerId={provider.id} photoId={provider.photoId} name={provider.displayName} />
+        <ProviderAvatar providerId={provider.id} photoId={provider.photoId} name={title} />
         <div className="flex min-w-0 flex-col gap-0.5">
           <h3 className="truncate font-semibold">
             <Link
               href={providerProfilePath(provider.id)}
               className="underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
-              {provider.displayName}
+              {title}
             </Link>
           </h3>
-          {provider.businessName && (
-            <p className="truncate text-sm text-muted-foreground">{provider.businessName}</p>
-          )}
+          {subtitle && <p className="truncate text-sm text-muted-foreground">{subtitle}</p>}
           <p className="text-sm text-muted-foreground">
             {locale === "hi" ? provider.serviceNameHi : provider.serviceNameEn}
           </p>
@@ -62,10 +71,7 @@ export function ProviderResultCard({ provider }: { provider: ProviderSearchItem 
             {t("pmVishwakarma")}
           </Badge>
         )}
-        <Badge variant="success">
-          <BadgeCheck className="size-3" aria-hidden="true" />
-          {t("verified")}
-        </Badge>
+        <VerifiedBadge accountType={provider.accountType} teamSizeBand={provider.teamSizeBand} />
       </div>
 
       <ul className="flex flex-col gap-2 text-sm text-muted-foreground">
@@ -95,9 +101,10 @@ export function ProviderResultCard({ provider }: { provider: ProviderSearchItem 
         )}
         <li className="flex items-center gap-2">
           <MapPin className="size-4" aria-hidden="true" />
-          {Number(provider.distanceKm) < 1
-            ? t("nearby")
-            : t("distance", { km: Number(provider.distanceKm).toFixed(1) })}
+          {cityName ??
+            (Number(provider.distanceKm) < 1
+              ? t("nearby")
+              : t("distance", { km: Number(provider.distanceKm).toFixed(1) }))}
         </li>
       </ul>
 
@@ -111,11 +118,10 @@ export function ProviderResultCard({ provider }: { provider: ProviderSearchItem 
             </span>
           </span>
         )}
-        {provider.pricingType === "per_visit" && provider.visitFeeWaivedAbovePaise != null && (
-          <span className="text-success">
-            {t("visitWaived", { amount: money(provider.visitFeeWaivedAbovePaise) })}
-          </span>
-        )}
+        <VisitCharge
+          visitFeePaise={provider.visitFeePaise}
+          visitFeeWaivedAbovePaise={provider.visitFeeWaivedAbovePaise}
+        />
         <Link
           href={providerProfilePath(provider.id)}
           className={buttonVariants({ variant: "outline", width: "full", className: "mt-2" })}
@@ -125,7 +131,7 @@ export function ProviderResultCard({ provider }: { provider: ProviderSearchItem 
         <Link
           href={bookServicePath(provider.providerServiceId)}
           className={buttonVariants({ width: "full" })}
-          aria-label={t("bookLabel", { name: provider.displayName })}
+          aria-label={t("bookLabel", { name: title })}
         >
           {t("book")}
         </Link>
@@ -134,7 +140,7 @@ export function ProviderResultCard({ provider }: { provider: ProviderSearchItem 
   );
 }
 
-const PRICING_KEYS = ["per_visit", "per_hour", "per_day", "fixed", "per_unit", "starting_from"] as const;
+const PRICING_KEYS = ["per_hour", "per_day", "fixed", "per_unit", "starting_from"] as const;
 
 function pricingKey(type: string): (typeof PRICING_KEYS)[number] {
   return (PRICING_KEYS as readonly string[]).includes(type)

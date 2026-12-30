@@ -3,8 +3,8 @@ using VishwakarmaKaushal.Application.Settings;
 namespace VishwakarmaKaushal.Application.Referrals;
 
 /// <summary>
-/// The steps other flows call: record a referral at sign-up, check a fee waiver before approval, and give rewards when
-/// a referral qualifies. All run inside the caller's transaction.
+/// The steps other flows call: record a referral at sign-up, check a fee waiver before approval, give rewards when a
+/// referral qualifies, and use booking credit. All run inside the caller's transaction.
 /// </summary>
 public sealed class ReferralLifecycle(IReferralRepository referrals, IAppSettings settings)
 {
@@ -75,5 +75,25 @@ public sealed class ReferralLifecycle(IReferralRepository referrals, IAppSetting
             await referrals.AddRewardAsync(referral.Id, referredUserId, "referred", rule.ReferredReward, rule.ReferredAmountPaise,
                 RewardStatuses.Earned, null, ct).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>
+    /// Uses the customer's earned booking credit, oldest first, on a completed booking, up to what is left to pay.
+    /// Returns the amount used (0 when there is no credit).
+    /// </summary>
+    public async Task<long> UseBookingCreditAsync(Guid customerId, Guid bookingId, long payablePaise, DateTimeOffset now, CancellationToken ct)
+    {
+        if (payablePaise <= 0) return 0;
+        var credits = await referrals.LockAvailableCreditAsync(customerId, ct).ConfigureAwait(false);
+        var used = 0L;
+        foreach (var (rewardId, remaining) in credits)
+        {
+            var take = Math.Min(remaining, payablePaise - used);
+            if (take <= 0) break;
+            await referrals.UseCreditAsync(rewardId, bookingId, take, now, ct).ConfigureAwait(false);
+            used += take;
+        }
+
+        return used;
     }
 }

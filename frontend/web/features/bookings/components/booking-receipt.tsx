@@ -3,11 +3,13 @@ import { getLocale, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { Wordmark } from "@/components/shared/wordmark";
 import { buttonVariants } from "@/components/ui/button";
+import { providerNames } from "@/features/providers";
 import { Link } from "@/i18n/navigation";
 import { formatDate, formatDateTime } from "@/lib/format-date";
 import { formatPaise } from "@/lib/format-money";
 import { formatIndianPhone } from "@/lib/format-phone";
 import { formatBookingDate } from "../lib/dates";
+import { creditPaise, offerDiscountPaise, payablePaise } from "../lib/offer";
 import { bookingPath } from "../lib/paths";
 import { toTimeSlot, type BookingDetail } from "../types/booking";
 import { PrintButton } from "./print-button";
@@ -25,7 +27,13 @@ export async function BookingReceipt({ booking }: { booking: BookingDetail }) {
   const money = (paise: number | string | null | undefined) => formatPaise(Number(paise ?? 0), locale);
   const total = Number(booking.totalPaise ?? 0);
   const paid = Number(booking.paidPaise);
-  const balance = Math.max(0, total - paid);
+  const discount = offerDiscountPaise(booking);
+  const credit = creditPaise(booking);
+  const payable = payablePaise(total, booking);
+  const balance = Math.max(0, payable - paid);
+  const offerName = booking.offer
+    ? ((locale === "hi" ? booking.offer.nameHi : null) ?? booking.offer.nameEn)
+    : null;
   const confirmed = booking.payments.filter((p) => p.status === "confirmed");
   const slot = toTimeSlot(booking.timeSlot);
   const serviceName = locale === "hi" ? booking.serviceNameHi : booking.serviceNameEn;
@@ -37,6 +45,12 @@ export async function BookingReceipt({ booking }: { booking: BookingDetail }) {
     tBookings(
       `payments.methods.${value === "cash" || value === "upi" || value === "bank_transfer" ? value : "other"}`,
     );
+
+  const professional = providerNames({
+    accountType: booking.providerAccountType,
+    businessName: booking.providerBusinessName,
+    displayName: booking.providerName,
+  });
 
   return (
     <div className="flex flex-col gap-5">
@@ -73,10 +87,9 @@ export async function BookingReceipt({ booking }: { booking: BookingDetail }) {
             {address && <p className="text-muted-foreground">{address}</p>}
           </Party>
           <Party title={t("professional")}>
-            <p className="font-semibold">{booking.providerName ?? "—"}</p>
-            {booking.providerBusinessName && booking.providerBusinessName !== booking.providerName && (
-              <p>{booking.providerBusinessName}</p>
-            )}
+            <p className="font-semibold">{professional.title || "—"}</p>
+            {professional.owner && <p>{tBookings("detail.owner", { name: professional.owner })}</p>}
+            {professional.businessName && <p>{professional.businessName}</p>}
             {booking.providerPhone && <p>{formatIndianPhone(booking.providerPhone)}</p>}
           </Party>
         </div>
@@ -101,14 +114,20 @@ export async function BookingReceipt({ booking }: { booking: BookingDetail }) {
           </h2>
           <dl className="flex flex-col text-sm">
             <Line label={t("work")} value={money(booking.agreedAmountPaise)} />
-            {booking.pricingType === "per_visit" && (
+            {booking.visitFeePaise != null && (
               <Line
                 label={visitCharge === 0 ? t("visitWaived") : t("visitCharge")}
                 value={money(visitCharge)}
               />
             )}
             <Line label={t("total")} value={money(total)} strong />
+            {discount > 0 && (
+              <Line label={t("offerDiscount", { name: offerName ?? "" })} value={`−${money(discount)}`} />
+            )}
+            {credit > 0 && <Line label={t("credit")} value={`−${money(credit)}`} />}
+            {discount + credit > 0 && <Line label={t("payable")} value={money(payable)} strong />}
           </dl>
+          {discount + credit > 0 && <p className="text-xs text-muted-foreground">{t("offerNote")}</p>}
         </section>
 
         <section aria-labelledby="receipt-payments" className="flex flex-col gap-2">
@@ -186,7 +205,7 @@ function Line({ label, value, strong = false }: { label: string; value: string; 
       }
     >
       <dt>{label}</dt>
-      <dd>{value}</dd>
+      <dd className="shrink-0 whitespace-nowrap">{value}</dd>
     </div>
   );
 }

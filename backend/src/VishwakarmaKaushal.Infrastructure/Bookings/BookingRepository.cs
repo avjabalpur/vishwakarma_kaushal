@@ -2,6 +2,7 @@ using Dapper;
 using VishwakarmaKaushal.Application.Bookings;
 using VishwakarmaKaushal.Application.Common;
 using VishwakarmaKaushal.Infrastructure.Catalog;
+using VishwakarmaKaushal.Infrastructure.Common;
 using VishwakarmaKaushal.Infrastructure.Persistence;
 
 namespace VishwakarmaKaushal.Infrastructure.Bookings;
@@ -19,7 +20,8 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
         p.user_id AS ProviderUserId, b.pricing_type AS PricingType, b.visit_fee_paise AS VisitFeePaise,
         b.visit_fee_waived_above_paise AS VisitFeeWaivedAbovePaise, b.agreed_amount_paise AS AgreedAmountPaise,
         b.completion_code AS CompletionCode, b.completion_attempts AS CompletionAttempts,
-        b.scheduled_date AS ScheduledDate, b.time_slot AS TimeSlot, b.preferred_slots AS PreferredSlots
+        b.scheduled_date AS ScheduledDate, b.time_slot AS TimeSlot, b.preferred_slots AS PreferredSlots,
+        p.account_type AS ProviderAccountType, b.start_code AS StartCode, b.start_attempts AS StartAttempts
         """;
 
     public async Task<BookableService?> GetBookableServiceAsync(Guid providerServiceId, Guid cityId, CancellationToken ct) =>
@@ -28,20 +30,20 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
         (await QueryAsync<BookableServiceRow>($"""
             SELECT p.id AS ProviderId, p.user_id AS ProviderUserId, s.id AS CategoryId, ps.pricing_type AS PricingType,
                    ps.price_min_paise AS PriceMinPaise, ps.price_max_paise AS PriceMaxPaise, ps.unit AS Unit,
-                   ps.visit_fee_waived_above_paise AS VisitFeeWaivedAbovePaise
+                   p.visit_fee_waived_above_paise AS VisitFeeWaivedAbovePaise, p.visit_fee_paise AS VisitFeePaise
             FROM provider_services ps
             JOIN providers p ON p.id = ps.provider_id
             JOIN users u ON u.id = p.user_id AND u.status = 'active'
             JOIN categories s ON s.id = ps.category_id AND s.is_active
             JOIN regions r ON r.id = @CityId AND r.kind = 'city' AND r.operating_status = 'live' AND r.center IS NOT NULL
             WHERE ps.id = @Id AND ps.is_active
-              AND p.status = 'approved' AND p.is_available AND p.deleted_at IS NULL
+              AND p.status = 'approved' AND p.is_available AND p.deleted_at IS NULL AND p.commission_blocked_at IS NULL
               AND NOT EXISTS (SELECT 1 FROM categories t WHERE t.id = s.parent_id AND NOT t.is_active)
               AND ST_DWithin(p.base_location, r.center, p.service_radius_km * 1000)
               AND {CatalogSql.ServiceOfferedIn("s", "r")}
             """, new { Id = providerServiceId, CityId = cityId }, ct).ConfigureAwait(false))
         .Select(r => new BookableService(r.ProviderId, r.ProviderUserId, r.CategoryId, r.PricingType, r.PriceMinPaise, r.PriceMaxPaise, r.Unit,
-            r.VisitFeeWaivedAbovePaise)).FirstOrDefault();
+            r.VisitFeeWaivedAbovePaise, r.VisitFeePaise)).FirstOrDefault();
 
     public async Task<Guid?> GetAddressCityAsync(Guid addressId, Guid customerId, CancellationToken ct) =>
         (await QueryAsync<Guid?>("""
@@ -49,6 +51,26 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
             JOIN regions r ON r.id = a.region_id AND r.kind = 'city' AND r.operating_status = 'live'
             WHERE a.id = @Id AND a.user_id = @UserId AND a.deleted_at IS NULL
             """, new { Id = addressId, UserId = customerId }, ct).ConfigureAwait(false)).FirstOrDefault();
+
+    public async Task<bool> LockCustomerAsync(Guid customerId, CancellationToken ct) =>
+        (await QueryAsync<bool>("SELECT onboarded_at IS NOT NULL FROM users WHERE id = @Id FOR NO KEY UPDATE",
+            new { Id = customerId }, ct).ConfigureAwait(false)).FirstOrDefault();
+
+    public async Task<bool> HasSameRequestAsync(Guid customerId, Guid providerServiceId, Guid addressId, DateOnly date,
+        IReadOnlyList<string> slots, CancellationToken ct) =>
+        (await QueryAsync<bool>("""
+            SELECT EXISTS (
+              SELECT 1 FROM bookings
+              WHERE customer_id = @CustomerId AND status = 'requested' AND provider_service_id = @ServiceId AND address_id = @AddressId
+                AND scheduled_date = @Date::date AND preferred_slots::text[] && @Slots::text[])
+            """, new
+        {
+            CustomerId = customerId,
+            ServiceId = providerServiceId,
+            AddressId = addressId,
+            Date = date.ToDateTime(TimeOnly.MinValue),
+            Slots = slots.ToArray(),
+        }, ct).ConfigureAwait(false))[0];
 
     public async Task<int> CountOpenRequestsAsync(Guid customerId, CancellationToken ct) =>
         (await QueryAsync<int>("SELECT count(*)::int FROM bookings WHERE customer_id = @Id AND status = 'requested'",
@@ -60,12 +82,12 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
             INSERT INTO bookings (id, code, customer_id, provider_id, category_id, provider_service_id, address_id, region_id,
                                   address_line, locality, city, pincode, location, scheduled_date, preferred_slots, respond_by, customer_note,
                                   pricing_type, price_min_paise, price_max_paise, unit, visit_fee_paise, visit_fee_waived_above_paise,
-                                  agreed_amount_paise, status, created_at, updated_at)
+                                  agreed_amount_paise, offer_id, status, created_at, updated_at)
             SELECT @Id, @Code, @CustomerId, @ProviderId, @CategoryId, @ProviderServiceId, a.id, a.region_id,
                    concat_ws(', ', a.line1, a.line2, a.landmark), a.locality, a.city, a.pincode, a.location, @Date::date, @Slots,
                    @RespondBy, @Note,
                    @PricingType, @PriceMin, @PriceMax, @Unit, @VisitFee, @Waiver,
-                   @Agreed, 'requested', @Now, @Now
+                   @Agreed, @OfferId, 'requested', @Now, @Now
             FROM addresses a WHERE a.id = @AddressId
             """, new
         {
@@ -87,6 +109,7 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
             VisitFee = booking.VisitFeePaise,
             Waiver = booking.VisitFeePaise is null ? null : booking.Service.VisitFeeWaivedAbovePaise,
             Agreed = booking.AgreedAmountPaise,
+            booking.OfferId,
             booking.Now,
         }, ct);
 
@@ -124,13 +147,16 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
             """, new { Id = Guid.CreateVersion7(now), BookingId = bookingId, From = fromStatus, To = toStatus, Actor = actorId, Note = note, Now = now },
             ct);
 
-    public Task ConfirmAsync(Guid bookingId, DateOnly date, string slot, string completionCode, DateTimeOffset now, CancellationToken ct) =>
+    public Task ConfirmAsync(Guid bookingId, DateOnly date, string slot, string completionCode, string? startCode, DateTimeOffset now,
+        CancellationToken ct) =>
         ExecuteAsync($"""
             UPDATE bookings SET status = 'confirmed', confirmed_at = @Now, scheduled_date = @Date::date, time_slot = @Slot,
-                   completion_code = @Code, completion_attempts = 0, version = version + 1, updated_at = @Now
+                   completion_code = @Code, completion_attempts = 0, start_code = @StartCode, start_attempts = 0,
+                   version = version + 1, updated_at = @Now
             WHERE id = @Id;
             {WithdrawTimeProposal}
-            """, new { Id = bookingId, Date = date.ToDateTime(TimeOnly.MinValue), Slot = slot, Code = completionCode, Now = now }, ct);
+            """, new { Id = bookingId, Date = date.ToDateTime(TimeOnly.MinValue), Slot = slot, Code = completionCode, StartCode = startCode, Now = now },
+            ct);
 
     public Task RescheduleAsync(Guid bookingId, DateOnly date, string slot, DateTimeOffset now, CancellationToken ct) =>
         ExecuteAsync("""
@@ -148,7 +174,7 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
         // A waiting quotation (and suggested time) is withdrawn with the booking.
         ExecuteAsync($"""
             UPDATE bookings SET status = 'cancelled', cancelled_by = @By, cancellation_reason = @Reason, cancelled_at = @Now,
-                   completion_code = NULL, version = version + 1, updated_at = @Now
+                   completion_code = NULL, start_code = NULL, version = version + 1, updated_at = @Now
             WHERE id = @Id;
             UPDATE quotations SET status = 'withdrawn', updated_at = @Now WHERE booking_id = @Id AND status = 'submitted';
             {WithdrawTimeProposal}
@@ -156,9 +182,39 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
 
     public Task StartAsync(Guid bookingId, DateTimeOffset now, CancellationToken ct) =>
         ExecuteAsync($"""
-            UPDATE bookings SET status = 'in_progress', started_at = @Now, version = version + 1, updated_at = @Now WHERE id = @Id;
+            UPDATE bookings SET status = 'in_progress', started_at = @Now, start_code = NULL, version = version + 1, updated_at = @Now
+            WHERE id = @Id;
             {WithdrawTimeProposal}
             """, new { Id = bookingId, Now = now }, ct);
+
+    public Task RecordWrongStartCodeAsync(Guid bookingId, string? newCode, CancellationToken ct) =>
+        ExecuteAsync("""
+            UPDATE bookings SET start_attempts = CASE WHEN @NewCode IS NULL THEN start_attempts + 1 ELSE 0 END,
+                   start_code = COALESCE(@NewCode, start_code)
+            WHERE id = @Id
+            """, new { Id = bookingId, NewCode = newCode }, ct);
+
+    public async Task<IReadOnlyList<BookingWorker>> GetWorkersAsync(Guid bookingId, CancellationToken ct) =>
+        (await QueryAsync<WorkerRow>("""
+            SELECT id AS Id, worker_name AS Name, worker_phone_e164 AS Phone, status AS Status, customer_note AS CustomerNote,
+                   created_at AS CreatedAt, responded_at AS RespondedAt
+            FROM booking_workers WHERE booking_id = @Id ORDER BY created_at
+            """, new { Id = bookingId }, ct).ConfigureAwait(false))
+        .Select(w => new BookingWorker(w.Id, w.Name, w.Phone, w.Status, w.CustomerNote, DbTime.ToOffset(w.CreatedAt), DbTime.ToOffset(w.RespondedAt)))
+        .ToList();
+
+    public Task AssignWorkerAsync(Guid bookingId, string name, string phoneE164, Guid assignedBy, DateTimeOffset now, CancellationToken ct) =>
+        ExecuteAsync("""
+            UPDATE booking_workers SET status = 'replaced' WHERE booking_id = @Id AND status IN ('pending', 'confirmed');
+            INSERT INTO booking_workers (id, booking_id, worker_name, worker_phone_e164, status, assigned_by, created_at)
+            VALUES (@WorkerId, @Id, @Name, @Phone, 'pending', @By, @Now);
+            UPDATE bookings SET version = version + 1, updated_at = @Now WHERE id = @Id;
+            """, new { WorkerId = Guid.CreateVersion7(now), Id = bookingId, Name = name, Phone = phoneE164, By = assignedBy, Now = now }, ct);
+
+    public Task RespondToWorkerAsync(Guid workerId, bool confirm, string? note, DateTimeOffset now, CancellationToken ct) =>
+        ExecuteAsync("""
+            UPDATE booking_workers SET status = @Status, customer_note = @Note, responded_at = @Now WHERE id = @Id AND status = 'pending'
+            """, new { Id = workerId, Status = confirm ? "confirmed" : "change_requested", Note = note, Now = now }, ct);
 
     public async Task<BookingTimeProposal?> GetWaitingTimeProposalAsync(Guid bookingId, CancellationToken ct) =>
         (await QueryAsync<TimeProposalRow>($"""
@@ -188,15 +244,152 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
         ExecuteAsync("UPDATE booking_time_proposals SET status = @Status, responded_at = @Now WHERE id = @Id AND status = 'submitted'",
             new { Id = proposalId, Status = accept ? "accepted" : "declined", Now = now }, ct);
 
-    public Task CompleteAsync(Guid bookingId, Guid providerId, long visitChargePaise, long totalPaise, DateTimeOffset now, CancellationToken ct) =>
+    public Task CompleteAsync(Guid bookingId, Guid providerId, long visitChargePaise, long totalPaise, long? offerDiscountPaise, DateTimeOffset now,
+        CancellationToken ct) =>
         // A quotation still waiting is withdrawn: the work finished without it (visit only).
         ExecuteAsync("""
             UPDATE bookings SET status = 'completed', completed_at = @Now, visit_charge_paise = @Visit, total_paise = @Total,
-                   completion_code = NULL, version = version + 1, updated_at = @Now
+                   offer_discount_paise = @Discount, completion_code = NULL, version = version + 1, updated_at = @Now
             WHERE id = @Id;
             UPDATE quotations SET status = 'withdrawn', updated_at = @Now WHERE booking_id = @Id AND status = 'submitted';
             UPDATE providers SET completed_jobs_count = completed_jobs_count + 1 WHERE id = @ProviderId;
-            """, new { Id = bookingId, ProviderId = providerId, Visit = visitChargePaise, Total = totalPaise, Now = now }, ct);
+            """, new { Id = bookingId, ProviderId = providerId, Visit = visitChargePaise, Total = totalPaise, Discount = offerDiscountPaise, Now = now },
+            ct);
+
+    // Same view rules as AdminBookingViews; @Today is India's date.
+    private const string AdminViewFilter = """
+        (@View::text IS NULL
+         OR (@View = 'current' AND (b.status = 'in_progress' OR (b.status IN ('requested', 'confirmed') AND b.scheduled_date <= @Today::date)))
+         OR (@View = 'upcoming' AND b.status IN ('requested', 'confirmed') AND b.scheduled_date > @Today::date)
+         OR (@View = 'past' AND b.status IN ('completed', 'declined', 'cancelled', 'expired')))
+        """;
+
+    public async Task<AdminBookingCounts> CountForAdminAsync(DateOnly today, CancellationToken ct)
+    {
+        var row = (await QueryAsync<CountsRow>("""
+            SELECT count(*) FILTER (WHERE status = 'in_progress' OR (status IN ('requested', 'confirmed') AND scheduled_date <= @Today::date))::int AS Current,
+                   count(*) FILTER (WHERE status IN ('requested', 'confirmed') AND scheduled_date > @Today::date)::int AS Upcoming,
+                   count(*) FILTER (WHERE status IN ('completed', 'declined', 'cancelled', 'expired'))::int AS Past,
+                   count(*) FILTER (WHERE status IN ('requested', 'confirmed') AND scheduled_date < @Today::date)::int AS Overdue
+            FROM bookings
+            """, new { Today = today.ToDateTime(TimeOnly.MinValue) }, ct).ConfigureAwait(false))[0];
+        return new AdminBookingCounts(row.Current, row.Upcoming, row.Past, row.Overdue);
+    }
+
+    private sealed class CountsRow
+    {
+        public int Current { get; set; }
+        public int Upcoming { get; set; }
+        public int Past { get; set; }
+        public int Overdue { get; set; }
+    }
+
+    private static readonly Dictionary<string, string> AdminColumns = new()
+    {
+        ["scheduled"] = "(b.scheduled_date::text || b.time_slot)",
+        ["createdAt"] = "b.created_at",
+        ["total"] = "b.total_paise",
+        ["code"] = "b.code",
+    };
+
+    public async Task<PagedResult<AdminBookingListItem>> ListForAdminAsync(string? status, string? view, DateOnly today, ListQuery list,
+        PageRequest page, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+        var search = list.Search;
+        var digits = search is null ? "" : new string(search.Where(char.IsAsciiDigit).ToArray());
+        var order = SqlSort.OrderBy(list.Sort, AdminColumns, """
+            CASE WHEN @View IN ('current', 'upcoming') THEN b.scheduled_date END,
+                     CASE WHEN @View IN ('current', 'upcoming') THEN b.time_slot END,
+                     CASE WHEN @View = 'past' THEN b.scheduled_date END DESC,
+                     b.created_at DESC, b.id
+            """, "b.id");
+        var rows = await QueryAsync<AdminListRow>($"""
+            SELECT b.id AS Id, b.code AS Code, b.status AS Status, COALESCE(en.name, c.slug) AS ServiceNameEn,
+                   COALESCE(hi.name, en.name, c.slug) AS ServiceNameHi, cu.display_name AS CustomerName, cu.phone_e164 AS CustomerPhone,
+                   p.id AS ProviderId, COALESCE(p.business_name, pu.display_name) AS ProviderName, pu.phone_e164 AS ProviderPhone,
+                   b.scheduled_date AS ScheduledDate, b.time_slot AS TimeSlot, b.city AS City, b.total_paise AS TotalPaise,
+                   b.created_at AS CreatedAt,
+                   b.status IN ('requested', 'confirmed') AND b.scheduled_date < @Today::date AS Overdue,
+                   count(*) OVER () AS Total
+            FROM bookings b
+            JOIN providers p ON p.id = b.provider_id
+            JOIN users pu ON pu.id = p.user_id
+            JOIN users cu ON cu.id = b.customer_id
+            JOIN categories c ON c.id = b.category_id
+            LEFT JOIN category_translations en ON en.category_id = c.id AND en.locale = 'en'
+            LEFT JOIN category_translations hi ON hi.category_id = c.id AND hi.locale = 'hi'
+            WHERE (@Status::text IS NULL OR b.status = @Status)
+              AND (@Search::text IS NULL
+                   OR b.code = upper(@Search)
+                   OR (@Phone::text IS NOT NULL AND (cu.phone_e164 LIKE @Phone OR pu.phone_e164 LIKE @Phone))
+                   OR cu.display_name ILIKE @Name OR pu.display_name ILIKE @Name OR p.business_name ILIKE @Name)
+              AND {AdminViewFilter}
+            ORDER BY {order}
+            OFFSET @Skip LIMIT @Take
+            """, new
+        {
+            Status = status,
+            View = view,
+            Today = today.ToDateTime(TimeOnly.MinValue),
+            Search = search,
+            Phone = digits.Length >= 4 ? "%" + digits : null,
+            Name = SqlSort.Contains(search),
+            page.Skip,
+            Take = page.PageSize,
+        }, ct).ConfigureAwait(false);
+
+        var items = rows.Select(r => new AdminBookingListItem(r.Id, r.Code, r.Status, r.ServiceNameEn, r.ServiceNameHi, r.CustomerName, r.CustomerPhone,
+            r.ProviderId, r.ProviderName, r.ProviderPhone, DateOnly.FromDateTime(r.ScheduledDate), r.TimeSlot, r.City, r.TotalPaise,
+            DbTime.ToOffset(r.CreatedAt), r.Overdue)).ToList();
+        return new PagedResult<AdminBookingListItem>(items, page.Page, page.PageSize, rows.Count == 0 ? 0 : rows[0].Total);
+    }
+
+    public async Task<IReadOnlyList<AdminBookingEvent>> GetEventsAsync(Guid bookingId, Guid customerId, Guid providerUserId, CancellationToken ct) =>
+        (await QueryAsync<EventRow>("""
+            SELECT e.from_status AS FromStatus, e.to_status AS ToStatus, e.actor_user_id AS ActorId, u.display_name AS ActorName,
+                   e.note AS Note, e.created_at AS CreatedAt
+            FROM booking_events e LEFT JOIN users u ON u.id = e.actor_user_id
+            WHERE e.booking_id = @Id
+            ORDER BY e.created_at, e.id
+            """, new { Id = bookingId }, ct).ConfigureAwait(false))
+        .Select(r => new AdminBookingEvent(r.FromStatus, r.ToStatus,
+            r.ActorId == customerId ? "customer" : r.ActorId == providerUserId ? "provider" : "admin",
+            r.ActorName, r.Note, DbTime.ToOffset(r.CreatedAt))).ToList();
+
+    public Task SetCreditAsync(Guid bookingId, long creditPaise, CancellationToken ct) =>
+        ExecuteAsync("UPDATE bookings SET credit_paise = @Credit WHERE id = @Id", new { Id = bookingId, Credit = creditPaise }, ct);
+
+    public async Task<IReadOnlyList<OfferTerms>> GetUsableOffersAsync(Guid customerId, Guid categoryId, Guid cityId, DateTimeOffset now,
+        CancellationToken ct) =>
+        (await QueryAsync<OfferTermsRow>($"""
+            SELECT {OfferTermsColumns}
+            FROM offers o
+            JOIN users u ON u.id = @CustomerId
+            WHERE o.is_active
+              AND (o.starts_at IS NULL OR o.starts_at <= @Now)
+              AND (o.ends_at IS NULL OR o.ends_at > @Now)
+              AND (o.valid_days_after_signup IS NULL OR u.created_at + make_interval(days => o.valid_days_after_signup) > @Now)
+              AND (o.region_id IS NULL OR o.region_id = @CityId)
+              AND (o.category_id IS NULL OR o.category_id = @CategoryId
+                   OR o.category_id = (SELECT parent_id FROM categories WHERE id = @CategoryId))
+              AND (SELECT count(*) FROM bookings b
+                   WHERE b.offer_id = o.id AND b.customer_id = @CustomerId
+                     AND b.status NOT IN ('cancelled', 'declined', 'expired')
+                     AND NOT (b.status = 'completed' AND COALESCE(b.offer_discount_paise, 0) = 0)) < o.first_bookings
+            ORDER BY o.created_at DESC
+            """, new { CustomerId = customerId, CategoryId = categoryId, CityId = cityId, Now = now }, ct).ConfigureAwait(false))
+        .Select(r => r.ToModel()).ToList();
+
+    public async Task<OfferTerms?> GetBookingOfferAsync(Guid bookingId, CancellationToken ct) =>
+        (await QueryAsync<OfferTermsRow>($"""
+            SELECT {OfferTermsColumns} FROM bookings b JOIN offers o ON o.id = b.offer_id WHERE b.id = @Id
+            """, new { Id = bookingId }, ct).ConfigureAwait(false)).Select(r => r.ToModel()).FirstOrDefault();
+
+    private const string OfferTermsColumns = """
+        o.id AS Id, o.discount_kind AS DiscountKind, o.percent_off AS PercentOff, o.flat_off_paise AS FlatOffPaise,
+        o.max_discount_paise AS MaxDiscountPaise, o.min_booking_paise AS MinBookingPaise
+        """;
 
     public Task RecordWrongCodeAsync(Guid bookingId, string? newCode, CancellationToken ct) =>
         ExecuteAsync("""
@@ -298,8 +491,15 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
         }
     }
 
-    public async Task<int> CountPaymentsAsync(Guid bookingId, CancellationToken ct) =>
-        (await QueryAsync<int>("SELECT count(*)::int FROM booking_payments WHERE booking_id = @Id", new { Id = bookingId }, ct).ConfigureAwait(false))[0];
+    public async Task<BookingPaymentSummary> GetPaymentSummaryAsync(Guid bookingId, CancellationToken ct) =>
+        (await QueryAsync<BookingPaymentSummary>("""
+            SELECT (SELECT count(*)::int FROM booking_payments p WHERE p.booking_id = b.id) AS Count,
+                   (SELECT COALESCE(sum(p.amount_paise), 0)::bigint FROM booking_payments p
+                    WHERE p.booking_id = b.id AND p.status <> 'disputed') AS RecordedPaise,
+                   CASE WHEN b.status = 'completed'
+                        THEN GREATEST(0, b.total_paise - COALESCE(b.offer_discount_paise, 0) - COALESCE(b.credit_paise, 0)) END AS FinalPayablePaise
+            FROM bookings b WHERE b.id = @Id
+            """, new { Id = bookingId }, ct).ConfigureAwait(false))[0];
 
     public Task AddPaymentAsync(Guid bookingId, Guid recordedBy, PaymentInput input, DateTimeOffset now, CancellationToken ct) =>
         ExecuteAsync("""
@@ -376,14 +576,20 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
                    b.address_line AS AddressLine, b.locality AS Locality, b.city AS City, b.pincode AS Pincode,
                    b.scheduled_date AS ScheduledDate, b.time_slot AS TimeSlot, b.preferred_slots AS PreferredSlots,
                    b.respond_by AS RespondBy, b.expected_finish_date AS ExpectedFinishDate, b.expired_at AS ExpiredAt,
+                   b.declined_at AS DeclinedAt, b.cancelled_at AS CancelledAt,
                    b.customer_note AS CustomerNote,
                    b.agreed_amount_paise AS AgreedAmountPaise, b.visit_charge_paise AS VisitChargePaise, b.total_paise AS TotalPaise,
                    b.completion_code AS CompletionCode, b.cancelled_by AS CancelledBy, b.cancellation_reason AS Reason,
-                   b.created_at AS CreatedAt, b.confirmed_at AS ConfirmedAt, b.started_at AS StartedAt, b.completed_at AS CompletedAt
+                   b.created_at AS CreatedAt, b.confirmed_at AS ConfirmedAt, b.started_at AS StartedAt, b.completed_at AS CompletedAt,
+                   o.name_en AS OfferNameEn, o.name_hi AS OfferNameHi, o.discount_kind AS OfferDiscountKind, o.percent_off AS OfferPercentOff,
+                   o.flat_off_paise AS OfferFlatOffPaise, o.max_discount_paise AS OfferMaxDiscountPaise,
+                   o.min_booking_paise AS OfferMinBookingPaise, b.offer_discount_paise AS OfferDiscountPaise,
+                   b.credit_paise AS CreditPaise, p.account_type AS ProviderAccountType, b.start_code AS StartCode
             FROM bookings b
             JOIN providers p ON p.id = b.provider_id
             JOIN users pu ON pu.id = p.user_id
             JOIN users cu ON cu.id = b.customer_id
+            LEFT JOIN offers o ON o.id = b.offer_id
             JOIN categories c ON c.id = b.category_id
             LEFT JOIN category_translations en ON en.category_id = c.id AND en.locale = 'en'
             LEFT JOIN category_translations hi ON hi.category_id = c.id AND hi.locale = 'hi'
@@ -432,22 +638,45 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
             DateOnly.FromDateTime(r.ScheduledDate), r.TimeSlot, r.PreferredSlots, DbTime.ToOffset(r.RespondBy), ToDate(r.ExpectedFinishDate),
             r.CustomerNote, r.AgreedAmountPaise, r.VisitChargePaise, r.TotalPaise, r.CompletionCode, r.CancelledBy, r.Reason,
             DbTime.ToOffset(r.CreatedAt), DbTime.ToOffset(r.ConfirmedAt), DbTime.ToOffset(r.StartedAt), DbTime.ToOffset(r.CompletedAt),
-            DbTime.ToOffset(r.ExpiredAt), proposals, quotations, photos, updates, payments, paid);
+            DbTime.ToOffset(r.ExpiredAt), proposals, quotations, photos, updates, payments, paid,
+            r.OfferNameEn is null ? null : new BookingOffer(r.OfferNameEn, r.OfferNameHi, r.OfferDiscountKind ?? "", r.OfferPercentOff,
+                r.OfferFlatOffPaise, r.OfferMaxDiscountPaise, r.OfferMinBookingPaise ?? 0, r.OfferDiscountPaise),
+            r.CreditPaise)
+        {
+            // Unmasked: every worker with phone numbers and the start code; BookingViews masks by viewer.
+            ProviderAccountType = r.ProviderAccountType,
+            WorkerHistory = r.ProviderAccountType == "business" ? await GetWorkersAsync(bookingId, ct).ConfigureAwait(false) : null,
+            StartCode = r.StartCode,
+            DeclinedAt = DbTime.ToOffset(r.DeclinedAt),
+            CancelledAt = DbTime.ToOffset(r.CancelledAt),
+        };
         return (detail, r.CustomerId, r.ProviderUserId);
     }
 
-    public Task<PagedResult<BookingListItem>> ListForCustomerAsync(Guid customerId, bool active, PageRequest page, CancellationToken ct) =>
-        ListAsync("b.customer_id = @OwnerId", "pu.display_name", customerId, active, page, ct);
+    public Task<PagedResult<BookingListItem>> ListForCustomerAsync(Guid customerId, bool active, ListQuery list, PageRequest page,
+        CancellationToken ct) =>
+        ListAsync("b.customer_id = @OwnerId", "CASE WHEN p.account_type = 'business' THEN COALESCE(p.business_name, pu.display_name) ELSE pu.display_name END", "pu.display_name ILIKE @Text OR p.business_name ILIKE @Text", customerId,
+            active, list, page, ct);
 
-    public Task<PagedResult<BookingListItem>> ListForProviderAsync(Guid providerId, bool active, PageRequest page, CancellationToken ct) =>
-        ListAsync("b.provider_id = @OwnerId", "cu.display_name", providerId, active, page, ct);
+    public Task<PagedResult<BookingListItem>> ListForProviderAsync(Guid providerId, bool active, ListQuery list, PageRequest page,
+        CancellationToken ct) =>
+        ListAsync("b.provider_id = @OwnerId", "cu.display_name", "cu.display_name ILIKE @Text", providerId, active, list, page, ct);
 
-    // ownerFilter and counterpart are fixed SQL fragments from this class, never user input.
-    private async Task<PagedResult<BookingListItem>> ListAsync(string ownerFilter, string counterpart, Guid ownerId, bool active, PageRequest page,
-        CancellationToken ct)
+    private static readonly Dictionary<string, string> OwnColumns = new()
+    {
+        ["scheduled"] = "(b.scheduled_date::text || COALESCE(b.time_slot, ''))",
+        ["createdAt"] = "b.created_at",
+        ["total"] = "b.total_paise",
+        ["code"] = "b.code",
+    };
+
+    // ownerFilter, counterpart and counterpartSearch are fixed SQL fragments from this class, never user input. Phone numbers are
+    // not searched: they are only shared once a booking is confirmed.
+    private async Task<PagedResult<BookingListItem>> ListAsync(string ownerFilter, string counterpart, string counterpartSearch, Guid ownerId,
+        bool active, ListQuery list, PageRequest page, CancellationToken ct)
     {
         var statusFilter = active ? $"b.status IN {ActiveStatuses}" : $"b.status NOT IN {ActiveStatuses}";
-        var order = active ? "b.scheduled_date, b.created_at" : "b.created_at DESC";
+        var order = SqlSort.OrderBy(list.Sort, OwnColumns, active ? "b.scheduled_date, b.created_at, b.id" : "b.created_at DESC, b.id", "b.id");
         var rows = await QueryAsync<ListRow>($"""
             SELECT b.id AS Id, b.code AS Code, b.status AS Status, COALESCE(en.name, c.slug) AS ServiceNameEn,
                    COALESCE(hi.name, en.name, c.slug) AS ServiceNameHi, {counterpart} AS CounterpartName,
@@ -465,9 +694,12 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
             LEFT JOIN category_translations en ON en.category_id = c.id AND en.locale = 'en'
             LEFT JOIN category_translations hi ON hi.category_id = c.id AND hi.locale = 'hi'
             WHERE {ownerFilter} AND {statusFilter}
+              AND (@Search::text IS NULL OR b.code ILIKE @Text OR en.name ILIKE @Text OR hi.name ILIKE @Text
+                   OR b.city ILIKE @Text OR b.locality ILIKE @Text OR {counterpartSearch})
             ORDER BY {order}
             OFFSET @Skip LIMIT @Take
-            """, new { OwnerId = ownerId, page.Skip, Take = page.PageSize }, ct).ConfigureAwait(false);
+            """, new { OwnerId = ownerId, Search = list.Search, Text = SqlSort.Contains(list.Search), page.Skip, Take = page.PageSize }, ct)
+            .ConfigureAwait(false);
 
         var items = rows.Select(r => new BookingListItem(r.Id, r.Code, r.Status, r.ServiceNameEn, r.ServiceNameHi, r.CounterpartName,
             DateOnly.FromDateTime(r.ScheduledDate), r.TimeSlot, r.PreferredSlots, r.City, r.Locality, r.QuotationWaiting, r.TimeProposalWaiting,
@@ -489,7 +721,7 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
     }
 
     private sealed record BookableServiceRow(Guid ProviderId, Guid ProviderUserId, Guid CategoryId, string PricingType, long? PriceMinPaise,
-        long? PriceMaxPaise, string? Unit, long? VisitFeeWaivedAbovePaise);
+        long? PriceMaxPaise, string? Unit, long? VisitFeeWaivedAbovePaise, long? VisitFeePaise);
 
     private const string TimeProposalColumns = """
         id AS Id, scheduled_date AS ScheduledDate, time_slot AS TimeSlot, note AS Note, status AS Status, created_at AS CreatedAt,
@@ -513,10 +745,25 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
         public DateTime ScheduledDate { get; set; }
         public string? TimeSlot { get; set; }
         public string[] PreferredSlots { get; set; } = [];
+        public string ProviderAccountType { get; set; } = "individual";
+        public string? StartCode { get; set; }
+        public int StartAttempts { get; set; }
 
         public BookingState ToModel() =>
             new(Id, Code, Status, CustomerId, ProviderId, ProviderUserId, PricingType, VisitFeePaise, VisitFeeWaivedAbovePaise, AgreedAmountPaise,
-                CompletionCode, CompletionAttempts, DateOnly.FromDateTime(ScheduledDate), TimeSlot, PreferredSlots);
+                CompletionCode, CompletionAttempts, DateOnly.FromDateTime(ScheduledDate), TimeSlot, PreferredSlots, ProviderAccountType, StartCode,
+                StartAttempts);
+    }
+
+    private sealed class WorkerRow
+    {
+        public Guid Id { get; set; }
+        public string Name { get; set; } = "";
+        public string Phone { get; set; } = "";
+        public string Status { get; set; } = "";
+        public string? CustomerNote { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public DateTime? RespondedAt { get; set; }
     }
 
     private sealed class TimeProposalRow
@@ -637,6 +884,8 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
         public DateTime? RespondBy { get; set; }
         public DateTime? ExpectedFinishDate { get; set; }
         public DateTime? ExpiredAt { get; set; }
+        public DateTime? DeclinedAt { get; set; }
+        public DateTime? CancelledAt { get; set; }
         public string? CustomerNote { get; set; }
         public long? AgreedAmountPaise { get; set; }
         public long? VisitChargePaise { get; set; }
@@ -648,5 +897,59 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
         public DateTime? ConfirmedAt { get; set; }
         public DateTime? StartedAt { get; set; }
         public DateTime? CompletedAt { get; set; }
+        public string? OfferNameEn { get; set; }
+        public string? OfferNameHi { get; set; }
+        public string? OfferDiscountKind { get; set; }
+        public int? OfferPercentOff { get; set; }
+        public long? OfferFlatOffPaise { get; set; }
+        public long? OfferMaxDiscountPaise { get; set; }
+        public long? OfferMinBookingPaise { get; set; }
+        public long? OfferDiscountPaise { get; set; }
+        public long? CreditPaise { get; set; }
+        public string ProviderAccountType { get; set; } = "individual";
+        public string? StartCode { get; set; }
+    }
+
+    private sealed class AdminListRow
+    {
+        public Guid Id { get; set; }
+        public string Code { get; set; } = "";
+        public string Status { get; set; } = "";
+        public string ServiceNameEn { get; set; } = "";
+        public string ServiceNameHi { get; set; } = "";
+        public string? CustomerName { get; set; }
+        public string CustomerPhone { get; set; } = "";
+        public Guid ProviderId { get; set; }
+        public string? ProviderName { get; set; }
+        public string ProviderPhone { get; set; } = "";
+        public DateTime ScheduledDate { get; set; }
+        public string? TimeSlot { get; set; }
+        public string City { get; set; } = "";
+        public long? TotalPaise { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public bool Overdue { get; set; }
+        public long Total { get; set; }
+    }
+
+    private sealed class EventRow
+    {
+        public string? FromStatus { get; set; }
+        public string ToStatus { get; set; } = "";
+        public Guid? ActorId { get; set; }
+        public string? ActorName { get; set; }
+        public string? Note { get; set; }
+        public DateTime CreatedAt { get; set; }
+    }
+
+    private sealed class OfferTermsRow
+    {
+        public Guid Id { get; set; }
+        public string DiscountKind { get; set; } = "";
+        public int? PercentOff { get; set; }
+        public long? FlatOffPaise { get; set; }
+        public long? MaxDiscountPaise { get; set; }
+        public long MinBookingPaise { get; set; }
+
+        public OfferTerms ToModel() => new(Id, DiscountKind, PercentOff, FlatOffPaise, MaxDiscountPaise, MinBookingPaise);
     }
 }

@@ -7,8 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { localizedName, type RegionItem } from "@/features/catalog";
+import { PRIVACY_PATH, TERMS_PATH } from "@/features/legal";
 import { useMutation } from "@/hooks/use-mutation";
-import { useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
 import { browserApi } from "@/services/api/browser-client";
 
@@ -25,11 +26,13 @@ export function AboutForm({
   cities,
   displayName,
   homeRegionId,
+  next,
 }: {
   path: string;
   cities: RegionItem[];
   displayName: string;
   homeRegionId: string | null;
+  next?: string;
 }) {
   const t = useTranslations("customerOnboarding.about");
   const locale = useLocale();
@@ -59,7 +62,13 @@ export function AboutForm({
           {
             onSuccess: () =>
               router.replace(
-                { pathname: path, query: { step: homeRegionId ? "address" : "done" } },
+                {
+                  pathname: path,
+                  query: {
+                    step: homeRegionId ? "address" : "done",
+                    ...(homeRegionId && next ? { next } : {}),
+                  },
+                },
                 { locale: language },
               ),
           },
@@ -127,7 +136,20 @@ export function AboutForm({
           required
           className="mt-0.5 size-5 shrink-0 accent-primary"
         />
-        <span>{t("terms")}</span>
+        <span>
+          {t.rich("terms", {
+            terms: (chunks) => (
+              <Link href={TERMS_PATH} target="_blank" className="font-medium text-primary underline">
+                {chunks}
+              </Link>
+            ),
+            privacy: (chunks) => (
+              <Link href={PRIVACY_PATH} target="_blank" className="font-medium text-primary underline">
+                {chunks}
+              </Link>
+            ),
+          })}
+        </span>
       </label>
 
       {error && <FormMessage tone="error">{error}</FormMessage>}

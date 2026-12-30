@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Wordmark } from "@/components/shared/wordmark";
 import { Card } from "@/components/ui/card";
-import { LoginForm } from "@/features/auth";
+import { LoginForm, safeNextPath } from "@/features/auth";
+import { getCurrentUser } from "@/features/auth/server";
 import { getReferralCodeFromCookie } from "@/features/referrals/server";
+import { redirect } from "@/i18n/navigation";
+
+type Props = PageProps<"/[locale]/login">;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("auth.login");
@@ -12,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** Minimal, centred sign-in page (no site header, so the task stays focused). */
-export default async function LoginPage() {
+export default async function LoginPage({ searchParams }: Props) {
   const t = await getTranslations("auth.login");
 
   return (
@@ -25,7 +29,7 @@ export default async function LoginPage() {
         </div>
         {/* LoginForm reads ?next= (useSearchParams), so it renders behind <Suspense>. */}
         <Suspense fallback={<div className="h-40" aria-hidden="true" />}>
-          <LoginWithReferral />
+          <LoginWithReferral searchParams={searchParams} />
         </Suspense>
         <p className="text-xs text-muted-foreground">{t("consent")}</p>
       </Card>
@@ -33,7 +37,12 @@ export default async function LoginPage() {
   );
 }
 
-/** Reads a code remembered from an invite link (request-time cookie), so it renders behind <Suspense>. */
-async function LoginWithReferral() {
+/**
+ * Someone already signed in goes straight on. Reads the session and a code remembered from an invite link
+ * (request-time cookies), so it renders behind <Suspense>.
+ */
+async function LoginWithReferral({ searchParams }: Pick<Props, "searchParams">) {
+  const [user, { next }, locale] = await Promise.all([getCurrentUser(), searchParams, getLocale()]);
+  if (user) redirect({ href: safeNextPath(typeof next === "string" ? next : null), locale });
   return <LoginForm initialReferralCode={await getReferralCodeFromCookie()} />;
 }

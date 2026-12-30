@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/shared/page-header";
 import { PanelContentSkeleton } from "@/components/shared/panel-page-skeleton";
-import { ProviderProfileEditor } from "@/features/provider-panel/server";
+import { ApprovedOnly, ProviderProfileEditor } from "@/features/provider-panel/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("providerPanel.profile"))("title") };
@@ -15,7 +15,9 @@ export default async function ProviderProfilePage() {
     <>
       <PageHeader title={t("title")} description={t("description")} />
       <Suspense fallback={<PanelContentSkeleton />}>
-        <ProviderProfileEditor />
+        <ApprovedOnly>
+          <ProviderProfileEditor />
+        </ApprovedOnly>
       </Suspense>
     </>
   );

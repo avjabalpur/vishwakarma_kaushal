@@ -18,10 +18,12 @@ internal static class VerificationEndpoints
     {
         var group = api.MapGroup("/admin/verification").WithTags("Admin: verification");
 
-        group.MapGet("/applications", (string? status, int? page, int? pageSize, VerificationReview r, CancellationToken ct) =>
-                r.GetQueueAsync(status, new PageRequest(page, pageSize), ct))
+        group.MapGet("/applications", (string? status, string? search, string? sort, string? dir, int? page, int? pageSize, PaginationPolicy paging,
+                VerificationReview r, CancellationToken ct) =>
+                r.GetQueueAsync(status, ListSorts.Applications.Query(search, sort, dir), paging.Request(page, pageSize), ct))
             .RequirePermission(Permissions.VerificationReview)
-            .WithSummary("Applications waiting for a decision (oldest first), or all with the given status.");
+            .WithSummary("Applications waiting for a decision (oldest first), or all with the given status. search: name or phone; "
+                + "sort: submittedAt, createdAt or name; dir: asc or desc.");
 
         group.MapGet("/applications/{id:guid}", async Task<Results<Ok<ApplicationDetail>, ProblemHttpResult>> (Guid id, VerificationReview r, HttpContext http, CancellationToken ct) =>
                 Respond(await r.GetDetailAsync(id, ct), http))
@@ -48,6 +50,7 @@ internal static class VerificationEndpoints
         var result = await r.OpenDocumentAsync(id, ct);
         if (result.IsFailure) return result.Error!.ToProblem(http);
         http.Response.Headers.CacheControl = "private, no-store";
+        http.Response.Headers.XContentTypeOptions = "nosniff";
         return TypedResults.File(result.Value.Content, result.Value.ContentType);
     }
 }

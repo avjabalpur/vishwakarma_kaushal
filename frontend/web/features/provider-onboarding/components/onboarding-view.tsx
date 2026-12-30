@@ -1,7 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Card } from "@/components/ui/card";
-import { getCurrentUser } from "@/features/auth/server";
+import { requireSession } from "@/features/auth/server";
 import { JoiningTerms } from "@/features/settings/server";
 import { citiesOf } from "@/features/catalog";
 import { getRegions } from "@/features/catalog/server";
@@ -18,12 +18,14 @@ import { ProfileForm } from "./profile-form";
 import { ProfilePhoto } from "./profile-photo";
 import { ReviewSubmit } from "./review-submit";
 import { ServicesForm } from "./services-form";
+import { VisitFeeForm } from "./visit-fee-form";
+import { VisitFeeRequestCard } from "./visit-fee-request";
 import { StartForm } from "./start-form";
 
 /** Professional registration: start, then a five-step wizard, then the application's status. */
 export async function OnboardingView({ requestedStep }: { requestedStep?: string }) {
   const [user, state, locale, t, tCommon] = await Promise.all([
-    getCurrentUser(),
+    requireSession(),
     getOnboardingState(),
     getLocale(),
     getTranslations("providerOnboarding"),
@@ -62,7 +64,7 @@ export async function OnboardingView({ requestedStep }: { requestedStep?: string
       {state.application?.status === "changes_requested" && (
         <ChangesRequestedBanner reason={state.application.decisionReason} />
       )}
-      <div className="grid gap-6 lg:grid-cols-[16rem_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
         <aside className="lg:sticky lg:top-24 lg:self-start">
           <OnboardingStepper state={state} current={step} />
         </aside>
@@ -98,7 +100,11 @@ async function StepContent({
         <>
           {heading(t("profile.heading"))}
           <ProfilePhoto profile={state.profile!} />
-          <ProfileForm profile={state.profile!} cities={citiesOf(regions, locale)} />
+          <ProfileForm
+            profile={state.profile!}
+            cities={citiesOf(regions, locale)}
+            businessFees={state.businessFees ?? []}
+          />
         </>
       );
     }
@@ -107,6 +113,12 @@ async function StepContent({
       return (
         <>
           {heading(t("services.heading"), t("services.help"))}
+          {state.profile &&
+            (state.profile.status === "onboarding" ? (
+              <VisitFeeForm profile={state.profile} />
+            ) : (
+              <VisitFeeRequestCard profile={state.profile} request={state.visitFeeRequest ?? null} />
+            ))}
           {trades.length === 0 ? (
             <p className="text-muted-foreground">{t("services.noneInCity")}</p>
           ) : (

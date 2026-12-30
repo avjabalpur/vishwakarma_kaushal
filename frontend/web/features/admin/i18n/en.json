@@ -17,7 +17,12 @@
     "referrals": "Referrals",
     "offers": "Welcome offers",
     "reviews": "Reviews",
-    "feedback": "Feedback"
+    "feedback": "Feedback",
+    "bookings": "Bookings",
+    "complaints": "Complaints",
+    "accountTypeRequests": "Account type requests",
+    "visitFeeRequests": "Visit charge requests",
+    "commission": "Commission"
   },
   "gate": {
     "title": "Admin access required",
@@ -73,25 +78,49 @@
     "providerProfile": "Professional profile",
     "rolesTitle": "Roles",
     "rolesHelp": "Roles decide what this person can do. Changes apply on their next request.",
+    "rolesReadOnly": "Only a Super Admin can change roles.",
     "saveRoles": "Save roles",
     "statusTitle": "Account status",
     "block": "Block account",
     "blockHelp": "Signs the user out everywhere immediately and prevents new sign-ins.",
-    "unblock": "Unblock account"
+    "blockConfirm": "Block this account now? You can unblock it later.",
+    "unblock": "Unblock account",
+    "statusLocked": "This person is an admin. Only a Super Admin can block or unblock them."
   },
   "roles": {
     "title": "Roles & permissions",
     "description": "Add roles (for example a samaj verifier) and choose what each role can do.",
     "system": "System role",
-    "users": "{count} users",
+    "users": "{count, plural, one {# user} other {# users}}",
     "savePermissions": "Save permissions",
     "deleteRole": "Delete role",
+    "deleteConfirm": "Delete the role “{name}”? This cannot be undone.",
     "createTitle": "Create a role",
     "code": "Code",
     "codeHint": "Lowercase letters and underscores, e.g. samaj_verifier",
     "name": "Name",
     "roleDescription": "Description",
-    "create": "Create role"
+    "create": "Create role",
+    "superAdminOnly": "Super Admin only",
+    "superAdminLocked": "This role cannot be changed. Give it only to people you trust with full control."
+  },
+  "systemRoles": {
+    "customer": {
+      "name": "Customer",
+      "description": "Anyone who signs up. Can request and book services."
+    },
+    "provider": {
+      "name": "Provider",
+      "description": "A professional who has started onboarding. Listing and taking work also require an approved application."
+    },
+    "admin": {
+      "name": "Administrator",
+      "description": "Full platform administration."
+    },
+    "super_admin": {
+      "name": "Super Admin",
+      "description": "Adds and removes admins, manages roles and changes settings, on top of everything an administrator can do."
+    }
   },
   "permissions": {
     "marketplace_request_create": "Create service requests",
@@ -118,7 +147,12 @@
     "verification_types_manage": "Manage verification document types",
     "announcements_manage": "Create and change announcements",
     "promotions_manage": "Create and change promotion QR codes",
-    "referrals_manage": "Set referral rewards and welcome offers; settle and cancel rewards"
+    "referrals_manage": "Set referral rewards and welcome offers; settle and cancel rewards",
+    "feedback_create": "Send feedback and suggestions",
+    "feedback_manage": "Read and answer feedback",
+    "marketplace_booking_manage": "See all bookings and cancel open ones",
+    "commission_view": "View commission balances and ledgers",
+    "commission_manage": "Record payments and payouts; correct commission entries"
   },
   "categories": {
     "title": "Services",
@@ -127,10 +161,11 @@
     "nameHi": "Hindi name",
     "slug": "Slug",
     "slugHint": "Lowercase letters, digits and hyphens, e.g. gate-repair",
+    "invalidOrder": "Enter a whole number from 0 to {max}.",
     "sortOrder": "Order",
     "active": "Active",
     "inactive": "Hidden",
-    "services": "{count} services",
+    "services": "{count, plural, one {# service} other {# services}}",
     "addTrade": "Add a trade",
     "addService": "Add a service",
     "create": "Add",
@@ -146,7 +181,29 @@
     "action": "Action",
     "entity": "Record",
     "details": "Details",
-    "empty": "No actions recorded yet."
+    "empty": "No actions recorded yet.",
+    "records": {
+      "user": "User",
+      "provider": "Professional",
+      "verification_application": "Application",
+      "verification_document": "Document of",
+      "portfolio_project": "Work photo project",
+      "booking": "Booking",
+      "complaint": "Complaint on booking",
+      "review": "Review of booking",
+      "app_feedback": "Feedback from",
+      "referral": "Referral of",
+      "referral_reward": "Referral reward for",
+      "referral_rule": "Referral rule",
+      "category": "Service",
+      "region": "City",
+      "evidence_type": "Document type",
+      "app_setting": "Setting",
+      "announcement": "Announcement",
+      "offer": "Offer",
+      "promo_link": "QR code",
+      "role": "Role"
+    }
   },
   "applications": {
     "title": "Verification",
@@ -186,7 +243,6 @@
     "notSet": "Not set",
     "services": "Services and prices",
     "onInspection": "After inspection",
-    "visitWaived": "free visit if work over {amount} is booked in the same visit",
     "community": "Community",
     "subCommunity": "Sub-community",
     "samajName": "Samaj",
@@ -208,7 +264,13 @@
     "reasonHint": "Required for reject and request changes. The professional sees this text.",
     "decide": "Confirm decision",
     "decided": "Decision saved.",
-    "required": "Required"
+    "required": "Required",
+    "accountType": "Account type",
+    "individualAccount": "Individual professional",
+    "businessAccount": "Business with a team ({size}). The owner is verified; workers are named for each booking.",
+    "earlierDocuments": "Earlier documents ({count})",
+    "earlierDocumentsNote": "Replaced or removed by the professional before the decision.",
+    "earlierDates": "Uploaded {uploaded}, replaced or removed {removed}"
   },
   "settings": {
     "title": "Settings",
@@ -354,7 +416,8 @@
     "joined": "Registered",
     "view": "Open",
     "services": "{count, plural, one {# service} other {# services}}",
-    "paused": "Paused"
+    "paused": "Paused",
+    "business": "Business: {name} · {size}"
   },
   "provider": {
     "title": "Professional",
@@ -447,7 +510,34 @@
       "none": "No PM Vishwakarma certificate or ID card uploaded.",
       "confirm": "Confirm certificate",
       "remove": "Remove confirmation"
-    }
+    },
+    "accountType": {
+      "title": "Account type",
+      "individual": "Individual professional",
+      "business": "Business: {name} · {size}",
+      "toBusiness": "Change to business account",
+      "toIndividual": "Change to individual account",
+      "businessName": "Business name",
+      "teamSize": "Team size",
+      "teamSizePlaceholder": "Choose the team size",
+      "termsConfirmed": "The owner has accepted that they are responsible for the conduct and work of every worker they send to customers.",
+      "reason": "Reason",
+      "reasonHint": "5 to 500 characters. The professional sees it, and it is kept in the audit log.",
+      "bookingsNote": "Ratings, reviews, documents and past bookings stay. Bookings already confirmed keep the way they started; new bookings follow the new account type.",
+      "confirmBusiness": "Change to business",
+      "confirmIndividual": "Change to individual"
+    },
+    "visitFee": {
+      "change": "Change visit charge",
+      "fee": "Visit charge (₹)",
+      "feeHint": "Leave empty for free visits.",
+      "waivedAbove": "No visit charge if the work costs more than (₹, optional)",
+      "reason": "Reason",
+      "reasonHint": "5 to 500 characters. The professional sees it, and it is kept in the audit log.",
+      "bookingsNote": "New bookings use the new charge; bookings already made keep theirs. If the professional has a request waiting, answer it in Visit charge requests instead.",
+      "save": "Save visit charge"
+    },
+    "openCommission": "Platform fee balance"
   },
   "documentTypes": {
     "title": "Document types",
@@ -455,7 +545,8 @@
     "categories": {
       "identity": "Identity",
       "community": "Community",
-      "skill": "Skills and experience"
+      "skill": "Skills and experience",
+      "business": "Business documents"
     },
     "none": "No document types yet.",
     "add": "Add a document type",
@@ -498,5 +589,59 @@
     "marketing": "Marketing",
     "people": "People & access",
     "marketplace": "Bookings & reviews"
+  },
+  "accountTypeRequests": {
+    "title": "Account type requests",
+    "description": "Approved professionals asking to switch between an individual and a business account. Approving applies the switch straight away.",
+    "filterLabel": "Filter by status",
+    "filters": {
+      "pending": "Waiting",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    },
+    "empty": "No requests here.",
+    "now": "Now",
+    "requested": "Requested",
+    "individual": "Individual professional",
+    "business": "Business: {name} · {size}",
+    "termsAccepted": "The professional accepted responsibility for the workers they send.",
+    "approve": "Approve and switch",
+    "approveHint": "Ratings, reviews, documents and past bookings stay. Bookings already confirmed keep the flow they started with.",
+    "reject": "Reject",
+    "rejectReason": "Reason for rejecting",
+    "rejectHint": "5 to 500 characters. The professional sees it.",
+    "back": "Back",
+    "decided": "Answered by {name} on {date}"
+  },
+  "visitFeeRequests": {
+    "title": "Visit charge requests",
+    "description": "Approved professionals asking to change their visit charge, with their reason. Approving applies the new charge to new bookings.",
+    "filterLabel": "Filter by status",
+    "filters": {
+      "pending": "Waiting",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    },
+    "empty": "No requests here.",
+    "now": "Now",
+    "before": "Before",
+    "requested": "Requested",
+    "reason": "Reason",
+    "free": "Free visits",
+    "fee": "Visit charge {fee}",
+    "feeWithWaiver": "Visit charge {fee}, free above {waiver}",
+    "approve": "Approve new charge",
+    "approveHint": "New bookings use the new charge. Bookings already made keep theirs.",
+    "reject": "Reject",
+    "rejectReason": "Reason for rejecting",
+    "rejectHint": "5 to 500 characters. The professional sees it.",
+    "back": "Back",
+    "decided": "Answered by {name} on {date}"
+  },
+  "hindiReview": {
+    "label": "The Hindi is correct",
+    "hint": "Tick to remove the draft mark. Changing the Hindi also removes it."
   }
 }

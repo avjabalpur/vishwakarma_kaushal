@@ -4,14 +4,14 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { AddressForm } from "@/features/addresses";
+import { AddressForm, addressText, knownAddressLabel } from "@/features/addresses";
 import { getAddresses } from "@/features/addresses/server";
 import { CUSTOMER_ONBOARDING_PATH, LOGIN_PATH } from "@/features/auth";
-import { getCurrentUser } from "@/features/auth/server";
+import { requireSession } from "@/features/auth/server";
 import { citiesOf } from "@/features/catalog";
 import { getRegions } from "@/features/catalog/server";
 import { providerProfilePath } from "@/features/portfolio";
-import { ProviderAvatar } from "@/features/providers";
+import { ProviderAvatar, providerNames } from "@/features/providers";
 import { RatingSummary } from "@/features/reviews";
 import { ProviderReviews } from "@/features/reviews/server";
 import { Link, redirect } from "@/i18n/navigation";
@@ -32,13 +32,18 @@ export async function BookService({
   addAddress: boolean;
 }) {
   const path = bookServicePath(providerServiceId);
-  const [user, locale, t] = await Promise.all([getCurrentUser(), getLocale(), getTranslations("bookings")]);
+  const [user, locale, t, tLabel] = await Promise.all([
+    requireSession(),
+    getLocale(),
+    getTranslations("bookings"),
+    getTranslations("addresses.form.labels"),
+  ]);
   if (!user) {
     redirect({ href: { pathname: LOGIN_PATH, query: { next: path } }, locale });
     return null;
   }
   if (user.needsOnboarding) {
-    redirect({ href: CUSTOMER_ONBOARDING_PATH, locale });
+    redirect({ href: { pathname: CUSTOMER_ONBOARDING_PATH, query: { next: path } }, locale });
     return null;
   }
 
@@ -63,6 +68,7 @@ export async function BookService({
   }
 
   const serviceName = locale === "hi" ? service.serviceNameHi : service.serviceNameEn;
+  const names = providerNames(service);
   const cities = citiesOf(regions, locale);
   const showAddressForm = addAddress || !addresses || addresses.length === 0;
 
@@ -73,12 +79,13 @@ export async function BookService({
       </h1>
       <Card className="flex flex-col gap-4 p-5">
         <div className="flex items-start gap-3">
-          <ProviderAvatar providerId={service.id} photoId={service.photoId} name={service.displayName} />
+          <ProviderAvatar providerId={service.id} photoId={service.photoId} name={names.title} />
           <div className="flex min-w-0 flex-col gap-1">
-            <p className="truncate font-semibold">{service.displayName}</p>
-            {service.businessName && (
-              <p className="truncate text-sm text-muted-foreground">{service.businessName}</p>
+            <p className="font-semibold">{names.title}</p>
+            {names.owner && (
+              <p className="text-sm text-muted-foreground">{t("detail.owner", { name: names.owner })}</p>
             )}
+            {names.businessName && <p className="text-sm text-muted-foreground">{names.businessName}</p>}
             {service.pmVishwakarma && (
               <Badge variant="accent" className="self-start">
                 <Award className="size-3" aria-hidden="true" />
@@ -99,6 +106,7 @@ export async function BookService({
           priceMinPaise={service.priceMinPaise}
           priceMaxPaise={service.priceMaxPaise}
           unit={service.unit}
+          visitFeePaise={service.visitFeePaise}
           visitFeeWaivedAbovePaise={service.visitFeeWaivedAbovePaise}
           explain
         />
@@ -118,20 +126,15 @@ export async function BookService({
             providerId={service.id}
             providerServiceId={providerServiceId}
             addAddressHref={`${path}?address=new`}
-            addresses={addresses.map((a) => ({
-              id: a.id,
-              isDefault: a.isDefault,
-              title: a.label ?? a.line1,
-              detail: [
-                a.line1,
-                a.line2,
-                a.landmark,
-                locale === "hi" ? (a.cityNameHi ?? a.city) : a.city,
-                a.pincode,
-              ]
-                .filter(Boolean)
-                .join(", "),
-            }))}
+            addresses={addresses.map((a) => {
+              const known = knownAddressLabel(a.label);
+              return {
+                id: a.id,
+                isDefault: a.isDefault,
+                title: known ? tLabel(known) : (a.label ?? a.line1),
+                detail: addressText(a, locale),
+              };
+            })}
           />
         )}
       </Card>

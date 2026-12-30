@@ -17,7 +17,7 @@ export async function ProviderSchedule() {
         <p className="text-sm text-muted-foreground">{t("intro")}</p>
       </div>
       {!schedule ? (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="text-sm text-danger-strong">
           {t("unavailable")}
         </p>
       ) : (

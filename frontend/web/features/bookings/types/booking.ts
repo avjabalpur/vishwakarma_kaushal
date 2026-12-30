@@ -6,11 +6,26 @@ export type BookingQuotation = components["schemas"]["BookingQuotation"];
 export type BookingUpdate = components["schemas"]["BookingUpdate"];
 export type BookingPayment = components["schemas"]["BookingPayment"];
 export type BookingTimeProposal = components["schemas"]["BookingTimeProposal"];
+export type BookingWorker = components["schemas"]["BookingWorker"];
 export type DayAvailability = components["schemas"]["DayAvailability"];
 export type ProviderScheduleSettings = components["schemas"]["ProviderScheduleSettings"];
 export type BookableService = components["schemas"]["ProviderSearchItem"];
 
 export type BookingViewer = "customer" | "provider";
+export type AdminBookingListItem = components["schemas"]["AdminBookingListItem"];
+export type AdminBookingView = components["schemas"]["AdminBookingView"];
+export type AdminBookingEvent = components["schemas"]["AdminBookingEvent"];
+
+/** Every booking status, in the order of the admin filter. */
+export const BOOKING_STATUSES = [
+  "requested",
+  "confirmed",
+  "in_progress",
+  "completed",
+  "declined",
+  "cancelled",
+  "expired",
+] as const;
 
 /** The six 2-hour slots of a working day, in order (same as the API). */
 export const TIME_SLOTS = ["08-10", "10-12", "12-14", "14-16", "16-18", "18-20"] as const;

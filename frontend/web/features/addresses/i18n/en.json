@@ -19,5 +19,19 @@
     "locationSaved": "Location added.",
     "locationDenied": "We couldn't get your location. You can still save the address.",
     "save": "Save address"
+  },
+  "list": {
+    "title": "Saved addresses",
+    "description": "Where professionals should come. You choose one of these when you book.",
+    "default": "Default",
+    "add": "Add an address",
+    "edit": "Change",
+    "makeDefault": "Use by default",
+    "delete": "Delete",
+    "deleteQuestion": "Delete this address? Bookings you have already made keep it.",
+    "deleteConfirm": "Yes, delete it",
+    "emptyTitle": "No saved addresses",
+    "emptyText": "Add the address where you need work done.",
+    "full": "You can save up to {max} addresses. Delete one to add another."
   }
 }

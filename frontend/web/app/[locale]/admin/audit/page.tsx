@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/shared/page-header";
 import { PanelContentSkeleton } from "@/components/shared/panel-page-skeleton";
 import { AuditList } from "@/features/admin";
-import { readSearchParam } from "@/features/search";
+import { readListParams } from "@/lib/list-query";
 
 type SearchParams = PageProps<"/[locale]/admin/audit">["searchParams"];
 
@@ -25,6 +25,5 @@ export default async function AdminAuditPage({ searchParams }: PageProps<"/[loca
 }
 
 async function Audit({ searchParams }: { searchParams: SearchParams }) {
-  const params = await searchParams;
-  return <AuditList page={Number(readSearchParam(params.page)) || undefined} />;
+  return <AuditList list={readListParams(await searchParams)} />;
 }

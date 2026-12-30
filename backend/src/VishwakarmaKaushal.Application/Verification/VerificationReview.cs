@@ -21,6 +21,9 @@ public sealed record ApplicationQueueItem(
 
 public sealed record ApplicationEventDto(string? FromStatus, string ToStatus, string? ActorPhone, string? Note, DateTimeOffset CreatedAt);
 
+/// <summary>A document the professional replaced or removed before the decision. The file is kept for reviewers.</summary>
+public sealed record EarlierDocumentDto(Guid Id, string NameEn, string NameHi, DateTimeOffset UploadedAt, DateTimeOffset RemovedAt);
+
 public sealed record ApplicationDetail(
     ApplicationDto Application,
     Guid ProviderUserId,
@@ -29,6 +32,7 @@ public sealed record ApplicationDetail(
     IReadOnlyList<ProviderServiceDto> Services,
     CommunityDetailsDto? Community,
     IReadOnlyList<DocumentDto> Documents,
+    IReadOnlyList<EarlierDocumentDto> EarlierDocuments,
     IReadOnlyList<EvidenceTypeDto> EvidenceTypes,
     IReadOnlyList<ApplicationEventDto> Events);
 
@@ -41,12 +45,15 @@ public static class VerificationDecisions
 
 public interface IVerificationReviewRepository
 {
-    Task<PagedResult<ApplicationQueueItem>> GetQueueAsync(string? status, PageRequest page, CancellationToken ct);
+    Task<PagedResult<ApplicationQueueItem>> GetQueueAsync(string? status, ListQuery list, PageRequest page, CancellationToken ct);
 
     /// <summary>Application with provider id and user id, or null.</summary>
     Task<(ApplicationDto Application, Guid ProviderId, Guid UserId, string PhoneE164)?> GetApplicationAsync(Guid applicationId, CancellationToken ct);
 
     Task<IReadOnlyList<ApplicationEventDto>> GetEventsAsync(Guid applicationId, CancellationToken ct);
+
+    /// <summary>Documents replaced or removed before the decision, newest first per type.</summary>
+    Task<IReadOnlyList<EarlierDocumentDto>> GetEarlierDocumentsAsync(Guid applicationId, CancellationToken ct);
 
     Task ApproveProviderAsync(Guid providerId, DateTimeOffset now, CancellationToken ct);
 
@@ -72,8 +79,8 @@ public sealed class VerificationReview(
     ICurrentUser currentUser,
     IClock clock)
 {
-    public Task<PagedResult<ApplicationQueueItem>> GetQueueAsync(string? status, PageRequest page, CancellationToken ct) =>
-        reviews.GetQueueAsync(string.IsNullOrWhiteSpace(status) ? null : status, page, ct);
+    public Task<PagedResult<ApplicationQueueItem>> GetQueueAsync(string? status, ListQuery list, PageRequest page, CancellationToken ct) =>
+        reviews.GetQueueAsync(string.IsNullOrWhiteSpace(status) ? null : status, list, page, ct);
 
     public async Task<Result<ApplicationDetail>> GetDetailAsync(Guid applicationId, CancellationToken ct)
     {
@@ -92,6 +99,7 @@ public sealed class VerificationReview(
             await providers.GetServicesAsync(providerId, ct).ConfigureAwait(false),
             await providers.GetCommunityAsync(applicationId, ct).ConfigureAwait(false),
             await providers.GetDocumentsAsync(applicationId, ct).ConfigureAwait(false),
+            await reviews.GetEarlierDocumentsAsync(applicationId, ct).ConfigureAwait(false),
             await providers.GetEvidenceTypesAsync(ct).ConfigureAwait(false),
             await reviews.GetEventsAsync(applicationId, ct).ConfigureAwait(false));
     }

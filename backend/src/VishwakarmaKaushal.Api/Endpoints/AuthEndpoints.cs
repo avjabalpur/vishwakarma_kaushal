@@ -11,7 +11,8 @@ using VishwakarmaKaushal.Application.Common.Abstractions;
 
 namespace VishwakarmaKaushal.Api.Endpoints;
 
-public sealed record RequestOtpRequest(string? Phone);
+/// <summary>ReferralCode: optional; an unknown code is refused, so it can be corrected before the account exists.</summary>
+public sealed record RequestOtpRequest(string? Phone, string? ReferralCode = null);
 
 public sealed record OtpRequestedResponse(int ExpiresInSeconds, int ResendAfterSeconds);
 
@@ -67,7 +68,7 @@ internal static class AuthEndpoints
         RequestOtpRequest body, HttpContext http, RequestOtpHandler handler, CancellationToken ct)
     {
         var result = await handler.HandleAsync(
-            new RequestOtpCommand(body?.Phone, http.Connection.RemoteIpAddress?.ToString()), ct).ConfigureAwait(false);
+            new RequestOtpCommand(body?.Phone, http.Connection.RemoteIpAddress?.ToString(), body?.ReferralCode), ct).ConfigureAwait(false);
 
         return result.IsSuccess
             ? TypedResults.Accepted((string?)null, new OtpRequestedResponse(result.Value.ExpiresInSeconds, result.Value.ResendAfterSeconds))

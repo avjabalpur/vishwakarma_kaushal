@@ -42,6 +42,16 @@ export async function getAdminNav(): Promise<{
             permissions: ["providers.manage", "provider.suspend"],
           },
           {
+            href: "/admin/account-type-requests",
+            label: t("nav.accountTypeRequests"),
+            permissions: ["providers.manage"],
+          },
+          {
+            href: "/admin/visit-fee-requests",
+            label: t("nav.visitFeeRequests"),
+            permissions: ["providers.manage"],
+          },
+          {
             href: "/admin/document-types",
             label: t("nav.documentTypes"),
             permissions: ["verification.types.manage"],
@@ -78,6 +88,13 @@ export async function getAdminNav(): Promise<{
         label: t("navGroups.marketplace"),
         icon: <Star />,
         items: [
+          { href: "/admin/bookings", label: t("nav.bookings"), permissions: ["marketplace.booking.manage"] },
+          { href: "/admin/commission", label: t("nav.commission"), permissions: ["commission.view"] },
+          {
+            href: "/admin/complaints",
+            label: t("nav.complaints"),
+            permissions: ["marketplace.complaint.manage"],
+          },
           { href: "/admin/reviews", label: t("nav.reviews"), permissions: ["marketplace.review.moderate"] },
           { href: "/admin/feedback", label: t("nav.feedback"), permissions: ["feedback.manage"] },
         ],

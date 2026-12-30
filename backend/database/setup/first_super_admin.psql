@@ -1,0 +1,26 @@
+-- Makes one existing user a Super Admin. Run by a database administrator on a server, once, because the admin panel
+-- needs a Super Admin before it can add one. Also the way back in if every Super Admin has lost their phone.
+-- The person must have signed in on the website once, so that their account exists.
+--
+--   psql "<connection string>" -v phone=+91XXXXXXXXXX -f first_super_admin.psql
+--
+-- Safe to run again. Takes effect within a minute (permissions are cached that long).
+
+\set ON_ERROR_STOP on
+
+BEGIN;
+
+-- Stops with "division by zero" when no active account has this phone number.
+SELECT 1 / count(*) AS account_found FROM users WHERE phone_e164 = :'phone' AND status = 'active';
+
+WITH granted AS (
+  INSERT INTO user_roles (user_id, role_code)
+  SELECT id, 'super_admin' FROM users WHERE phone_e164 = :'phone' AND status = 'active'
+  ON CONFLICT (user_id, role_code) DO NOTHING
+  RETURNING user_id
+)
+INSERT INTO audit_log (actor_role, action, entity_type, entity_id, changes)
+SELECT 'system', 'user.roles_changed', 'user', user_id, '{"added": ["super_admin"], "source": "first_super_admin.psql"}'::jsonb
+FROM granted;
+
+COMMIT;

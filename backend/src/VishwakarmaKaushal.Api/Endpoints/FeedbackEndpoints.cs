@@ -31,15 +31,19 @@ internal static class FeedbackEndpoints
             .WithSummary("Sends feedback, a suggestion or a complaint about the platform. "
                 + "At most feedback.daily_limit (admin setting) per person in 24 hours.");
 
-        mine.MapGet("", (int? page, FeedbackSubmission s, CancellationToken ct) => s.ListMineAsync(page, ct))
-            .WithSummary("The signed-in person's feedback with the admins' answers, newest first, 10 per page.");
+        mine.MapGet("", (string? search, string? sort, string? dir, int? page, int? pageSize, PaginationPolicy paging, FeedbackSubmission s,
+                CancellationToken ct) => s.ListMineAsync(ListSorts.MyFeedback.Query(search, sort, dir), paging.Request(page, pageSize), ct))
+            .WithSummary("The signed-in person's feedback with the admins' answers, newest first, a page at a time. "
+                + "search: the message or the answer; sort: createdAt or repliedAt, dir: asc or desc.");
 
         var admin = api.MapGroup("/admin/feedback").WithTags("Admin").RequirePermission(Permissions.FeedbackManage);
 
-        admin.MapGet("", (string? status, string? kind, int? page, FeedbackManagement m, CancellationToken ct) =>
-                m.ListAsync(status, kind, page, ct))
-            .WithSummary("All feedback, newest first, 20 per page. status: open, in_review, resolved or closed; "
-                + "kind: feedback, suggestion or complaint.");
+        admin.MapGet("", (string? status, string? kind, string? search, string? sort, string? dir, int? page, int? pageSize,
+                PaginationPolicy paging, FeedbackManagement m, CancellationToken ct) =>
+                m.ListAsync(status, kind, ListSorts.Feedback.Query(search, sort, dir), paging.Request(page, pageSize), ct))
+            .WithSummary("All feedback, newest first, a page at a time. status: open, in_review, resolved or closed; "
+                + "kind: feedback, suggestion or complaint. search: the message, or the sender's name or phone; sort: createdAt or repliedAt; "
+                + "dir: asc or desc.");
 
         admin.MapPost("/{id:guid}/respond", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, RespondToFeedbackRequest b,
                 FeedbackManagement m, HttpContext http, CancellationToken ct) =>

@@ -1,7 +1,9 @@
 using Dapper;
 using VishwakarmaKaushal.Application.Admin;
 using VishwakarmaKaushal.Application.Admin.Abstractions;
+using VishwakarmaKaushal.Application.Auth;
 using VishwakarmaKaushal.Application.Common;
+using VishwakarmaKaushal.Infrastructure.Common;
 using VishwakarmaKaushal.Infrastructure.Persistence;
 
 namespace VishwakarmaKaushal.Infrastructure.Admin;
@@ -33,10 +35,20 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
             row.ApplicationsWaitingOverTwoDays, row.ApprovedThisWeek, row.RegisteringProviders, row.SuspendedProviders, row.FeesPending, row.KitsToSend);
     }
 
-    public async Task<PagedResult<AdminUserListItem>> GetUsersAsync(string? search, string? role, string? status, PageRequest page, CancellationToken cancellationToken)
+    private static readonly Dictionary<string, string> UserColumns = new()
     {
+        ["createdAt"] = "u.created_at",
+        ["name"] = "lower(u.display_name)",
+        ["phone"] = "u.phone_e164",
+        ["lastLogin"] = "u.last_login_at",
+    };
+
+    public async Task<PagedResult<AdminUserListItem>> GetUsersAsync(string? role, string? status, ListQuery list, PageRequest page,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(list);
         ArgumentNullException.ThrowIfNull(page);
-        const string sql = """
+        var sql = $$"""
             SELECT u.id AS Id, u.phone_e164 AS Phone, u.display_name AS DisplayName, u.status AS Status,
                    u.created_at AS CreatedAt, u.last_login_at AS LastLoginAt,
                    COALESCE(array_agg(ur.role_code ORDER BY ur.role_code) FILTER (WHERE ur.role_code IS NOT NULL), '{}') AS Roles,
@@ -44,16 +56,17 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
             FROM users u
             LEFT JOIN user_roles ur ON ur.user_id = u.id
             WHERE u.status <> 'deleted'
-              AND (@Search IS NULL OR u.phone_e164 LIKE '%' || @Search || '%' OR u.display_name ILIKE '%' || @Search || '%')
+              AND (@Search::text IS NULL OR u.phone_e164 LIKE @Search OR u.phone_e164 LIKE @Digits OR u.display_name ILIKE @Search)
               AND (@Role IS NULL OR EXISTS (SELECT 1 FROM user_roles r WHERE r.user_id = u.id AND r.role_code = @Role))
               AND (@Status IS NULL OR u.status = @Status)
             GROUP BY u.id
-            ORDER BY u.created_at DESC
+            ORDER BY {{SqlSort.OrderBy(list.Sort, UserColumns, "u.created_at DESC, u.id", "u.id")}}
             LIMIT @Take OFFSET @Skip
             """;
         var rows = await QueryAsync<UserRow>(sql, new
         {
-            Search = search is null ? null : EscapeLike(search),
+            Search = SqlSort.Contains(list.Search),
+            Digits = SqlSort.Digits(list.Search),
             Role = role,
             Status = status,
             Take = page.PageSize,
@@ -103,8 +116,9 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
     }
 
     public async Task<IReadOnlyList<PermissionDto>> GetPermissionsAsync(CancellationToken cancellationToken) =>
-        (await QueryAsync<PermissionDto>("SELECT code AS Code, description AS Description FROM permissions ORDER BY code", null, cancellationToken)
-            .ConfigureAwait(false)).ToList();
+        (await QueryAsync<PermissionDto>(
+            "SELECT code AS Code, description AS Description, code = ANY(@Reserved) AS Reserved FROM permissions ORDER BY code",
+            new { Reserved = Permissions.Reserved.ToArray() }, cancellationToken).ConfigureAwait(false)).ToList();
 
     public async Task<IReadOnlyList<AdminCategory>> GetCategoriesAsync(CancellationToken cancellationToken)
     {
@@ -113,11 +127,86 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
         return rows.Select(CategorySql.Map).ToList();
     }
 
-    public async Task<PagedResult<AdminProviderListItem>> GetProvidersAsync(AdminProviderFilter filter, PageRequest page, CancellationToken cancellationToken)
+    // Both request queues: account type and visit charge.
+    private static readonly Dictionary<string, string> RequestColumns = new()
+    {
+        ["createdAt"] = "r.created_at",
+        ["decidedAt"] = "r.decided_at",
+        ["name"] = "lower(u.display_name)",
+    };
+
+    public async Task<PagedResult<AdminAccountTypeRequest>> GetAccountTypeRequestsAsync(string? status, ListQuery list, PageRequest page,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+        ArgumentNullException.ThrowIfNull(page);
+        // Waiting requests oldest first (the default view); any other status newest first.
+        var rows = await QueryAsync<AccountTypeRequestRow>($$"""
+            SELECT r.id AS Id, r.provider_id AS ProviderId, COALESCE(u.display_name, '') AS ProviderName, u.phone_e164 AS Phone,
+                   p.account_type AS CurrentType, p.business_name AS CurrentBusinessName, p.team_size_band AS CurrentTeamSizeBand,
+                   r.requested_type AS RequestedType, r.business_name AS BusinessName, r.team_size_band AS TeamSizeBand, r.note AS Note,
+                   r.status AS Status, r.decision_reason AS DecisionReason, d.display_name AS DecidedByName,
+                   r.created_at AS CreatedAt, r.decided_at AS DecidedAt, count(*) OVER () AS Total
+            FROM account_type_requests r
+            JOIN providers p ON p.id = r.provider_id
+            JOIN users u ON u.id = p.user_id
+            LEFT JOIN users d ON d.id = r.decided_by
+            WHERE r.status = COALESCE(@Status, 'pending')
+              AND (@Search::text IS NULL OR u.display_name ILIKE @Search OR p.business_name ILIKE @Search OR u.phone_e164 LIKE @Search
+                   OR u.phone_e164 LIKE @Digits)
+            ORDER BY {{SqlSort.OrderBy(list.Sort, RequestColumns,
+                "CASE WHEN COALESCE(@Status, 'pending') = 'pending' THEN r.created_at END, r.created_at DESC, r.id", "r.id")}}
+            OFFSET @Skip LIMIT @Take
+            """, new { Status = status, Search = SqlSort.Contains(list.Search), Digits = SqlSort.Digits(list.Search), page.Skip, Take = page.PageSize }, cancellationToken).ConfigureAwait(false);
+        var items = rows.Select(r => new AdminAccountTypeRequest(r.Id, r.ProviderId, r.ProviderName, r.Phone, r.CurrentType, r.CurrentBusinessName,
+            r.CurrentTeamSizeBand, r.RequestedType, r.BusinessName, r.TeamSizeBand, r.Note, r.Status, r.DecisionReason, r.DecidedByName,
+            DbTime.ToOffset(r.CreatedAt), DbTime.ToOffset(r.DecidedAt))).ToList();
+        return new PagedResult<AdminAccountTypeRequest>(items, page.Page, page.PageSize, rows.Count == 0 ? 0 : rows[0].Total);
+    }
+
+    public async Task<PagedResult<AdminVisitFeeRequest>> GetVisitFeeRequestsAsync(string? status, ListQuery list, PageRequest page, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+        ArgumentNullException.ThrowIfNull(page);
+        var rows = await QueryAsync<VisitFeeRequestRow>($$"""
+            SELECT r.id AS Id, r.provider_id AS ProviderId, COALESCE(u.display_name, '') AS ProviderName, p.business_name AS BusinessName,
+                   u.phone_e164 AS Phone, p.visit_fee_paise AS CurrentVisitFeePaise, p.visit_fee_waived_above_paise AS CurrentWaivedAbovePaise,
+                   r.from_visit_fee_paise AS FromVisitFeePaise, r.from_waived_above_paise AS FromWaivedAbovePaise,
+                   r.visit_fee_paise AS VisitFeePaise, r.waived_above_paise AS WaivedAbovePaise, r.reason AS Reason, r.status AS Status,
+                   r.decision_reason AS DecisionReason, d.display_name AS DecidedByName, r.created_at AS CreatedAt, r.decided_at AS DecidedAt,
+                   count(*) OVER () AS Total
+            FROM visit_fee_requests r
+            JOIN providers p ON p.id = r.provider_id
+            JOIN users u ON u.id = p.user_id
+            LEFT JOIN users d ON d.id = r.decided_by
+            WHERE r.status = COALESCE(@Status, 'pending')
+              AND (@Search::text IS NULL OR u.display_name ILIKE @Search OR p.business_name ILIKE @Search OR u.phone_e164 LIKE @Search
+                   OR u.phone_e164 LIKE @Digits)
+            ORDER BY {{SqlSort.OrderBy(list.Sort, RequestColumns,
+                "CASE WHEN COALESCE(@Status, 'pending') = 'pending' THEN r.created_at END, r.created_at DESC, r.id", "r.id")}}
+            OFFSET @Skip LIMIT @Take
+            """, new { Status = status, Search = SqlSort.Contains(list.Search), Digits = SqlSort.Digits(list.Search), page.Skip, Take = page.PageSize }, cancellationToken).ConfigureAwait(false);
+        var items = rows.Select(r => new AdminVisitFeeRequest(r.Id, r.ProviderId, r.ProviderName, r.BusinessName, r.Phone, r.CurrentVisitFeePaise,
+            r.CurrentWaivedAbovePaise, r.FromVisitFeePaise, r.FromWaivedAbovePaise, r.VisitFeePaise, r.WaivedAbovePaise, r.Reason, r.Status,
+            r.DecisionReason, r.DecidedByName, DbTime.ToOffset(r.CreatedAt), DbTime.ToOffset(r.DecidedAt))).ToList();
+        return new PagedResult<AdminVisitFeeRequest>(items, page.Page, page.PageSize, rows.Count == 0 ? 0 : rows[0].Total);
+    }
+
+    private static readonly Dictionary<string, string> ProviderColumns = new()
+    {
+        ["createdAt"] = "p.created_at",
+        ["name"] = "lower(COALESCE(p.business_name, u.display_name))",
+        ["approvedAt"] = "p.approved_at",
+        ["city"] = "en.name",
+    };
+
+    public async Task<PagedResult<AdminProviderListItem>> GetProvidersAsync(AdminProviderFilter filter, ListQuery list, PageRequest page,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(filter);
+        ArgumentNullException.ThrowIfNull(list);
         ArgumentNullException.ThrowIfNull(page);
-        const string sql = """
+        var sql = $$"""
             SELECT p.id AS Id, p.user_id AS UserId, COALESCE(u.display_name, '') AS DisplayName, u.phone_e164 AS Phone,
                    p.status AS Status, p.is_available AS IsAvailable,
                    en.name AS CityNameEn, COALESCE(hi.name, en.name) AS CityNameHi,
@@ -125,6 +214,7 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
                    (SELECT a.status FROM verification_applications a WHERE a.provider_id = p.id ORDER BY a.created_at DESC LIMIT 1) AS ApplicationStatus,
                    p.created_at AS CreatedAt, p.approved_at AS ApprovedAt,
                    f.status AS JoiningFeeStatus, k.status AS WelcomeKitStatus,
+                   p.account_type AS AccountType, p.team_size_band AS TeamSizeBand, p.business_name AS BusinessName,
                    count(*) OVER () AS Total
             FROM providers p
             JOIN users u ON u.id = p.user_id
@@ -133,7 +223,8 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
             LEFT JOIN provider_joining_fees f ON f.provider_id = p.id
             LEFT JOIN provider_welcome_kits k ON k.provider_id = p.id
             WHERE p.deleted_at IS NULL
-              AND (@Search IS NULL OR u.phone_e164 LIKE '%' || @Search || '%' OR u.display_name ILIKE '%' || @Search || '%')
+              AND (@Search::text IS NULL OR u.phone_e164 LIKE @Search OR u.phone_e164 LIKE @Digits OR u.display_name ILIKE @Search
+                   OR p.business_name ILIKE @Search)
               AND (@Status IS NULL OR p.status = @Status)
               AND (@RegionId IS NULL OR p.base_region_id = @RegionId)
               AND (@CategoryId IS NULL OR EXISTS (
@@ -142,12 +233,13 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
               AND (@FollowUp IS NULL
                    OR (@FollowUp = 'fee_pending' AND p.status <> 'deactivated' AND f.provider_id IS NULL)
                    OR (@FollowUp = 'kit_pending' AND p.status = 'approved' AND k.provider_id IS NULL))
-            ORDER BY p.created_at DESC
+            ORDER BY {{SqlSort.OrderBy(list.Sort, ProviderColumns, "p.created_at DESC, p.id", "p.id")}}
             OFFSET @Skip LIMIT @Take
             """;
         var rows = await QueryAsync<ProviderListRow>(sql, new
         {
-            filter.Search,
+            Search = SqlSort.Contains(list.Search),
+            Digits = SqlSort.Digits(list.Search),
             filter.Status,
             filter.RegionId,
             filter.CategoryId,
@@ -157,7 +249,7 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
         }, cancellationToken).ConfigureAwait(false);
         var items = rows.Select(r => new AdminProviderListItem(r.Id, r.UserId, r.DisplayName, r.Phone, r.Status, r.IsAvailable, r.CityNameEn,
             r.CityNameHi, r.ServiceCount, r.ApplicationStatus, DbTime.ToOffset(r.CreatedAt), DbTime.ToOffset(r.ApprovedAt), r.JoiningFeeStatus,
-            r.WelcomeKitStatus)).ToList();
+            r.WelcomeKitStatus, r.AccountType, r.TeamSizeBand, r.BusinessName)).ToList();
         return new PagedResult<AdminProviderListItem>(items, page.Page, page.PageSize, rows.Count == 0 ? 0 : rows[0].Total);
     }
 
@@ -168,7 +260,7 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
                      SELECT 1 FROM verification_documents d
                      JOIN verification_applications a ON a.id = d.application_id
                      JOIN evidence_types e ON e.id = d.evidence_type_id
-                     WHERE a.provider_id = p.id AND e.code = 'pm_vishwakarma_certificate') AS HasCertificate,
+                     WHERE a.provider_id = p.id AND e.code = 'pm_vishwakarma_certificate' AND d.removed_at IS NULL) AS HasCertificate,
                    p.pm_vishwakarma_verified_at AS VerifiedAt,
                    COALESCE(v.display_name, v.phone_e164) AS VerifiedByName
             FROM providers p
@@ -292,27 +384,79 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
             rows.Select(r => new AdminRegionService(r.Id, r.ParentId, r.NameEn, r.NameHi, r.Selected, r.Providers)).ToList());
     }
 
-    public async Task<PagedResult<AuditLogItem>> GetAuditLogAsync(string? entityType, PageRequest page, CancellationToken cancellationToken)
+    private static readonly Dictionary<string, string> AuditColumns = new()
     {
+        ["occurredAt"] = "a.occurred_at",
+        ["action"] = "a.action",
+    };
+
+    private const string ProviderName = "COALESCE(NULLIF(p.business_name, ''), NULLIF(x.display_name, ''), x.phone_e164)";
+
+    public async Task<PagedResult<AuditLogItem>> GetAuditLogAsync(string? entityType, ListQuery list, PageRequest page,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(list);
         ArgumentNullException.ThrowIfNull(page);
-        const string sql = """
+        var sql = $$"""
             SELECT a.id AS Id, a.occurred_at AS OccurredAt, a.actor_user_id AS ActorUserId, u.phone_e164 AS ActorPhone,
                    a.actor_role AS ActorRole, a.action AS Action, a.entity_type AS EntityType, a.entity_id AS EntityId,
+                   CASE a.entity_type
+                     WHEN 'user' THEN (SELECT COALESCE(NULLIF(x.display_name, ''), x.phone_e164) FROM users x WHERE x.id = a.entity_id)
+                     WHEN 'provider' THEN (SELECT {{ProviderName}} FROM providers p JOIN users x ON x.id = p.user_id WHERE p.id = a.entity_id)
+                     WHEN 'verification_application' THEN (
+                       SELECT {{ProviderName}} FROM verification_applications v JOIN providers p ON p.id = v.provider_id
+                       JOIN users x ON x.id = p.user_id WHERE v.id = a.entity_id)
+                     WHEN 'verification_document' THEN (
+                       SELECT {{ProviderName}} FROM verification_documents d JOIN verification_applications v ON v.id = d.application_id
+                       JOIN providers p ON p.id = v.provider_id JOIN users x ON x.id = p.user_id WHERE d.id = a.entity_id)
+                     WHEN 'portfolio_project' THEN (
+                       SELECT {{ProviderName}} || ': ' || w.title FROM portfolio_projects w JOIN providers p ON p.id = w.provider_id
+                       JOIN users x ON x.id = p.user_id WHERE w.id = a.entity_id)
+                     WHEN 'booking' THEN (SELECT b.code FROM bookings b WHERE b.id = a.entity_id)
+                     WHEN 'complaint' THEN (SELECT b.code FROM complaints c JOIN bookings b ON b.id = c.booking_id WHERE c.id = a.entity_id)
+                     WHEN 'review' THEN (SELECT b.code FROM reviews r JOIN bookings b ON b.id = r.booking_id WHERE r.id = a.entity_id)
+                     WHEN 'app_feedback' THEN (
+                       SELECT COALESCE(NULLIF(x.display_name, ''), x.phone_e164) FROM app_feedback f JOIN users x ON x.id = f.user_id WHERE f.id = a.entity_id)
+                     WHEN 'referral' THEN (
+                       SELECT COALESCE(NULLIF(x.display_name, ''), x.phone_e164) FROM referrals f JOIN users x ON x.id = f.referred_id WHERE f.id = a.entity_id)
+                     WHEN 'referral_reward' THEN (
+                       SELECT COALESCE(NULLIF(x.display_name, ''), x.phone_e164) FROM referral_rewards f JOIN users x ON x.id = f.user_id WHERE f.id = a.entity_id)
+                     WHEN 'category' THEN (SELECT n.name FROM category_translations n WHERE n.category_id = a.entity_id AND n.locale = 'en')
+                     WHEN 'region' THEN (SELECT n.name FROM region_translations n WHERE n.region_id = a.entity_id AND n.locale = 'en')
+                     WHEN 'evidence_type' THEN (SELECT n.name FROM evidence_type_translations n WHERE n.evidence_type_id = a.entity_id AND n.locale = 'en')
+                     WHEN 'app_setting' THEN (SELECT n.label FROM app_setting_translations n WHERE n.setting_id = a.entity_id AND n.locale = 'en')
+                     WHEN 'announcement' THEN (SELECT n.title_en FROM announcements n WHERE n.id = a.entity_id)
+                     WHEN 'offer' THEN (SELECT n.name_en FROM offers n WHERE n.id = a.entity_id)
+                     WHEN 'promo_link' THEN (SELECT n.name FROM promo_links n WHERE n.id = a.entity_id)
+                     WHEN 'role' THEN COALESCE((SELECT n.name FROM roles n WHERE n.code = a.changes ->> 'code'), a.changes ->> 'code')
+                     WHEN 'referral_rule' THEN (a.changes ->> 'referrerType') || ' → ' || (a.changes ->> 'referredType')
+                   END AS EntityName,
                    a.changes::text AS Changes, count(*) OVER () AS Total
             FROM audit_log a
             LEFT JOIN users u ON u.id = a.actor_user_id
             WHERE (@EntityType IS NULL OR a.entity_type = @EntityType)
-            ORDER BY a.occurred_at DESC
+              AND (@Search::text IS NULL OR a.action ILIKE @Search OR a.entity_type ILIKE @Search OR a.entity_id::text ILIKE @Search
+                   OR u.phone_e164 LIKE @Digits OR u.display_name ILIKE @Search
+                   OR (a.entity_type = 'user' AND a.entity_id IN (
+                         SELECT x.id FROM users x WHERE x.phone_e164 LIKE @Digits OR x.display_name ILIKE @Search))
+                   OR (a.entity_type IN ('provider', 'verification_application') AND a.entity_id IN (
+                         SELECT unnest(ARRAY[p.id, v.id]) FROM providers p JOIN users x ON x.id = p.user_id
+                         LEFT JOIN verification_applications v ON v.provider_id = p.id
+                         WHERE x.phone_e164 LIKE @Digits OR x.display_name ILIKE @Search OR p.business_name ILIKE @Search))
+                   OR (a.entity_type IN ('booking', 'complaint', 'review') AND a.entity_id IN (
+                         SELECT unnest(ARRAY[b.id, c.id, r.id]) FROM bookings b LEFT JOIN complaints c ON c.booking_id = b.id
+                         LEFT JOIN reviews r ON r.booking_id = b.id WHERE b.code ILIKE @Search)))
+            ORDER BY {{SqlSort.OrderBy(list.Sort, AuditColumns, "a.occurred_at DESC, a.id", "a.id")}}
             LIMIT @Take OFFSET @Skip
             """;
-        var rows = await QueryAsync<AuditRow>(sql, new { EntityType = entityType, Take = page.PageSize, page.Skip }, cancellationToken)
+        var rows = await QueryAsync<AuditRow>(sql,
+            new { EntityType = entityType, Search = SqlSort.Contains(list.Search), Digits = SqlSort.Digits(list.Search), Take = page.PageSize, page.Skip },
+            cancellationToken)
             .ConfigureAwait(false);
         var items = rows.Select(r => new AuditLogItem(r.Id, DbTime.ToOffset(r.OccurredAt), r.ActorUserId, r.ActorPhone, r.ActorRole,
-            r.Action, r.EntityType, r.EntityId, r.Changes)).ToList();
+            r.Action, r.EntityType, r.EntityId, r.EntityName, r.Changes)).ToList();
         return new PagedResult<AuditLogItem>(items, page.Page, page.PageSize, rows.FirstOrDefault()?.Total ?? 0);
     }
-
-    private static string EscapeLike(string value) => value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
 
     private async Task<List<T>> QueryAsync<T>(string sql, object? parameters, CancellationToken cancellationToken)
     {
@@ -391,6 +535,7 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
         public string Action { get; set; } = "";
         public string EntityType { get; set; } = "";
         public Guid EntityId { get; set; }
+        public string? EntityName { get; set; }
         public string Changes { get; set; } = "{}";
         public long Total { get; set; }
     }
@@ -528,6 +673,9 @@ internal sealed class ProviderListRow
     public DateTime? ApprovedAt { get; set; }
     public string? JoiningFeeStatus { get; set; }
     public string? WelcomeKitStatus { get; set; }
+    public string AccountType { get; set; } = "individual";
+    public string? TeamSizeBand { get; set; }
+    public string? BusinessName { get; set; }
     public long Total { get; set; }
 }
 
@@ -573,4 +721,47 @@ internal sealed class WelcomeKitRow
     public string? Note { get; set; }
     public string? UpdatedByName { get; set; }
     public DateTime UpdatedAt { get; set; }
+}
+
+internal sealed class AccountTypeRequestRow
+{
+    public Guid Id { get; set; }
+    public Guid ProviderId { get; set; }
+    public string ProviderName { get; set; } = "";
+    public string Phone { get; set; } = "";
+    public string CurrentType { get; set; } = "";
+    public string? CurrentBusinessName { get; set; }
+    public string? CurrentTeamSizeBand { get; set; }
+    public string RequestedType { get; set; } = "";
+    public string? BusinessName { get; set; }
+    public string? TeamSizeBand { get; set; }
+    public string? Note { get; set; }
+    public string Status { get; set; } = "";
+    public string? DecisionReason { get; set; }
+    public string? DecidedByName { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? DecidedAt { get; set; }
+    public long Total { get; set; }
+}
+
+internal sealed class VisitFeeRequestRow
+{
+    public Guid Id { get; set; }
+    public Guid ProviderId { get; set; }
+    public string ProviderName { get; set; } = "";
+    public string? BusinessName { get; set; }
+    public string Phone { get; set; } = "";
+    public long? CurrentVisitFeePaise { get; set; }
+    public long? CurrentWaivedAbovePaise { get; set; }
+    public long? FromVisitFeePaise { get; set; }
+    public long? FromWaivedAbovePaise { get; set; }
+    public long? VisitFeePaise { get; set; }
+    public long? WaivedAbovePaise { get; set; }
+    public string Reason { get; set; } = "";
+    public string Status { get; set; } = "";
+    public string? DecisionReason { get; set; }
+    public string? DecidedByName { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? DecidedAt { get; set; }
+    public long Total { get; set; }
 }

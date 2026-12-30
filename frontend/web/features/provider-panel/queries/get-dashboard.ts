@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { getServerApi } from "@/services/api/server-client";
+import { readOrThrow } from "@/services/api/unavailable";
 import type { ProviderDashboard } from "../types/dashboard";
 
 /**
@@ -8,6 +9,6 @@ import type { ProviderDashboard } from "../types/dashboard";
  * refuses). Cached per request: the panel gate and the dashboard page both read it.
  */
 export const getProviderDashboard = cache(async (): Promise<ProviderDashboard | null> => {
-  const { data } = await (await getServerApi()).GET("/api/v1/me/provider/dashboard");
-  return data ?? null;
+  const api = await getServerApi();
+  return readOrThrow(() => api.GET("/api/v1/me/provider/dashboard"));
 });

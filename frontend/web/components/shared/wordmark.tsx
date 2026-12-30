@@ -9,7 +9,7 @@ export function Wordmark({ tone = "dark", className }: { tone?: "dark" | "light"
     <Link href="/" className={cn("flex items-center gap-2.5 rounded-md", className)}>
       <span
         aria-hidden="true"
-        className="grid size-9 place-items-center rounded-lg bg-accent text-sm font-extrabold text-navy-900"
+        className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent text-sm font-extrabold text-navy-900"
       >
         VK
       </span>

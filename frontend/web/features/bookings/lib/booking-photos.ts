@@ -6,6 +6,11 @@ export function bookingPhotoUrl(bookingId: string, fileId: string): string {
   return `${publicEnv.NEXT_PUBLIC_API_BASE_URL}/api/v1/bookings/${bookingId}/photos/${fileId}`;
 }
 
+/** The same photo for an admin (needs the bookings permission, not ownership). */
+export function adminBookingPhotoUrl(bookingId: string, fileId: string): string {
+  return `${publicEnv.NEXT_PUBLIC_API_BASE_URL}/api/v1/admin/bookings/${bookingId}/photos/${fileId}`;
+}
+
 /** Uploads one photo (shrunk first). Kind is for the professional: before or after. Resolves to { error } like openapi-fetch. */
 export async function uploadBookingPhoto(
   bookingId: string,

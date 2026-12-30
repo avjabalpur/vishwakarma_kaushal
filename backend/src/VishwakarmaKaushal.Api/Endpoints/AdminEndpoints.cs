@@ -12,19 +12,33 @@ namespace VishwakarmaKaushal.Api.Endpoints;
 
 public sealed record SetUserRolesRequest(IReadOnlyList<string>? Roles);
 
+/// <summary>VisitFeePaise null: free visits. WaivedAbovePaise needs a visit charge. Reason (5-500 characters): the professional sees it.</summary>
+public sealed record VisitFeeChangeAdminRequest(long? VisitFeePaise, long? WaivedAbovePaise = null, string? Reason = null);
+
+/// <summary>Approve applies the switch; a rejection needs a reason (5-500 characters) the professional sees.</summary>
+public sealed record AccountTypeRequestDecisionRequest(bool Approve, string? Reason = null);
+
+/// <summary>AccountType: individual or business. A business needs BusinessName, TeamSizeBand and TermsConfirmed. Reason: 5-500 characters.</summary>
+public sealed record AccountTypeChangeRequest(string? AccountType, string? BusinessName = null, string? TeamSizeBand = null,
+    bool TermsConfirmed = false, string? Reason = null);
+
 public sealed record CreateRoleRequest(string? Code, string? Name, string? Description = null, IReadOnlyList<string>? Permissions = null);
 
 public sealed record SetRolePermissionsRequest(IReadOnlyList<string>? Permissions);
 
-/// <summary>Create: Slug, NameEn and NameHi are required. Update: send only the fields to change.</summary>
+/// <summary>Create: Slug, NameEn and NameHi are required. Update: send only the fields to change;
+/// HindiReviewed true confirms draft Hindi as it is (changing the Hindi also counts).</summary>
 public sealed record CategoryRequest(
-    Guid? ParentId = null, string? Slug = null, string? Icon = null, int? SortOrder = null, bool? IsActive = null, string? NameEn = null, string? NameHi = null);
+    Guid? ParentId = null, string? Slug = null, string? Icon = null, int? SortOrder = null, bool? IsActive = null, string? NameEn = null, string? NameHi = null,
+    bool? HindiReviewed = null);
 
 public sealed record CreatedIdResponse(Guid Id);
 
-/// <summary>Create: StateId, NameEn, NameHi, Latitude and Longitude are required. Update: send only the fields to change.</summary>
+/// <summary>Create: StateId, NameEn, NameHi, Latitude and Longitude are required. Update: send only the fields to change;
+/// HindiReviewed true confirms draft Hindi as it is (changing the Hindi also counts).</summary>
 public sealed record CityRequest(
-    Guid? StateId = null, string? NameEn = null, string? NameHi = null, double? Latitude = null, double? Longitude = null, int? ServiceRadiusKm = null);
+    Guid? StateId = null, string? NameEn = null, string? NameHi = null, double? Latitude = null, double? Longitude = null, int? ServiceRadiusKm = null,
+    bool? HindiReviewed = null);
 
 /// <summary>The professional sees this reason (5-500 characters).</summary>
 public sealed record SuspendProviderRequest(string? Reason);
@@ -38,10 +52,11 @@ public sealed record JoiningFeeRequest(string? Status, long? AmountPaise = null,
 /// <summary>Status: sent (SentOn) or delivered (SentOn and DeliveredOn).</summary>
 public sealed record WelcomeKitRequest(string? Status, DateOnly? SentOn = null, DateOnly? DeliveredOn = null, string? Note = null);
 
-/// <summary>Create: Category (identity, community, skill), NameEn and NameHi are required. Update: send only the fields to change.</summary>
+/// <summary>Create: Category (identity, community, skill), NameEn and NameHi are required. Update: send only the fields to change;
+/// HindiReviewed true confirms draft Hindi as it is (changing the Hindi also counts).</summary>
 public sealed record EvidenceTypeRequest(
     string? Category = null, bool? IsRequired = null, bool? IsActive = null, int? SortOrder = null,
-    string? NameEn = null, string? NameHi = null, string? HelpEn = null, string? HelpHi = null);
+    string? NameEn = null, string? NameHi = null, string? HelpEn = null, string? HelpHi = null, bool? HindiReviewed = null);
 
 /// <summary>Scope: all (every active service) or selected (CategoryIds: trades and/or services, at least one).</summary>
 public sealed record CityServicesRequest(string? Scope, IReadOnlyList<Guid>? CategoryIds = null);
@@ -63,8 +78,10 @@ internal static class AdminEndpoints
             .RequirePermission(Permissions.UsersView);
 
         // Users
-        admin.MapGet("/users", (string? search, string? role, string? status, int? page, int? pageSize, AdminQueries q, CancellationToken ct) =>
-                q.GetUsersAsync(search, role, status, new PageRequest(page, pageSize), ct))
+        admin.MapGet("/users", (string? search, string? role, string? status, string? sort, string? dir, int? page, int? pageSize,
+                PaginationPolicy paging, AdminQueries q, CancellationToken ct) =>
+                q.GetUsersAsync(role, status, ListSorts.Users.Query(search, sort, dir), paging.Request(page, pageSize), ct))
+            .WithSummary("Users, newest first. search: phone digits or name; sort: createdAt, name, phone or lastLogin; dir: asc or desc.")
             .RequirePermission(Permissions.UsersView);
 
         admin.MapGet("/users/{id:guid}", async Task<Results<Ok<AdminUserDetail>, ProblemHttpResult>> (Guid id, AdminQueries q, HttpContext http, CancellationToken ct) =>
@@ -118,11 +135,13 @@ internal static class AdminEndpoints
             .RequirePermission(Permissions.CatalogManage);
 
         // Professionals
-        admin.MapGet("/providers", (string? search, string? status, Guid? regionId, Guid? categoryId, string? followUp, int? page, int? pageSize,
-                AdminQueries q, CancellationToken ct) =>
-                q.GetProvidersAsync(new AdminProviderFilter(search, status, regionId, categoryId, followUp), new PageRequest(page, pageSize), ct))
+        admin.MapGet("/providers", (string? search, string? status, Guid? regionId, Guid? categoryId, string? followUp, string? sort, string? dir,
+                int? page, int? pageSize, PaginationPolicy paging, AdminQueries q, CancellationToken ct) =>
+                q.GetProvidersAsync(new AdminProviderFilter(status, regionId, categoryId, followUp), ListSorts.Providers.Query(search, sort, dir),
+                    paging.Request(page, pageSize), ct))
             .RequirePermission(Permissions.UsersView)
-            .WithSummary("Professionals, newest first. followUp: fee_pending or kit_pending.");
+            .WithSummary("Professionals, newest first. search: phone digits, name or business name; followUp: fee_pending or kit_pending; "
+                + "sort: createdAt, name, approvedAt or city; dir: asc or desc.");
 
         admin.MapGet("/providers/{id:guid}", async Task<Results<Ok<AdminProviderDetail>, ProblemHttpResult>> (Guid id, AdminQueries q, HttpContext http, CancellationToken ct) =>
                 Respond(await q.GetProviderAsync(id, ct), http))
@@ -138,6 +157,47 @@ internal static class AdminEndpoints
             .RequirePermission(Permissions.VerificationReview)
             .WithSummary("Confirms (or removes) the professional's PM Vishwakarma certificate after checking the uploaded document; "
                 + "confirmed professionals are shown first in search.");
+
+        admin.MapPut("/providers/{id:guid}/account-type", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, AccountTypeChangeRequest b,
+                AdminProviderCommands c, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await c.ChangeAccountTypeAsync(id, new AccountTypeChangeInput(b.AccountType, b.BusinessName, b.TeamSizeBand,
+                    b.TermsConfirmed, b.Reason), ct), http))
+            .RequirePermission(Permissions.ProvidersManage)
+            .WithSummary("Switches a professional between individual and business (with business name, team size band and the owner's "
+                + "acceptance of responsibility). Audited; the professional is notified with the reason.");
+
+        admin.MapPut("/providers/{id:guid}/visit-fee", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, VisitFeeChangeAdminRequest b,
+                AdminProviderCommands c, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await c.ChangeVisitFeeAsync(id, b.VisitFeePaise, b.WaivedAbovePaise, b.Reason, ct), http))
+            .RequirePermission(Permissions.ProvidersManage)
+            .WithSummary("Changes a professional's visit charge directly (paise; null: free visits), with a reason they see. Refused while a "
+                + "request is waiting. Audited.");
+
+        admin.MapGet("/account-type-requests", (string? status, string? search, string? sort, string? dir, int? page, int? pageSize,
+                PaginationPolicy paging, AdminQueries q, CancellationToken ct) =>
+                q.GetAccountTypeRequestsAsync(status, ListSorts.Requests.Query(search, sort, dir), paging.Request(page, pageSize), ct))
+            .RequirePermission(Permissions.ProvidersManage)
+            .WithSummary("Professionals' requests to switch individual/business. Default: waiting ones, oldest first; status filters. "
+                + "search: name, business name or phone; sort: createdAt, decidedAt or name; dir: asc or desc.");
+
+        admin.MapPost("/account-type-requests/{id:guid}/decision", async Task<Results<NoContent, ProblemHttpResult>> (Guid id,
+                AccountTypeRequestDecisionRequest b, AdminProviderCommands c, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await c.DecideAccountTypeRequestAsync(id, b.Approve, b.Reason, ct), http))
+            .RequirePermission(Permissions.ProvidersManage)
+            .WithSummary("Approves (the switch applies) or rejects (reason required) a professional's account type request.");
+
+        admin.MapGet("/visit-fee-requests", (string? status, string? search, string? sort, string? dir, int? page, int? pageSize,
+                PaginationPolicy paging, AdminQueries q, CancellationToken ct) =>
+                q.GetVisitFeeRequestsAsync(status, ListSorts.Requests.Query(search, sort, dir), paging.Request(page, pageSize), ct))
+            .RequirePermission(Permissions.ProvidersManage)
+            .WithSummary("Professionals' requests to change their visit charge. Default: waiting ones, oldest first; status filters. "
+                + "search: name, business name or phone; sort: createdAt, decidedAt or name; dir: asc or desc.");
+
+        admin.MapPost("/visit-fee-requests/{id:guid}/decision", async Task<Results<NoContent, ProblemHttpResult>> (Guid id,
+                AccountTypeRequestDecisionRequest b, AdminProviderCommands c, HttpContext http, CancellationToken ct) =>
+                NoContentOr(await c.DecideVisitFeeRequestAsync(id, b.Approve, b.Reason, ct), http))
+            .RequirePermission(Permissions.ProvidersManage)
+            .WithSummary("Approves (the new visit charge applies to new bookings) or rejects (reason required) a visit charge request.");
 
         admin.MapPost("/providers/{id:guid}/reactivate", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, AdminProviderCommands c, HttpContext http, CancellationToken ct) =>
                 NoContentOr(await c.ReactivateAsync(id, ct), http))
@@ -229,17 +289,20 @@ internal static class AdminEndpoints
             .WithSummary("Which services the city offers. A selected trade covers all its services. Professionals' services are never changed.");
 
         // Audit log
-        admin.MapGet("/audit", (string? entityType, int? page, int? pageSize, AdminQueries q, CancellationToken ct) =>
-                q.GetAuditLogAsync(entityType, new PageRequest(page, pageSize), ct))
+        admin.MapGet("/audit", (string? entityType, string? search, string? sort, string? dir, int? page, int? pageSize, PaginationPolicy paging,
+                AdminQueries q, CancellationToken ct) =>
+                q.GetAuditLogAsync(entityType, ListSorts.Audit.Query(search, sort, dir), paging.Request(page, pageSize), ct))
+            .WithSummary("The audit log, newest first. search: action, entity, entity id, or the phone digits or name of who did it or whom it affected; "
+                + "sort: occurredAt or action; dir: asc or desc.")
             .RequirePermission(Permissions.AuditView);
 
         return api;
     }
 
     private static EvidenceTypeInput ToInput(EvidenceTypeRequest b) =>
-        new(b.Category, b.IsRequired, b.IsActive, b.SortOrder, b.NameEn, b.NameHi, b.HelpEn, b.HelpHi);
+        new(b.Category, b.IsRequired, b.IsActive, b.SortOrder, b.NameEn, b.NameHi, b.HelpEn, b.HelpHi, b.HindiReviewed);
 
-    private static CityInput ToInput(CityRequest b) => new(b.StateId, b.NameEn, b.NameHi, b.Latitude, b.Longitude, b.ServiceRadiusKm);
+    private static CityInput ToInput(CityRequest b) => new(b.StateId, b.NameEn, b.NameHi, b.Latitude, b.Longitude, b.ServiceRadiusKm, b.HindiReviewed);
 
-    private static CategoryInput ToInput(CategoryRequest b) => new(b.ParentId, b.Slug, b.Icon, b.SortOrder, b.IsActive, b.NameEn, b.NameHi);
+    private static CategoryInput ToInput(CategoryRequest b) => new(b.ParentId, b.Slug, b.Icon, b.SortOrder, b.IsActive, b.NameEn, b.NameHi, b.HindiReviewed);
 }

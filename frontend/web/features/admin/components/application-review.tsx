@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { publicEnv } from "@/config/env";
+import { VisitCharge } from "@/features/bookings";
 import { Link } from "@/i18n/navigation";
 import { formatDate, formatDateTime } from "@/lib/format-date";
 import { formatPaise } from "@/lib/format-money";
@@ -16,6 +17,7 @@ import { getApplication } from "../queries/admin-queries";
 import type { ApplicationDetail } from "../types/admin";
 import { ProviderAvatar } from "@/features/providers";
 import { ReviewActions } from "./review-actions";
+import { isTeamSizeBand } from "@/lib/team-size";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -113,14 +115,26 @@ export async function ApplicationReview({ id }: { id: string }) {
 }
 
 async function ProfileSection({ detail }: { detail: ApplicationDetail }) {
-  const [t, tLang] = await Promise.all([
+  const [t, tLang, tCommon] = await Promise.all([
     getTranslations("admin.applications"),
     getTranslations("providerOnboarding.profile.lang"),
+    getTranslations("common"),
   ]);
   const p = detail.profile;
+  const isBusiness = p.accountType === "business";
   return (
     <Section title={t("profile")}>
       <dl className="grid gap-3 sm:grid-cols-2">
+        <Field
+          label={t("accountType")}
+          value={
+            isBusiness
+              ? t("businessAccount", {
+                  size: isTeamSizeBand(p.teamSizeBand) ? tCommon(`teamSize.${p.teamSizeBand}`) : "—",
+                })
+              : t("individualAccount")
+          }
+        />
         {p.businessName && <Field label={t("name")} value={p.businessName} />}
         <Field
           label={t("experience", { years: Number(p.experienceYears ?? 0) })}
@@ -151,6 +165,12 @@ async function ServicesSection({ detail, locale }: { detail: ApplicationDetail; 
 
   return (
     <Section title={t("services")}>
+      {detail.profile && (
+        <VisitCharge
+          visitFeePaise={detail.profile.visitFeePaise}
+          visitFeeWaivedAbovePaise={detail.profile.visitFeeWaivedAbovePaise}
+        />
+      )}
       <ul className="divide-y divide-border">
         {detail.services
           .filter((s) => s.isActive)
@@ -158,10 +178,9 @@ async function ServicesSection({ detail, locale }: { detail: ApplicationDetail; 
             <li key={s.id} className="flex flex-wrap justify-between gap-2 py-2 text-sm">
               <span className="font-medium">{locale === "hi" ? s.categoryNameHi : s.categoryNameEn}</span>
               <span className="text-muted-foreground">
-                {price(s.priceMinPaise, s.priceMaxPaise)} · {tPricing(s.pricingType as never)}
+                {price(s.priceMinPaise, s.priceMaxPaise)}
+                {s.priceMinPaise != null && ` · ${tPricing(s.pricingType as never)}`}
                 {s.unit && ` / ${s.unit}`}
-                {s.visitFeeWaivedAbovePaise != null &&
-                  ` · ${t("visitWaived", { amount: formatPaise(Number(s.visitFeeWaivedAbovePaise), locale) })}`}
               </span>
             </li>
           ))}
@@ -228,6 +247,39 @@ async function DocumentsSection({ detail, locale }: { detail: ApplicationDetail;
           );
         })}
       </ul>
+      {detail.earlierDocuments.length > 0 && (
+        <details className="text-sm">
+          <summary className="cursor-pointer font-medium">
+            {t("earlierDocuments", { count: detail.earlierDocuments.length })}
+          </summary>
+          <p className="mt-2 text-muted-foreground">{t("earlierDocumentsNote")}</p>
+          <ul className="mt-2 flex flex-col gap-2">
+            {detail.earlierDocuments.map((doc) => (
+              <li
+                key={doc.id}
+                className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-3"
+              >
+                <span className="flex-1 font-medium">{locale === "hi" ? doc.nameHi : doc.nameEn}</span>
+                <span className="text-muted-foreground">
+                  {t("earlierDates", {
+                    uploaded: formatDate(doc.uploadedAt, locale),
+                    removed: formatDate(doc.removedAt, locale),
+                  })}
+                </span>
+                <a
+                  href={`${publicEnv.NEXT_PUBLIC_API_BASE_URL}/api/v1/admin/verification/documents/${doc.id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={buttonVariants({ variant: "outline", size: "sm" })}
+                >
+                  <ExternalLink className="size-4" aria-hidden="true" />
+                  {t("viewDocument")}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </Section>
   );
 }

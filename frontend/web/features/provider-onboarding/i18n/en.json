@@ -47,7 +47,19 @@
       "gu": "Gujarati",
       "pa": "Punjabi",
       "bn": "Bengali"
-    }
+    },
+    "accountType": "How do you work?",
+    "individual": "Individual professional",
+    "individualHint": "You do the work yourself.",
+    "business": "Business with a team",
+    "businessHint": "You send workers from your team. You are verified as the owner; your workers do not need their own accounts.",
+    "businessNameRequired": "Business name",
+    "teamSize": "Team size",
+    "teamSizeHint": "Choose the band that fits most months. You can change it later.",
+    "teamSizePlaceholder": "Choose your team size",
+    "businessFee": "Business fee for this team size: {amount}. Payments are not collected in the app yet.",
+    "businessTerms": "I am responsible for the conduct and work of every worker I send to customers through Vishwakarma Kaushal.",
+    "accountTypeLocked": "Your account is approved, so the account type cannot be changed here. Send a request below and our team will review it."
   },
   "services": {
     "heading": "Services and prices",
@@ -68,10 +80,7 @@
     "priceMax": "Up to (₹, optional)",
     "unit": "Unit",
     "unitHint": "For example: sq ft, door, point",
-    "notes": "Note for customers (optional)",
-    "waiveVisit": "No visit charge if the customer books the work in the same visit",
-    "waiveVisitHelp": "Only when the work costs more than the amount below.",
-    "waivedAbove": "Work amount above (₹)"
+    "notes": "Note for customers (optional)"
   },
   "community": {
     "heading": "Community details",
@@ -85,7 +94,7 @@
   },
   "documents": {
     "heading": "Documents",
-    "help": "Upload clear photos or PDFs (JPG, PNG, WebP or PDF, up to 5 MB). Documents are private: only the verification team can see them, and they are deleted 90 days after a decision.",
+    "help": "Upload clear photos or PDFs (JPG, PNG, WebP or PDF, up to 5 MB). Documents are private: only the verification team can see them. They stay on record after the decision, and so do documents you replace or remove.",
     "required": "Required",
     "optional": "Optional",
     "uploaded": "Uploaded",
@@ -107,6 +116,14 @@
     "allSet": "Everything is ready to submit."
   },
   "status": {
+    "fee": {
+      "due": "Joining fee to pay: {amount}",
+      "beforeApproval": "We can approve your application once the fee is received.",
+      "howToPay": "How to pay: {how}",
+      "contactSupport": "Contact support to pay. We will share the payment details with you.",
+      "received": "Joining fee received. Thank you.",
+      "waived": "You do not have to pay a joining fee."
+    },
     "submittedTitle": "Application submitted",
     "submittedText": "Thank you. Our team is reviewing your application. We'll notify you here once there's a decision.",
     "underReviewTitle": "Your application is being reviewed",
@@ -131,5 +148,52 @@
     "uploading": "Uploading…",
     "remove": "Remove",
     "removing": "Removing…"
+  },
+  "accountTypeRequest": {
+    "title": "Change account type",
+    "introBusiness": "Started sending workers from a team? Ask our team to make your account a business account. Your ratings, reviews and documents stay.",
+    "introIndividual": "Working on your own now? Ask our team to make your account an individual account. Your ratings, reviews and documents stay.",
+    "ask": {
+      "business": "Request a business account",
+      "individual": "Request an individual account"
+    },
+    "businessName": "Business name",
+    "teamSize": "Team size",
+    "teamSizePlaceholder": "Choose your team size",
+    "businessFee": "Business fee for this team size: {amount}. Payments are not collected in the app yet.",
+    "terms": "I am responsible for the conduct and work of every worker I send to customers through Vishwakarma Kaushal.",
+    "note": "Note for our team (optional)",
+    "noteHint": "Up to 500 characters.",
+    "send": "Send request",
+    "waiting": "Your request from {date} is waiting for our team:",
+    "withdraw": "Withdraw request",
+    "businessSummary": "business account {name} ({size}).",
+    "individualSummary": "individual account.",
+    "rejected": "Your last request was not approved ({date}): {reason}",
+    "approved": "Your last request was approved on {date}."
+  },
+  "visitFee": {
+    "title": "Visit charge",
+    "help": "One charge for every visit, whichever service the customer books. It covers your travel time and distance, and customers see it before they book.",
+    "fee": "Visit charge (₹)",
+    "feeHint": "Leave empty for free visits.",
+    "waivedAbove": "No visit charge if the work costs more than (₹, optional)",
+    "waivedAboveHint": "Only when the customer books the work in the same visit.",
+    "save": "Save visit charge",
+    "current": "Your visit charge now:",
+    "free": "Free visits",
+    "amount": "{fee}",
+    "amountWithWaiver": "{fee}, free if the work booked in the same visit is over {waiver}",
+    "lockedHelp": "Your account is approved, so a change to your visit charge needs our team's approval. Tell us why you want to change it.",
+    "ask": "Request a change",
+    "newFee": "New visit charge (₹)",
+    "reason": "Why do you want to change it?",
+    "reasonHint": "5 to 500 characters. For example: I now travel further, or fuel costs went up.",
+    "bookingsNote": "Once approved, new bookings use the new charge. Bookings already made keep their charge.",
+    "send": "Send request",
+    "waiting": "Your request from {date} is waiting for our team:",
+    "withdraw": "Withdraw request",
+    "rejected": "Your last request was not approved ({date}): {reason}",
+    "approved": "Your last request was approved on {date}."
   }
 }

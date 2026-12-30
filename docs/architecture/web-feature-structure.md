@@ -638,7 +638,7 @@ features/providers/
 └── server.ts                        # getFeaturedProviders, getProviderProfile, searchProviders
 ```
 
-During the demo phase, `get-featured-providers.ts` returns `demo-providers.ts` data. When the API exists, only that query changes. Components and pages stay the same.
+`get-featured-providers.ts` reads real professionals from the API; the demo profiles were removed on 2026-12-30. Components and pages stay the same.
 
 ### 12.3 A full feature: `onboarding`
 

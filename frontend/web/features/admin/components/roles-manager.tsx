@@ -3,6 +3,7 @@
 import { Lock, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { ConfirmButton } from "@/components/shared/confirm-button";
 import { FormMessage } from "@/components/shared/form-message";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,7 +11,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useMutation } from "@/hooks/use-mutation";
 import { browserApi } from "@/services/api/browser-client";
-import { permissionKey } from "../lib/access";
+import { permissionKey, SUPER_ADMIN_ROLE } from "../lib/access";
 import type { PermissionDto, RoleDto } from "../types/admin";
 
 export function RolesManager({ roles, permissions }: { roles: RoleDto[]; permissions: PermissionDto[] }) {
@@ -34,28 +35,35 @@ function PermissionChecklist({
   permissions,
   selected,
   onToggle,
+  locked = false,
 }: {
   permissions: PermissionDto[];
   selected: string[];
   onToggle: (code: string) => void;
+  locked?: boolean;
 }) {
+  const t = useTranslations("admin.roles");
   const label = usePermissionLabel();
   return (
     <div className="grid gap-2 sm:grid-cols-2">
       {permissions.map((p) => (
         <label
           key={p.code}
-          className="flex cursor-pointer items-start gap-2 rounded-lg p-2 text-sm hover:bg-background"
+          className="flex items-start gap-2 rounded-lg p-2 text-sm has-enabled:cursor-pointer has-enabled:hover:bg-background"
         >
           <input
             type="checkbox"
             className="mt-0.5 size-4 accent-primary"
             checked={selected.includes(p.code)}
+            disabled={locked || p.reserved}
             onChange={() => onToggle(p.code)}
           />
           <span className="flex flex-col">
             <span>{label(p)}</span>
             <code className="text-xs text-muted-foreground">{p.code}</code>
+            {p.reserved && !locked && (
+              <span className="text-xs text-muted-foreground">{t("superAdminOnly")}</span>
+            )}
           </span>
         </label>
       ))}
@@ -68,6 +76,7 @@ function RoleCard({ role, permissions }: { role: RoleDto; permissions: Permissio
   const tCommon = useTranslations("common");
   const [selected, setSelected] = useState<string[]>(role.permissions);
   const [saved, setSaved] = useState(false);
+  const locked = role.code === SUPER_ADMIN_ROLE;
   const save = useMutation();
   const remove = useMutation();
   const toggle = (code: string) => {
@@ -78,8 +87,8 @@ function RoleCard({ role, permissions }: { role: RoleDto; permissions: Permissio
   return (
     <Card className="flex flex-col gap-4 p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-col">
-          <h2 className="flex items-center gap-2 text-lg font-bold">
+        <div className="flex min-w-0 flex-col wrap-anywhere">
+          <h2 className="flex flex-wrap items-center gap-2 text-lg font-bold">
             {role.name}
             {role.isSystem && (
               <Badge>
@@ -93,12 +102,11 @@ function RoleCard({ role, permissions }: { role: RoleDto; permissions: Permissio
           </p>
         </div>
         {!role.isSystem && (
-          <Button
-            variant="outline"
-            size="sm"
-            className="text-danger"
-            loading={remove.pending}
-            onClick={() =>
+          <ConfirmButton
+            question={t("deleteConfirm", { name: role.name })}
+            confirmLabel={t("deleteRole")}
+            pending={remove.pending}
+            onConfirm={() =>
               remove.run(() =>
                 browserApi.DELETE("/api/v1/admin/roles/{code}", { params: { path: { code: role.code } } }),
               )
@@ -106,28 +114,31 @@ function RoleCard({ role, permissions }: { role: RoleDto; permissions: Permissio
           >
             <Trash2 className="size-4" aria-hidden="true" />
             {t("deleteRole")}
-          </Button>
+          </ConfirmButton>
         )}
       </div>
-      <PermissionChecklist permissions={permissions} selected={selected} onToggle={toggle} />
+      {locked && <p className="text-sm text-muted-foreground">{t("superAdminLocked")}</p>}
+      <PermissionChecklist permissions={permissions} selected={selected} onToggle={toggle} locked={locked} />
       {(save.error || remove.error) && <FormMessage tone="error">{save.error ?? remove.error}</FormMessage>}
       {saved && <FormMessage tone="success">{tCommon("saved")}</FormMessage>}
-      <Button
-        className="self-start"
-        loading={save.pending}
-        onClick={() =>
-          save.run(
-            () =>
-              browserApi.PUT("/api/v1/admin/roles/{code}/permissions", {
-                params: { path: { code: role.code } },
-                body: { permissions: selected },
-              }),
-            { onSuccess: () => setSaved(true) },
-          )
-        }
-      >
-        {t("savePermissions")}
-      </Button>
+      {!locked && (
+        <Button
+          className="self-start"
+          loading={save.pending}
+          onClick={() =>
+            save.run(
+              () =>
+                browserApi.PUT("/api/v1/admin/roles/{code}/permissions", {
+                  params: { path: { code: role.code } },
+                  body: { permissions: selected },
+                }),
+              { onSuccess: () => setSaved(true) },
+            )
+          }
+        >
+          {t("savePermissions")}
+        </Button>
+      )}
     </Card>
   );
 }
@@ -170,14 +181,22 @@ function CreateRoleForm({ permissions }: { permissions: PermissionDto[] }) {
           <Input
             label={t("code")}
             hint={t("codeHint")}
+            maxLength={60}
             value={code}
             onChange={(e) => setCode(e.target.value)}
             required
           />
-          <Input label={t("name")} value={name} onChange={(e) => setName(e.target.value)} required />
+          <Input
+            label={t("name")}
+            maxLength={60}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+          />
         </div>
         <Input
           label={t("roleDescription")}
+          maxLength={500}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
         />

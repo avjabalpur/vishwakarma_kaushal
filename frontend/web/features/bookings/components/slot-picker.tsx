@@ -45,7 +45,7 @@ export function SlotPicker({
         </p>
       )}
       {availability.status === "error" && (
-        <p className="text-sm text-danger" role="alert">
+        <p className="text-sm text-danger-strong" role="alert">
           {t("slotPicker.error")}
         </p>
       )}
@@ -84,7 +84,7 @@ export function SlotPicker({
             })}
           </div>
           {availability.slots.every((s) => s.state !== "available") && (
-            <p className="text-sm font-medium text-danger">{t("slotPicker.noneFree")}</p>
+            <p className="text-sm font-medium text-danger-strong">{t("slotPicker.noneFree")}</p>
           )}
         </>
       )}

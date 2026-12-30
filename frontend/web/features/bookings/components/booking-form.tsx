@@ -72,7 +72,7 @@ export function BookingForm({
         {addresses.map((address) => (
           <label
             key={address.id}
-            className="flex cursor-pointer items-start gap-3 rounded-(--radius-control) border border-border bg-surface p-3 has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:ring-2 has-focus-visible:ring-ring"
+            className="flex cursor-pointer items-start gap-3 rounded-(--radius-control) border border-border bg-surface p-3 has-checked:border-primary has-checked:bg-primary/5 has-checked:[--color-muted-foreground:var(--color-muted-strong)] has-focus-visible:ring-2 has-focus-visible:ring-ring"
           >
             <input
               type="radio"
@@ -138,10 +138,16 @@ export function BookingForm({
           size="lg"
           loading={pending}
           disabled={!addressId || slots.length === 0}
+          aria-describedby={slots.length === 0 ? "booking-choose-time" : undefined}
           className="sm:self-start"
         >
           {t("book.submit")}
         </Button>
+        {slots.length === 0 && (
+          <p id="booking-choose-time" className="text-sm font-medium">
+            {t("book.chooseTime")}
+          </p>
+        )}
         <p className="text-sm text-muted-foreground">{t("book.privacy")}</p>
       </div>
     </form>

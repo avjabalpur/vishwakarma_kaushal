@@ -135,7 +135,11 @@ export function ProviderStatusActions({ providerId, status }: { providerId: stri
           </div>
         </form>
       ) : (
-        <Button variant="outline" className="self-start text-danger" onClick={() => setConfirming(true)}>
+        <Button
+          variant="outline"
+          className="self-start text-danger-strong"
+          onClick={() => setConfirming(true)}
+        >
           <Ban className="size-4" aria-hidden="true" />
           {t("suspend")}
         </Button>
@@ -192,7 +196,7 @@ export function JoiningFeeForm({
           <Button
             size="sm"
             variant="ghost"
-            className="text-danger"
+            className="text-danger-strong"
             loading={pending}
             onClick={() =>
               run(() =>
@@ -211,7 +215,7 @@ export function JoiningFeeForm({
   }
 
   const rupees = Number(amount);
-  const valid = status === "waived" || (amount.trim() !== "" && rupees >= 0 && Boolean(receivedOn));
+  const valid = status === "waived" || (amount.trim() !== "" && rupees > 0 && Boolean(receivedOn));
 
   return (
     <form
@@ -253,7 +257,7 @@ export function JoiningFeeForm({
             label={t("amount")}
             prefix="₹"
             type="number"
-            min={0}
+            min={0.01}
             step="0.01"
             inputMode="decimal"
             required
@@ -378,7 +382,7 @@ export function WelcomeKitForm({
           <Button
             size="sm"
             variant="ghost"
-            className="text-danger"
+            className="text-danger-strong"
             loading={pending}
             onClick={() =>
               run(() =>

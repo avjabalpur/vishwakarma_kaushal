@@ -8,7 +8,7 @@ namespace VishwakarmaKaushal.Application.Customers;
 /// </summary>
 public sealed record CustomerOnboardingInput(string? DisplayName, string? PreferredLocale, Guid? HomeRegionId, bool AcceptTerms);
 
-/// <summary>A welcome offer the signed-in customer can use now (shown after onboarding; applied by the booking flow).</summary>
+/// <summary>A welcome offer the signed-in customer can use now (shown after onboarding; kept on a new booking).</summary>
 public sealed record WelcomeOffer(
     Guid Id,
     string NameEn,

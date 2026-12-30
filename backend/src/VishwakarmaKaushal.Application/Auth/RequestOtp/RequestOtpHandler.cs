@@ -1,13 +1,16 @@
 using Microsoft.Extensions.Options;
 using VishwakarmaKaushal.Application.Auth.Abstractions;
+using VishwakarmaKaushal.Application.Common;
 using VishwakarmaKaushal.Application.Common.Abstractions;
+using VishwakarmaKaushal.Application.Referrals;
 using VishwakarmaKaushal.Domain.Auth;
 using VishwakarmaKaushal.Domain.Common;
 using VishwakarmaKaushal.Domain.Users;
 
 namespace VishwakarmaKaushal.Application.Auth.RequestOtp;
 
-public sealed record RequestOtpCommand(string? Phone, string? RequestIp);
+/// <summary>ReferralCode: optional; checked here so a mistyped code can be corrected before the account is created.</summary>
+public sealed record RequestOtpCommand(string? Phone, string? RequestIp, string? ReferralCode = null);
 
 public sealed record OtpRequested(int ExpiresInSeconds, int ResendAfterSeconds);
 
@@ -17,6 +20,7 @@ public sealed class RequestOtpHandler(
     IOtpCodeGenerator codeGenerator,
     IOtpHasher hasher,
     IOtpSender sender,
+    IReferralRepository referrals,
     IClock clock,
     IOptions<OtpOptions> options)
 {
@@ -33,6 +37,13 @@ public sealed class RequestOtpHandler(
 
         var phone = parsed.Value;
         var now = clock.UtcNow;
+
+        if (!string.IsNullOrWhiteSpace(command.ReferralCode)
+            && (ShortCodes.Normalize(command.ReferralCode) is not { } referralCode
+                || await referrals.FindActiveReferrerAsync(referralCode, cancellationToken).ConfigureAwait(false) is null))
+        {
+            return AuthErrors.ReferralUnknown;
+        }
 
         var latest = await challenges.GetLatestAsync(phone, cancellationToken).ConfigureAwait(false);
         if (latest is not null && now - latest.CreatedAt < TimeSpan.FromSeconds(settings.ResendCooldownSeconds))

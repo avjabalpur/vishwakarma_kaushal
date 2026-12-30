@@ -8,13 +8,9 @@ import { z } from "zod";
 const publicSchema = z.object({
   NEXT_PUBLIC_API_BASE_URL: z.url(),
   NEXT_PUBLIC_SITE_URL: z.url(),
-  NEXT_PUBLIC_SHOW_DEMO_CONTENT: z.enum(["true", "false"]).default("false"),
 });
 
 export const publicEnv = publicSchema.parse({
   NEXT_PUBLIC_API_BASE_URL: process.env.NEXT_PUBLIC_API_BASE_URL,
   NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
-  NEXT_PUBLIC_SHOW_DEMO_CONTENT: process.env.NEXT_PUBLIC_SHOW_DEMO_CONTENT,
 });
-
-export const showDemoContent = publicEnv.NEXT_PUBLIC_SHOW_DEMO_CONTENT === "true";

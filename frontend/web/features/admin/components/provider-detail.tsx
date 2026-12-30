@@ -1,4 +1,4 @@
-import { ArrowLeft, Award, BadgeIndianRupee, Gift, ShieldAlert } from "lucide-react";
+import { ArrowLeft, Award, BadgeIndianRupee, Gift, ShieldAlert, Users } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { type ReactNode, Suspense } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -7,10 +7,14 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { getCurrentUser } from "@/features/auth/server";
 import { AdminPortfolio } from "@/features/portfolio/server";
+import { VisitCharge } from "@/features/bookings";
 import { Link } from "@/i18n/navigation";
 import { formatDate, formatDateTime } from "@/lib/format-date";
 import { formatPaise } from "@/lib/format-money";
 import { formatIndianPhone } from "@/lib/format-phone";
+import { isTeamSizeBand } from "@/lib/team-size";
+import { AccountTypeChange } from "./account-type-change";
+import { VisitFeeChange } from "./visit-fee-change";
 import { applicationStatusVariant } from "../lib/application-status";
 import { providerStatusVariant } from "../lib/provider-status";
 import { getAdminProvider } from "../queries/admin-queries";
@@ -87,7 +91,7 @@ export async function ProviderDetail({ id }: { id: string }) {
           role="note"
           className="flex gap-3 rounded-(--radius-card) border border-danger/30 bg-danger-soft p-4 text-sm"
         >
-          <ShieldAlert className="size-5 shrink-0 text-danger" aria-hidden="true" />
+          <ShieldAlert className="size-5 shrink-0 text-danger-strong" aria-hidden="true" />
           <p>
             <span className="font-semibold">
               {t("suspendedSince", { date: formatDate(account.suspendedAt, locale) })}
@@ -116,15 +120,37 @@ export async function ProviderDetail({ id }: { id: string }) {
               <Field label={t("radius")} value={t("km", { km: Number(profile.serviceRadiusKm) })} />
             </dl>
             {profile.bio && <p className="mt-3 text-sm whitespace-pre-line">{profile.bio}</p>}
-            <Link
-              href={`/admin/users/${account.userId}`}
-              className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline"
-            >
-              {t("openUser")}
-            </Link>
+            <div className="mt-3 flex flex-wrap gap-x-5">
+              <Link
+                href={`/admin/users/${account.userId}`}
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline"
+              >
+                {t("openUser")}
+              </Link>
+              {can("commission.view") && (
+                <Link
+                  href={`/admin/commission/${account.providerId}`}
+                  className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline"
+                >
+                  {t("openCommission")}
+                </Link>
+              )}
+            </div>
           </Section>
 
           <Section title={t("services")}>
+            <VisitCharge
+              visitFeePaise={profile.visitFeePaise}
+              visitFeeWaivedAbovePaise={profile.visitFeeWaivedAbovePaise}
+            />
+            {can("providers.manage") && (
+              <VisitFeeChange
+                key={`${profile.visitFeePaise ?? "free"}-${profile.visitFeeWaivedAbovePaise ?? ""}`}
+                providerId={account.providerId}
+                visitFeePaise={profile.visitFeePaise}
+                waivedAbovePaise={profile.visitFeeWaivedAbovePaise}
+              />
+            )}
             {detail.services.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t("noServices")}</p>
             ) : (
@@ -136,10 +162,9 @@ export async function ProviderDetail({ id }: { id: string }) {
                       {!s.isActive && <Badge className="ml-2">{t("serviceOff")}</Badge>}
                     </span>
                     <span className="text-muted-foreground">
-                      {price(s.priceMinPaise, s.priceMaxPaise)} · {tPricing(s.pricingType as never)}
+                      {price(s.priceMinPaise, s.priceMaxPaise)}
+                      {s.priceMinPaise != null && ` · ${tPricing(s.pricingType as never)}`}
                       {s.unit && ` / ${s.unit}`}
-                      {s.visitFeeWaivedAbovePaise != null &&
-                        ` · ${tApps("visitWaived", { amount: formatPaise(Number(s.visitFeeWaivedAbovePaise), locale) })}`}
                     </span>
                   </li>
                 ))}
@@ -189,6 +214,27 @@ export async function ProviderDetail({ id }: { id: string }) {
               <ProviderStatusActions providerId={account.providerId} status={profile.status} />
             ) : (
               <p className="text-sm text-muted-foreground">{t("noPermission")}</p>
+            )}
+          </Section>
+
+          <Section title={t("accountType.title")} icon={<Users />}>
+            <p className="mb-3 text-sm">
+              {profile.accountType === "business"
+                ? t("accountType.business", {
+                    name: profile.businessName ?? "—",
+                    size: isTeamSizeBand(profile.teamSizeBand)
+                      ? tCommon(`teamSize.${profile.teamSizeBand}`)
+                      : "—",
+                  })
+                : t("accountType.individual")}
+            </p>
+            {can("providers.manage") && (
+              <AccountTypeChange
+                key={profile.accountType}
+                providerId={account.providerId}
+                accountType={profile.accountType}
+                businessName={profile.businessName ?? null}
+              />
             )}
           </Section>
 

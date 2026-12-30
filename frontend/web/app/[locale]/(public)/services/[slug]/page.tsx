@@ -8,6 +8,8 @@ import { localizedName } from "@/features/catalog";
 import { getCategories } from "@/features/catalog/server";
 import { ProviderResults } from "@/features/providers/server";
 import { readSearchParam } from "@/features/search";
+import { readListParams } from "@/lib/list-query";
+import { pageMetadata } from "@/lib/page-metadata";
 import { CityPicker, getSelectedCity, ServiceUnavailable } from "@/features/services/server";
 import { Link } from "@/i18n/navigation";
 
@@ -26,7 +28,12 @@ export async function generateMetadata({
   ]);
   if (!service) return {};
   const name = localizedName(service, locale);
-  return { title: t("metaTitle", { service: name }), description: t("metaDescription", { service: name }) };
+  return pageMetadata({
+    path: `/services/${slug}`,
+    locale,
+    title: t("metaTitle", { service: name }),
+    description: t("metaDescription", { service: name }),
+  });
 }
 
 /** Every service and trade page is known ahead (the catalog is cached); new ones still render on request. */
@@ -100,12 +107,16 @@ async function ServiceInCity({
   }
 
   const offered = await getCategories({ regionId: city.id, audience: "customers" });
-  const page = Math.max(1, Number.parseInt(readSearchParam(query.page) ?? "1", 10) || 1);
   return (
     <div className="flex flex-col gap-6">
       <CityPicker cities={cities} selected={city} />
       {offered.some((c) => c.id === service.id) ? (
-        <ProviderResults service={service} city={city} page={page} />
+        <ProviderResults
+          service={service}
+          city={city}
+          pathname={`/services/${slug}`}
+          list={readListParams(query)}
+        />
       ) : (
         <ServiceUnavailable service={service} city={city} />
       )}

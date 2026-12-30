@@ -24,7 +24,7 @@ export function RatingInput({
     <fieldset className="flex flex-col gap-2" aria-describedby={hintId}>
       <legend className="text-sm font-medium">
         {t("input.legend")}
-        <span className="text-danger" aria-hidden="true">
+        <span className="text-danger-strong" aria-hidden="true">
           {" "}
           *
         </span>

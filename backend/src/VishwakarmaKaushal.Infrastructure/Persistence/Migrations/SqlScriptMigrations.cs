@@ -109,3 +109,45 @@ public sealed class M0031ProviderPortfolio() : SqlScriptMigration("0031_provider
 
 [Migration(2026121301, "App feedback: feedback, suggestions and complaints about the platform, answered by admins")]
 public sealed class M0032AppFeedback() : SqlScriptMigration("0032_app_feedback.sql");
+
+[Migration(2026121302, "Bookings: welcome offer kept on the booking and its discount at completion")]
+public sealed class M0033BookingOffers() : SqlScriptMigration("0033_booking_offers.sql");
+
+[Migration(2026121303, "Referral booking credit used on bookings")]
+public sealed class M0034BookingCredit() : SqlScriptMigration("0034_booking_credit.sql");
+
+[Migration(2026121304, "Admin bookings: permission and list indexes")]
+public sealed class M0035AdminBookings() : SqlScriptMigration("0035_admin_bookings.sql");
+
+[Migration(2026121305, "Complaints about bookings: one open per booking, admin list index")]
+public sealed class M0036BookingComplaints() : SqlScriptMigration("0036_booking_complaints.sql");
+
+[Migration(2026122501, "Business accounts: account type, team size band, booking workers and start code")]
+public sealed class M0037BusinessAccounts() : SqlScriptMigration("0037_business_accounts.sql");
+
+[Migration(2026122502, "Account type requests: approved professionals ask to switch individual/business; admins decide")]
+public sealed class M0038AccountTypeRequests() : SqlScriptMigration("0038_account_type_requests.sql");
+
+[Migration(2026122503, "One visit charge per professional for every booking; per-visit services become on inspection")]
+public sealed class M0039ProviderVisitCharge() : SqlScriptMigration("0039_provider_visit_charge.sql");
+
+[Migration(2026122504, "Visit charge requests: after approval a change needs an admin's approval")]
+public sealed class M0040VisitFeeRequests() : SqlScriptMigration("0040_visit_fee_requests.sql");
+
+[Migration(2026122505, "Indexes for the admin booking list views: current, upcoming and past")]
+public sealed class M0041AdminBookingViews() : SqlScriptMigration("0041_admin_booking_views.sql");
+
+[Migration(2026122701, "Platform commission: settings, booking commissions, provider ledger, running balance and block")]
+public sealed class M0042Commission() : SqlScriptMigration("0042_commission.sql");
+
+[Migration(2026122901, "Commission due 3 days after completion, reminder 1 day before")]
+public sealed class M0043CommissionDueDays() : SqlScriptMigration("0043_commission_due_days.sql");
+
+[Migration(2026122902, "Super Admin role: the only role that manages roles and changes settings")]
+public sealed class M0044SuperAdmin() : SqlScriptMigration("0044_super_admin.sql");
+
+[Migration(2026123001, "Replaced and removed verification documents are kept")]
+public sealed class M0045KeepDocuments() : SqlScriptMigration("0045_keep_documents.sql");
+
+[Migration(2026123002, "Commission settings are described in percent")]
+public sealed class M0046CommissionPercentLabels() : SqlScriptMigration("0046_commission_percent_labels.sql");

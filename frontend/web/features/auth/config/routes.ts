@@ -16,3 +16,6 @@ export function safeNextPath(next: string | null | undefined): string {
   }
   return next;
 }
+
+/** Request header the proxy sets when the API could not renew a session (so it is unknown, not signed out). */
+export const SESSION_UNAVAILABLE_HEADER = "x-vk-session-unavailable";

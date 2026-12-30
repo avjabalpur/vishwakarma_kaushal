@@ -170,7 +170,7 @@ CREATE UNIQUE INDEX ux_users_phone ON users (phone_e164) WHERE status <> 'delete
 CREATE INDEX ix_users_home_region ON users (home_region_id) WHERE home_region_id IS NOT NULL;
 ```
 
-**Customer onboarding** (migration 0025, decision 2026-12-09): the first sign-in creates the account; the web then asks once for name, language, city (a live city, or "not listed") and acceptance of the terms and privacy policy. Saving sets `onboarded_at` and adds `consents` rows (`terms`, `privacy`) with the policy version (`CustomerPolicies.TermsVersion`, a draft until the legal pages exist). A home address is optional at this point (`addresses`, up to 10 per user, one default, city must be live). Accounts that had a name before 0025 count as onboarded.
+**Customer onboarding** (migration 0025, decision 2026-12-09): the first sign-in creates the account; the web then asks once for name, language, city (a live city, or "not listed") and acceptance of the terms and privacy policy. Saving sets `onboarded_at` and adds `consents` rows (`terms`, `privacy`) with the policy version (`CustomerPolicies.TermsVersion`, a draft until the legal pages exist). A home address is optional at this point (`addresses`, up to 10 per user, one default, city must be live). Accounts that had a name before 0025 count as onboarded. The API refuses a booking until onboarding is finished (2026-12-30). A customer's waiting requests are limited by the setting `customer.max_open_requests`, and the same request (service, address, date, shared time) cannot be sent twice while it waits.
 
 ### 4.1 Roles and permissions
 
@@ -206,11 +206,12 @@ CREATE TABLE user_roles (
 
 Initial permissions (seeded in `0002`):
 
-| Permission | customer | provider | admin |
-|---|:-:|:-:|:-:|
-| `marketplace.request.create`, `marketplace.booking.create`, `marketplace.review.create`, `marketplace.complaint.create` | ✅ | | |
-| `provider.profile.manage`, `verification.apply`, `marketplace.quotation.create`, `marketplace.booking.fulfil` | | ✅ | |
-| `verification.review`, `verification.documents.view`, `provider.suspend`, `catalog.manage`, `marketplace.review.moderate`, `marketplace.complaint.manage`, `users.view`, `users.roles.manage`, `audit.view` | | | ✅ |
+| Permission | customer | provider | admin | super_admin (`0044`) |
+|---|:-:|:-:|:-:|:-:|
+| `marketplace.request.create`, `marketplace.booking.create`, `marketplace.review.create`, `marketplace.complaint.create` | ✅ | | | |
+| `provider.profile.manage`, `verification.apply`, `marketplace.quotation.create`, `marketplace.booking.fulfil` | | ✅ | | |
+| `verification.review`, `verification.documents.view`, `provider.suspend`, `catalog.manage`, `marketplace.review.moderate`, `marketplace.complaint.manage`, `marketplace.booking.manage`, `users.view`, `audit.view` and the other administration permissions added later | | | ✅ | ✅ |
+| `users.roles.manage`, `settings.manage` (reserved) | | | | ✅ |
 
 | Change | What it takes |
 |---|---|
@@ -219,8 +220,11 @@ Initial permissions (seeded in `0002`):
 | **Add a new kind of action** | New permission code in the API **and** a migration that inserts it, because code must check it |
 
 Rules:
-- Every user gets `customer` at sign-up. `provider` is added when they start onboarding; it does **not** mean approved. Approval is `providers.status`, which the Application layer checks for quoting and taking bookings. `admin` is granted only by a user with `users.roles.manage`.
-- `customer`, `provider` and `admin` are `is_system` roles and cannot be deleted.
+- Every user gets `customer` at sign-up. `provider` is added when they start onboarding; it does **not** mean approved. Approval is `providers.status`, which the Application layer checks for quoting and taking bookings. `admin` is granted only by a Super Admin.
+- **Super Admin (decision 2026-12-29):** only `super_admin` holds `users.roles.manage` and `settings.manage`; the API refuses to add them to any other role (`Permissions.Reserved`) or to change the `super_admin` role. Only a Super Admin blocks or unblocks someone who holds any administration permission. A Super Admin cannot remove their own role or block themselves, and the last active one cannot be removed or blocked.
+- A migration that gives `admin` a new permission gives it to `super_admin` too.
+- The first Super Admin on a server is made with `backend/database/setup/first_super_admin.psql` after that person has signed in once. Development gets one from the seed.
+- `customer`, `provider`, `admin` and `super_admin` are `is_system` roles and cannot be deleted.
 - Granting or removing a role changes the user's `security_stamp` (4.2), so the change applies on their next request.
 
 ### 4.2 OTP and tokens
@@ -462,7 +466,6 @@ CREATE TABLE provider_services (
   price_max_paise  bigint CHECK (price_max_paise >= 0),
   unit             text,                                      -- for per_unit, e.g. 'sq_ft', 'running_ft', 'point'
   notes            text CHECK (char_length(notes) <= 500),
-  visit_fee_waived_above_paise bigint CHECK (visit_fee_waived_above_paise > 0),  -- migration 0024
   is_active        boolean NOT NULL DEFAULT true,
   created_at       timestamptz NOT NULL DEFAULT now(),
   updated_at       timestamptz NOT NULL DEFAULT now(),
@@ -470,13 +473,15 @@ CREATE TABLE provider_services (
   CHECK (pricing_type = 'on_inspection' OR price_min_paise IS NOT NULL),
   CHECK (price_max_paise IS NULL OR price_max_paise >= price_min_paise),
   CHECK (pricing_type <> 'per_unit' OR unit IS NOT NULL),
-  CONSTRAINT ck_provider_services_visit_fee_waiver CHECK (visit_fee_waived_above_paise IS NULL OR pricing_type = 'per_visit')
+  CONSTRAINT ck_provider_services_no_per_visit CHECK (pricing_type <> 'per_visit')   -- migration 0039
 );
 CREATE INDEX ix_provider_services_category ON provider_services (category_id, provider_id) WHERE is_active;
--- Visit charge waiver (migration 0024, decision 2026-12-09): for a per_visit service the price is the visit charge.
--- When visit_fee_waived_above_paise is set, the visit is not charged if the customer books the work in the same visit
--- and the work costs more than that amount. The professional sets the amount per service; the rule is in
--- Domain/Providers/VisitFee.ChargePaise. Bookings must copy it when made, so a later change never alters a booking.
+-- Visit charge (migration 0039, decision 2026-12-25; replaces the per-service "per_visit" price of 0024): one charge
+-- per professional, providers.visit_fee_paise (NULL: free visits) and providers.visit_fee_waived_above_paise. It pays
+-- for the trip, so it applies to every booking whatever the service's pricing: not charged when the work booked in the
+-- same visit costs more than the waiver amount, charged alone when no work is booked. Rule:
+-- Domain/Providers/VisitFee.ChargePaise and BookingPricing.Settle. Bookings copy both values when made, so a later
+-- change never alters a booking. 'per_visit' stays allowed on bookings only, for old ones.
 
 CREATE TABLE provider_languages (
   provider_id  uuid NOT NULL REFERENCES providers (id) ON DELETE CASCADE,
@@ -611,12 +616,17 @@ CREATE TABLE verification_documents (
   consent_id        uuid NOT NULL REFERENCES consents (id),   -- consent is mandatory for every document
   review_status     text NOT NULL DEFAULT 'pending' CHECK (review_status IN ('pending', 'accepted', 'rejected')),
   review_note       text,
-  created_at        timestamptz NOT NULL DEFAULT now()
+  created_at        timestamptz NOT NULL DEFAULT now(),
+  removed_at        timestamptz                               -- 0045: replaced or removed by the professional; kept
 );
 CREATE INDEX ix_verification_documents_app ON verification_documents (application_id);
 ```
 
-- Each submission attempt is its own application. A rejected provider who reapplies gets a **new** application; the old one and its documents stay for reviewers (documents are never deleted, section 14).
+- Each submission attempt is its own application. A rejected provider who reapplies gets a **new** application; the old one and its documents stay for reviewers (documents are never deleted, section 14). Reapplying is possible only while the profile is not approved (`providers.status` = `onboarding`).
+- Replacing or removing a document before the decision sets `removed_at` (migration 0045, decision 2026-12-30); the row and the file stay, and reviewers see them as earlier documents. One type can be uploaded 10 times per application, because every upload is kept. Documents replaced before 0045 were deleted and cannot be brought back.
+- A payment on a booking is refused when all payments not disputed would pass what the customer owes: the agreed price plus the visit charge, or after completion the total less discount and credit. Before a price is agreed there is no such limit.
+- A suspended professional keeps bookings, payments to the platform, notifications and feedback in the panel, to finish accepted work; new work is refused.
+- Checked by the API (2026-12-30): listed prices are ₹1 to ₹1,00,00,000, and a GPS point is at most 100 km from the chosen city's centre.
 - Community details are stored **per application**, so reviewers see exactly what was submitted each time.
 
 ---
@@ -626,9 +636,10 @@ CREATE INDEX ix_verification_documents_app ON verification_documents (applicatio
 > **Booking flow in use (migration 0027, decision 2026-12-09).** The customer books one professional's service directly
 > (from search). The price is agreed inside that booking: a fixed price is the agreed amount from the start; for every
 > other pricing the professional sends a quotation on the booking (`quotations.booking_id`, `quote_type = 'final'`), the
-> customer accepts or declines, and a revision withdraws the waiting one (`ux_quotations_booking_live`). Per-visit
-> services charge the visit charge copied onto the booking, waived when the accepted work costs more than the copied
-> waiver amount; a per-visit booking can also end with the visit only. Steps: `requested` → `confirmed` (or `declined`)
+> customer accepts or declines, and a revision withdraws the waiting one (`ux_quotations_booking_live`). Every
+> booking charges the professional's visit charge copied onto it (none for free visits), waived when the agreed work
+> costs more than the copied waiver amount (migration 0039); a booking with a visit charge can also end with the
+> visit only. Steps: `requested` → `confirmed` (or `declined`)
 > → `in_progress` (started) → `completed` with the customer's 4-digit `completion_code` (replaced after 5 wrong tries).
 > The customer cancels until work starts; the professional only after accepting. Phone numbers and the exact address are
 > shown to the other side only from `confirmed` on. Photos: `booking_photos` (`request` by the customer, `before` /
@@ -847,6 +858,7 @@ CREATE INDEX ix_complaints_booking ON complaints (booking_id);
 - Reviews are **two-way** (decision 2026-12-09): after a `completed` booking its customer rates the professional and its professional rates the customer, once each (API rule, plus `ux_reviews_booking_author`), within `booking.review_window_days` (admin setting, default 30) of completion. A review cannot be edited.
 - Adding, hiding or restoring a review recalculates, in the same transaction, `providers.rating_avg / rating_count` (customers' published reviews) and `users.customer_rating_avg / customer_rating_count` (professionals' published reviews).
 - Customers' reviews of a professional are public with the customer's first name only. A professional's review of a customer is seen by that customer and admins; other professionals see only the customer's average on a booking.
+- **Complaints** (migration 0036, decision 2026-12-13): the booking's customer reports a problem once the professional has accepted (`bookings.confirmed_at` set), with a reason and a description (up to 2000). One open complaint (`open` or `in_review`) per booking at a time (`ux_complaints_open_booking`); another can follow once it is closed. No time limit is set (policy not decided). Admins (`marketplace.complaint.manage`) move it to `in_review` (assigned to them), or `resolved` / `rejected` with a note (up to 1000) the customer sees. The customer is notified (`complaint.updated`) and every change is audited (`entity_type` `complaint`). The professional is not notified automatically, because a complaint can be about safety; the team contacts them and can cancel the booking from the admin bookings page.
 
 ### 9.1 Feedback about the platform (migration 0032, decision 2026-12-13)
 
@@ -942,8 +954,9 @@ CREATE TABLE app_settings (
 CREATE TABLE app_setting_translations (setting_id, locale, label, description, is_reviewed);  -- admin labels, en + hi
 ```
 
+- Settings that belong together may not contradict each other: `commission.min_paise` ≤ `commission.max_paise` (0 = no maximum) and `commission.warning_days` ≤ `commission.due_days`. `support.phone` and `support.email` must be a phone number and an email address, or empty. Checked in `AppSettingCommands`, also on reset.
 - Every change writes `audit_log` (`setting.updated` / `setting.reset`, entity type `app_setting`, old and new value).
-- Permissions: `settings.view`, `settings.manage` (admin role).
+- Permissions: `settings.view`, `settings.manage` (Super Admin only).
 - When a setting affects a record (e.g. a future cancellation window), the record stores the value it was created with;
   changing the setting never rewrites existing records.
 
@@ -1004,20 +1017,52 @@ rows: customer/provider inviting customer/provider), `referral_rewards` (one row
   a fee. The database checks these combinations.
 - **Capture:** an invite link `/r/{code}` stores the code in the `vk_ref` cookie for 30 days. The sign-in form
   sends it (or a typed code) with `POST /auth/otp/verify` as `referralCode`. It counts only when that sign-in creates
-  the account; unknown codes and one's own code are ignored, and sign-in never fails because of them.
+  the account; one's own code is ignored, and `verify` never fails because of a code. `POST /auth/otp/request` refuses an
+  unknown code (`auth.referral_unknown`), so it can be corrected before the account exists.
 - **Qualifying:** the referral stays `pending` until the new user qualifies: approval as a professional (in
-  `VerificationReview.DecideAsync`), or a first completed booking as a customer (`ReferralLifecycle.QualifyAsync`,
-  to be called by the booking flow). The rule is chosen by what each side is at that moment, and its amounts are
-  copied into `referral_rewards`.
+  `VerificationReview.DecideAsync`), or a first completed booking as a customer (`ProviderBookings.CompleteAsync`
+  calls `ReferralLifecycle.QualifyAsync`). Whichever comes first qualifies the referral. The rule is chosen by what
+  each side is at that moment, and its amounts are copied into `referral_rewards`.
+- **Using booking credit** (migration 0034, decision 2026-12-13): when a booking is completed, the customer's earned
+  credit (oldest first) pays what is left after any welcome-offer discount. A credit can be used in parts:
+  `referral_rewards.used_paise` grows and the reward becomes `used` when nothing is left; each use is a row in
+  `booking_credit_uses`, and the booking keeps the sum in `bookings.credit_paise`. Credit earned by a completion is
+  used from the next booking on. The customer pays the professional `total_paise - offer_discount_paise -
+  credit_paise`; the platform owes the professional the rest. Cancelling a partly used credit cancels what is left.
 - **Anti-abuse:** one referral per new account; no self-referral; an optional monthly limit per referrer per rule
   (India time); admins can cancel a pending referral or an earned reward, with a reason.
 - **Welcome offers:** percent (optional maximum) or flat discount on a new customer's first 1-10 bookings, with an
-  optional minimum booking, days after sign-up, service or trade, city and dates. They are stored now and applied by
-  the booking flow, which will also add the discount to the booking and record each use.
+  optional minimum booking, days after sign-up, service or trade, city and dates.
+- **Offers on bookings** (migration 0033, decision 2026-12-13): a new booking keeps (`bookings.offer_id`) the usable offer
+  that gives the most on the listed price. Usable = active, started, not ended, within the days after sign-up, for
+  every service or this service or its trade, for every city or the booking's city, and used on fewer than
+  `first_bookings` of the customer's bookings (cancelled, declined and expired bookings, and completed ones with no
+  discount, do not count). At completion the discount is worked out on the final total and stored in
+  `bookings.offer_discount_paise` (0 below the minimum). The customer pays the professional `total_paise -
+  offer_discount_paise`; the platform owes the professional the discount. Switching an offer off later does not remove
+  it from bookings already made.
 - **API:** `GET /me/referral`; admin `GET /admin/referral-rules`, `PUT /admin/referral-rules/{referrerType}/{referredType}`,
   `GET /admin/referrals`, `GET /admin/referrals/summary`, `POST /admin/referrals/{id}/cancel`,
   `POST /admin/referral-rewards/{id}/settle`, `GET/POST /admin/offers`, `PUT /admin/offers/{id}`, all with
   `referrals.manage`. Every admin change is audited (`referral_rule.*`, `referral.*`, `referral_reward.*`, `offer.*`).
+
+### 11.5 Platform commission (migration 0042, decision 2026-12-27)
+
+Full design: `docs/architecture/commission.md`.
+
+- **`booking_commissions`**: one row per completed booking with a work amount (total less the visit charge): the
+  account type, base, rate (basis points), minimum, maximum, amount charged and due date, copied at completion so a
+  later settings change never alters it.
+- **`provider_ledger`**: every money movement between the platform and a professional, never updated or deleted. Signed
+  `amount_paise`: positive = the professional owes more (`commission`, `payout`, positive `adjustment`), negative = less
+  (`offer_credit`, `referral_credit`, `payment`, `waiver`, negative `adjustment`); a `reversal` cancels one earlier
+  entry (`reverses_id`, at most once). A CHECK per kind enforces the sign and required fields (method and date for
+  money, reason for corrections). Unique per booking and kind for charges and credits.
+- **`providers.commission_balance_paise`**: the running balance, changed in the same transaction as each ledger row.
+  `commission_blocked_at` is set while an amount is overdue (overdue = balance less commission not yet due) and the
+  professional is left out of search and cannot accept requests; `commission_warned_due_on` makes the reminder go once
+  per due date.
+- Rates, minimum, maximum, due days and reminder days are `app_settings` (`commission.*`), not code.
 
 ---
 
@@ -1236,7 +1281,7 @@ Plain SQL files in `backend/database/migrations/`, embedded into the API and app
 | `0021_promo_links.sql` | promotion QR codes, daily scan counts and the `promotions.manage` permission |
 | `0022_referrals_and_offers.sql` | referral codes, rules and rewards, welcome offers, and the `referrals.manage` permission |
 | `0023_provider_visit_fee.sql` | a provider-wide visit charge; replaced by 0024 |
-| `0024_service_visit_fee_waiver.sql` | drops the 0023 columns; `provider_services.visit_fee_waived_above_paise` (visit charge waived above a work amount, per-visit services only) |
+| `0024_service_visit_fee_waiver.sql` | drops the 0023 columns; `provider_services.visit_fee_waived_above_paise` (visit charge waived above a work amount, per-visit services only); replaced by 0039 |
 | `0025_customer_onboarding.sql` | `users.home_region_id` and `users.onboarded_at` for customer onboarding |
 | `0026_pm_vishwakarma_and_search.sql` | `providers.pm_vishwakarma_verified_at` / `_by`: admin-confirmed PM Vishwakarma certificate, shown first in search |
 | `0027_booking_flow.sql` | Direct booking flow: booking code, city, copied price and visit charge, settled charges, completion code, step times; quotations on a booking; `booking_photos`; file purpose `booking_photo` |
@@ -1245,6 +1290,19 @@ Plain SQL files in `backend/database/migrations/`, embedded into the API and app
 | `0030_booking_schedule.sql` | 2-hour slots: `bookings.preferred_slots`, `time_slot` set on confirmation, `respond_by`, `expired` status; `providers.slot_capacity`, `provider_blocked_dates`, `booking_time_proposals`, setting `booking.response_hours`; `booking_events.actor_user_id` nullable (system) |
 | `0031_provider_portfolio.sql` | Portfolio: `portfolio_projects` (published/hidden by admins), `work_photos.project_id` |
 | `0032_app_feedback.sql` | Feedback about the platform: `app_feedback`, permissions `feedback.create` / `feedback.manage`, setting `feedback.daily_limit` |
+| `0033_booking_offers.sql` | `bookings.offer_id` and `offer_discount_paise`: the welcome offer kept on a booking and its discount at completion |
+| `0034_booking_credit.sql` | `referral_rewards.used_paise`, `booking_credit_uses`, `bookings.credit_paise`: referral booking credit used on completed bookings |
+| `0035_admin_bookings.sql` | Permission `marketplace.booking.manage` (admin: every booking, cancel an open one) and list indexes `ix_bookings_created`, `ix_bookings_status_created` |
+| `0036_booking_complaints.sql` | Complaints about bookings: one open per booking (`ux_complaints_open_booking`), admin list index, resolution note limit |
+| `0037_business_accounts.sql` | Business accounts: `providers.account_type`, `team_size_band`, `business_terms_accepted_at`; `booking_workers`; booking start code; business evidence category; business fee settings (see `business-accounts.md`) |
+| `0038_account_type_requests.sql` | `account_type_requests`: approved professionals ask to switch individual/business; one waiting per professional (`ux_account_type_requests_pending`) |
+| `0039_provider_visit_charge.sql` | One visit charge per professional (`providers.visit_fee_paise`, `visit_fee_waived_above_paise`) for every booking; per-visit services become on inspection; drops `provider_services.visit_fee_waived_above_paise` and `ck_bookings_visit_fee` |
+| `0040_visit_fee_requests.sql` | `visit_fee_requests`: after approval a visit charge change waits for an admin; keeps the charge it replaced and the reason; one waiting per professional (`ux_visit_fee_requests_pending`) |
+| `0041_admin_booking_views.sql` | Partial indexes for the admin booking views: open bookings by schedule (`ix_bookings_open_schedule`), closed ones by schedule, newest first (`ix_bookings_closed_schedule`) |
+| `0042_commission.sql` | Platform commission (§11.5): `booking_commissions` (the rule applied to each completed booking), `provider_ledger` (append-only, signed amounts), `providers.commission_balance_paise / commission_blocked_at / commission_warned_due_on`, the `commission.*` settings and the `commission.view` / `commission.manage` permissions |
+| `0043_commission_due_days.sql` | Commission due 3 days after completion (was 30) and the reminder 1 day before (was 7): new defaults, and new values unless an admin had changed them; due dates already set stay |
+| `0044_super_admin.sql` | `super_admin` role (§4.1): everything `admin` can do plus `users.roles.manage` and `settings.manage`, which are taken from every other role |
+| `0046_commission_percent_labels.sql` | Texts of the commission rate settings in percent (still stored as 500 = 5%) and of the payment instructions |
 
 Rules:
 - **Never edit an applied migration**; add a new one.
@@ -1253,7 +1311,7 @@ Rules:
 - Reference data that the product needs (categories, evidence types, regions) is in migrations, so it reaches every environment.
 - **Development seed data** lives in `backend/database/seeds/*.sql`. It is embedded in the API and runs **on every start after migrations, only when `Database:SeedDevelopmentData` is true** (set in `appsettings.Development.json`), in one transaction, in file-name order. Seed scripts must be idempotent (`ON CONFLICT DO NOTHING`, guarded `UPDATE`s). The API **refuses to start** if seeding is enabled in Production.
 - Current seeds: `0001_development_admin.sql` (admin `+919999999999` with all roles, so all permissions; sign in with OTP `010101`) and `0002_development_regions.sql` (activates every region locally).
-- Hindi category names are added with `is_reviewed = false` until a person reviews them.
+- Hindi category names are added with `is_reviewed = false` until a person reviews them: an admin changes the Hindi or ticks "The Hindi is correct" (same for cities and document types). Other edits keep the draft mark.
 
 ---
 

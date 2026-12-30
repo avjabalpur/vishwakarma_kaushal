@@ -5,18 +5,22 @@ using VishwakarmaKaushal.Domain.Common;
 
 namespace VishwakarmaKaushal.Application.Admin;
 
-public sealed record CategoryInput(Guid? ParentId, string? Slug, string? Icon, int? SortOrder, bool? IsActive, string? NameEn, string? NameHi);
+public sealed record CategoryInput(Guid? ParentId, string? Slug, string? Icon, int? SortOrder, bool? IsActive, string? NameEn, string? NameHi,
+    bool? HindiReviewed = null);
 
-/// <summary>Trades (top level) and services (one level below). Names are entered by people, so Hindi counts as reviewed.</summary>
+/// <summary>
+/// Trades (top level) and services (one level below). Hindi counts as reviewed when an admin enters or changes it, or
+/// confirms it as it is; other edits leave a draft a draft.
+/// </summary>
 public sealed partial class AdminCategoryCommands(IAdminWriteRepository repository, IAuditLog audit, IUnitOfWork unitOfWork, ICurrentUser currentUser, IClock clock)
 {
     public async Task<Result<Guid>> CreateAsync(CategoryInput input, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(input);
         var adminId = currentUser.RequireUserId();
-        if (!IsValid(input.Slug, input.NameEn, input.NameHi))
+        if (FindProblem(input.Slug, input.NameEn, input.NameHi, input.Icon, input.SortOrder ?? 0) is { } problem)
         {
-            return AdminErrors.InvalidCategory;
+            return problem;
         }
 
         if (input.ParentId is { } parentId)
@@ -62,26 +66,30 @@ public sealed partial class AdminCategoryCommands(IAdminWriteRepository reposito
             Icon = input.Icon is null ? existing.Icon : Clean(input.Icon),
             SortOrder = input.SortOrder ?? existing.SortOrder,
             IsActive = input.IsActive ?? existing.IsActive,
-            HindiReviewed = input.NameHi is not null || existing.HindiReviewed,
+            HindiReviewed = existing.HindiReviewed || input.HindiReviewed == true,
         };
+        if (updated.NameHi != existing.NameHi) updated = updated with { HindiReviewed = true };
 
-        if (!IsValid(updated.Slug, updated.NameEn, updated.NameHi))
+        if (FindProblem(updated.Slug, updated.NameEn, updated.NameHi, updated.Icon, updated.SortOrder) is { } problem)
         {
-            return AdminErrors.InvalidCategory;
+            return problem;
         }
 
         await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
         await repository.UpdateCategoryAsync(updated, ct).ConfigureAwait(false);
         await audit.WriteAsync(new AuditEntry(adminId, "admin", "category.updated", "category", id,
-            new { updated.NameEn, updated.NameHi, updated.IsActive, updated.SortOrder }), ct).ConfigureAwait(false);
+            new { updated.NameEn, updated.NameHi, updated.HindiReviewed, updated.IsActive, updated.SortOrder }), ct).ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
         return Result.Success();
     }
 
-    private static bool IsValid(string? slug, string? nameEn, string? nameHi) =>
-        slug is not null && Slug().IsMatch(slug.Trim()) && slug.Trim().Length <= 60
-        && !string.IsNullOrWhiteSpace(nameEn) && nameEn.Trim().Length <= 120
-        && !string.IsNullOrWhiteSpace(nameHi) && nameHi.Trim().Length <= 120;
+    private static Error? FindProblem(string? slug, string? nameEn, string? nameHi, string? icon, int sortOrder)
+    {
+        if (slug is null || !Slug().IsMatch(slug.Trim()) || slug.Trim().Length > 60) return AdminErrors.InvalidCategory;
+        if (nameEn?.Trim().Length is not (>= 1 and <= 120) || nameHi?.Trim().Length is not (>= 1 and <= 120)) return AdminErrors.InvalidCategoryNames;
+        if (icon?.Trim().Length > 60) return AdminErrors.InvalidCategoryIcon;
+        return sortOrder is < 0 or > 10000 ? AdminErrors.InvalidCategoryOrder : null;
+    }
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 

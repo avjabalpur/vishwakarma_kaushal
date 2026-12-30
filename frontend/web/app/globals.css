@@ -25,6 +25,13 @@
   --color-foreground: #0f172a;
   --color-muted-foreground: #64748b;
   --color-border: #e2e8f0;
+
+  /* darker shades for text: at least 4.5:1 on the light backgrounds above and on the soft ones */
+  --color-success-strong: #15803d;
+  --color-danger-strong: #b91c1c;
+  --color-accent-strong: #b45309;
+  --color-muted-strong: #475569;
+
   --color-ring: var(--color-saffron-500);
   --color-success: #16a34a;
   --color-success-soft: #f0fdf4;

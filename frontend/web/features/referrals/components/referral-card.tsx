@@ -31,6 +31,7 @@ export function ReferralCard({ referral, inviteUrl }: { referral: MyReferral; in
 
   const credit = Number(referral.creditEarnedPaise);
   const cash = Number(referral.cashEarnedPaise);
+  const creditAvailable = Number(referral.creditAvailablePaise);
 
   return (
     <Card className="flex flex-col gap-4 p-5 sm:p-6">
@@ -108,6 +109,11 @@ export function ReferralCard({ referral, inviteUrl }: { referral: MyReferral; in
         <Stat label={t("stats.credit")} value={formatPaise(credit, locale)} />
         <Stat label={t("stats.cash")} value={formatPaise(cash, locale)} />
       </dl>
+      {creditAvailable > 0 && (
+        <p className="rounded-lg bg-accent-soft/60 p-3 text-sm">
+          {t("creditAvailable", { amount: formatPaise(creditAvailable, locale) })}
+        </p>
+      )}
     </Card>
   );
 }

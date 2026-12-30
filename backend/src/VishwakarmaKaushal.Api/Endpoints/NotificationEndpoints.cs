@@ -12,8 +12,8 @@ internal static class NotificationEndpoints
     {
         var group = api.MapGroup("/me/notifications").WithTags("Notifications").RequireAuthorization();
 
-        group.MapGet("/", (bool? unreadOnly, int? page, int? pageSize, NotificationFeed feed, CancellationToken ct) =>
-                feed.ListAsync(unreadOnly == true, new PageRequest(page, pageSize), ct))
+        group.MapGet("/", (bool? unreadOnly, int? page, int? pageSize, PaginationPolicy paging, NotificationFeed feed, CancellationToken ct) =>
+                feed.ListAsync(unreadOnly == true, paging.Request(page, pageSize), ct))
             .WithSummary("Newest first, with the number of unread notifications.");
 
         group.MapPost("/{id:guid}/read", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, NotificationFeed feed, HttpContext http, CancellationToken ct) =>

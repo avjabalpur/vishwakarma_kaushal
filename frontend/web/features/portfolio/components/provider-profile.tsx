@@ -1,15 +1,16 @@
-import { Award, BadgeCheck, Briefcase, Languages, MapPin, Star } from "lucide-react";
+import { Award, Briefcase, Languages, MapPin, Star } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { bookServicePath } from "@/features/bookings";
-import { ProviderAvatar } from "@/features/providers";
+import { bookServicePath, VisitCharge } from "@/features/bookings";
+import { ProviderAvatar, providerNames, VerifiedBadge } from "@/features/providers";
 import { ProviderReviews } from "@/features/reviews/server";
 import { Link } from "@/i18n/navigation";
 import { formatPaise } from "@/lib/format-money";
+import type { ListParams } from "@/lib/list-query";
 import { getPublicProfile } from "../queries/get-portfolio";
 import type { PublicProviderService } from "../types/portfolio";
 import { PortfolioGallery } from "./portfolio-gallery";
@@ -18,7 +19,13 @@ import { PortfolioGallery } from "./portfolio-gallery";
  * An approved professional's public page: who they are, their services with prices (each bookable), their past work
  * and what customers said. No phone number or address: those are shared once a booking is confirmed.
  */
-export async function ProviderProfile({ providerId }: { providerId: string }) {
+export async function ProviderProfile({
+  providerId,
+  reviewSort,
+}: {
+  providerId: string;
+  reviewSort: ListParams;
+}) {
   const [profile, t, locale] = await Promise.all([
     getPublicProfile(providerId),
     getTranslations("portfolio.profile"),
@@ -30,25 +37,20 @@ export async function ProviderProfile({ providerId }: { providerId: string }) {
   const experience = profile.experienceYears == null ? null : Number(profile.experienceYears);
   const jobs = Number(profile.completedJobsCount);
   const city = locale === "hi" ? profile.cityNameHi : profile.cityNameEn;
+  const isBusiness = profile.accountType === "business" && profile.businessName != null;
+  const { title, owner, businessName } = providerNames(profile);
 
   return (
     <div className="flex flex-col gap-6">
       <Card className="flex flex-col gap-4 p-5 sm:p-6">
         <div className="flex items-start gap-4">
-          <ProviderAvatar
-            providerId={profile.id}
-            photoId={profile.photoId}
-            name={profile.displayName}
-            size="xl"
-          />
+          <ProviderAvatar providerId={profile.id} photoId={profile.photoId} name={title} size="xl" />
           <div className="flex min-w-0 flex-col gap-1">
-            <h1 className="text-2xl font-bold">{profile.displayName}</h1>
-            {profile.businessName && <p className="text-muted-foreground">{profile.businessName}</p>}
+            <h1 className="text-2xl font-bold">{title}</h1>
+            {owner && <p className="text-muted-foreground">{t("owner", { name: owner })}</p>}
+            {businessName && <p className="text-muted-foreground">{businessName}</p>}
             <div className="flex flex-wrap gap-1.5 pt-1">
-              <Badge variant="success">
-                <BadgeCheck className="size-3" aria-hidden="true" />
-                {t("verified")}
-              </Badge>
+              <VerifiedBadge accountType={profile.accountType} teamSizeBand={profile.teamSizeBand} />
               {profile.pmVishwakarma && (
                 <Badge variant="accent">
                   <Award className="size-3" aria-hidden="true" />
@@ -59,6 +61,7 @@ export async function ProviderProfile({ providerId }: { providerId: string }) {
             </div>
           </div>
         </div>
+        {isBusiness && <p className="text-sm text-muted-foreground">{t("businessNote")}</p>}
         <ul className="flex flex-col gap-2 text-sm text-muted-foreground sm:flex-row sm:flex-wrap sm:gap-x-6">
           <li className="flex items-center gap-2">
             <Star className="size-4 fill-accent text-accent" aria-hidden="true" />
@@ -102,18 +105,17 @@ export async function ProviderProfile({ providerId }: { providerId: string }) {
         <h2 id="services-title" className="text-lg font-semibold">
           {t("services")}
         </h2>
+        <VisitCharge
+          visitFeePaise={profile.visitFeePaise}
+          visitFeeWaivedAbovePaise={profile.visitFeeWaivedAbovePaise}
+        />
         {profile.services.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("noServices")}</p>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2">
             {profile.services.map((service) => (
               <li key={service.providerServiceId}>
-                <ServiceRow
-                  service={service}
-                  locale={locale}
-                  canBook={profile.takingBookings}
-                  name={profile.displayName}
-                />
+                <ServiceRow service={service} locale={locale} canBook={profile.takingBookings} name={title} />
               </li>
             ))}
           </ul>
@@ -131,6 +133,8 @@ export async function ProviderProfile({ providerId }: { providerId: string }) {
           providerId={profile.id}
           ratingAvg={profile.ratingAvg}
           ratingCount={profile.ratingCount}
+          pathname={`/professionals/${profile.id}`}
+          list={reviewSort}
         />
       </Suspense>
     </div>
@@ -170,11 +174,6 @@ async function ServiceRow({
           </span>
         )}
       </p>
-      {service.pricingType === "per_visit" && service.visitFeeWaivedAbovePaise != null && (
-        <p className="text-sm text-success">
-          {t("visitWaived", { amount: money(service.visitFeeWaivedAbovePaise) })}
-        </p>
-      )}
       {canBook && (
         <Link
           href={bookServicePath(service.providerServiceId)}
@@ -188,7 +187,7 @@ async function ServiceRow({
   );
 }
 
-const PRICING_KEYS = ["per_visit", "per_hour", "per_day", "fixed", "per_unit", "starting_from"] as const;
+const PRICING_KEYS = ["per_hour", "per_day", "fixed", "per_unit", "starting_from"] as const;
 
 function pricingKey(type: string): (typeof PRICING_KEYS)[number] {
   return (PRICING_KEYS as readonly string[]).includes(type)

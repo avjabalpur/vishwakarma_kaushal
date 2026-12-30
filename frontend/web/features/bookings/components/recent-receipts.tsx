@@ -14,7 +14,7 @@ const SHOWN = 5;
 /** The customer's latest completed bookings with links to their receipts. Reads the session: render inside <Suspense>. */
 export async function RecentReceipts() {
   const [data, t, locale] = await Promise.all([
-    getMyBookings(true, 1),
+    getMyBookings(true, {}, 1),
     getTranslations("bookings.receipt"),
     getLocale(),
   ]);
