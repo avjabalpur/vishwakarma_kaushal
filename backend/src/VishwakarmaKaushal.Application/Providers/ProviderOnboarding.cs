@@ -362,6 +362,12 @@ public sealed partial class ProviderOnboarding(
     /// Stores one verification document. The file type is taken from its content (not its name). Uploading the same
     /// document type again replaces the previous file.
     /// </summary>
+    /// <summary>
+    /// Most uploads of one document type in an application. Every upload is kept, so this stops one person filling the
+    /// storage.
+    /// </summary>
+    private const int MaxDocumentVersions = 10;
+
     public async Task<Result> UploadDocumentAsync(string? evidenceTypeCode, Stream? content, long length, bool consent, CancellationToken ct)
     {
         var userId = currentUser.RequireUserId();
@@ -386,13 +392,13 @@ public sealed partial class ProviderOnboarding(
 
         buffer.Position = 0;
         var key = await files.SaveAsync(buffer, "documents", ct).ConfigureAwait(false);
-        IReadOnlyList<string> replaced;
+        var added = false;
         try
         {
             await using var transaction = await unitOfWork.BeginAsync(ct).ConfigureAwait(false);
-            replaced = await repository.AddDocumentAsync(userId, editable.Value, evidenceType.Value.Id, evidenceType.Value.Category,
-                key, contentType, buffer.Length, clock.UtcNow, ct).ConfigureAwait(false);
-            await transaction.CommitAsync(ct).ConfigureAwait(false);
+            added = await repository.AddDocumentAsync(userId, editable.Value, evidenceType.Value.Id, evidenceType.Value.Category,
+                key, contentType, buffer.Length, MaxDocumentVersions, clock.UtcNow, ct).ConfigureAwait(false);
+            if (added) await transaction.CommitAsync(ct).ConfigureAwait(false);
         }
         catch
         {
@@ -400,24 +406,20 @@ public sealed partial class ProviderOnboarding(
             throw;
         }
 
-        foreach (var oldKey in replaced)
-        {
-            await files.DeleteAsync(oldKey, ct).ConfigureAwait(false);
-        }
-
-        return Result.Success();
+        if (added) return Result.Success();
+        await files.DeleteAsync(key, CancellationToken.None).ConfigureAwait(false); // refused: never became a document
+        return ProviderErrors.TooManyDocumentVersions;
     }
 
+    /// <summary>Takes a document out of the application. The file stays on record (documents are never deleted).</summary>
     public async Task<Result> DeleteDocumentAsync(Guid documentId, CancellationToken ct)
     {
         var editable = await RequireEditableApplicationAsync(ct).ConfigureAwait(false);
         if (editable.IsFailure) return editable.Error!;
 
-        var key = await repository.DeleteDocumentAsync(editable.Value, documentId, ct).ConfigureAwait(false);
-        if (key is null) return VerificationErrors.DocumentNotFound;
-
-        await files.DeleteAsync(key, ct).ConfigureAwait(false);
-        return Result.Success();
+        return await repository.RemoveDocumentAsync(editable.Value, documentId, clock.UtcNow, ct).ConfigureAwait(false)
+            ? Result.Success()
+            : VerificationErrors.DocumentNotFound;
     }
 
     /// <summary>The provider's own uploaded document (for preview).</summary>

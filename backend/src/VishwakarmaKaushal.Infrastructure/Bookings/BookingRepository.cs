@@ -491,8 +491,15 @@ public sealed class BookingRepository(DbSession session) : IBookingRepository
         }
     }
 
-    public async Task<int> CountPaymentsAsync(Guid bookingId, CancellationToken ct) =>
-        (await QueryAsync<int>("SELECT count(*)::int FROM booking_payments WHERE booking_id = @Id", new { Id = bookingId }, ct).ConfigureAwait(false))[0];
+    public async Task<BookingPaymentSummary> GetPaymentSummaryAsync(Guid bookingId, CancellationToken ct) =>
+        (await QueryAsync<BookingPaymentSummary>("""
+            SELECT (SELECT count(*)::int FROM booking_payments p WHERE p.booking_id = b.id) AS Count,
+                   (SELECT COALESCE(sum(p.amount_paise), 0)::bigint FROM booking_payments p
+                    WHERE p.booking_id = b.id AND p.status <> 'disputed') AS RecordedPaise,
+                   CASE WHEN b.status = 'completed'
+                        THEN GREATEST(0, b.total_paise - COALESCE(b.offer_discount_paise, 0) - COALESCE(b.credit_paise, 0)) END AS FinalPayablePaise
+            FROM bookings b WHERE b.id = @Id
+            """, new { Id = bookingId }, ct).ConfigureAwait(false))[0];
 
     public Task AddPaymentAsync(Guid bookingId, Guid recordedBy, PaymentInput input, DateTimeOffset now, CancellationToken ct) =>
         ExecuteAsync("""

@@ -19,6 +19,7 @@ public interface IProviderRepository
 
     Task<CommunityDetailsDto?> GetCommunityAsync(Guid applicationId, CancellationToken ct);
 
+    /// <summary>The application's current documents (not the replaced or removed ones).</summary>
     Task<IReadOnlyList<DocumentDto>> GetDocumentsAsync(Guid applicationId, CancellationToken ct);
 
     Task<IReadOnlyList<EvidenceTypeDto>> GetEvidenceTypesAsync(CancellationToken ct);
@@ -50,12 +51,15 @@ public interface IProviderRepository
 
     Task<(Guid Id, string Category)?> GetEvidenceTypeAsync(string code, CancellationToken ct);
 
-    /// <summary>Stores the document rows (file, consent, document) and returns storage keys of replaced documents.</summary>
-    Task<IReadOnlyList<string>> AddDocumentAsync(Guid userId, Guid applicationId, Guid evidenceTypeId, string evidenceCategory,
-        string storageKey, string contentType, long sizeBytes, DateTimeOffset now, CancellationToken ct);
+    /// <summary>
+    /// Stores the document rows (file, consent, document). The previous document of this type is marked removed and kept:
+    /// verification documents are never deleted. False when the type already has <paramref name="maxVersions"/> uploads.
+    /// </summary>
+    Task<bool> AddDocumentAsync(Guid userId, Guid applicationId, Guid evidenceTypeId, string evidenceCategory,
+        string storageKey, string contentType, long sizeBytes, int maxVersions, DateTimeOffset now, CancellationToken ct);
 
-    /// <summary>Deletes the document (if it belongs to the application) and returns its storage key.</summary>
-    Task<string?> DeleteDocumentAsync(Guid applicationId, Guid documentId, CancellationToken ct);
+    /// <summary>Takes the document out of the application; the file is kept. False when it is not a current document of it.</summary>
+    Task<bool> RemoveDocumentAsync(Guid applicationId, Guid documentId, DateTimeOffset now, CancellationToken ct);
 
     /// <summary>
     /// Sets the profile photo (or removes it, when storageKey is null). The old file row is marked deleted; returns the

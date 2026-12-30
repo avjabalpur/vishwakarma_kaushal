@@ -79,7 +79,7 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
             FROM verification_documents d
             JOIN evidence_types e ON e.id = d.evidence_type_id
             JOIN files f ON f.id = d.file_id
-            WHERE d.application_id = @Id AND f.status = 'uploaded'
+            WHERE d.application_id = @Id AND d.removed_at IS NULL AND f.status = 'uploaded'
             ORDER BY e.sort_order, d.created_at
             """, new { Id = applicationId }, ct).ConfigureAwait(false)).Select(r => r.ToDto()).ToList();
 
@@ -336,17 +336,20 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
         return rows.Count == 0 ? null : (rows[0].Id, rows[0].Category);
     }
 
-    public async Task<IReadOnlyList<string>> AddDocumentAsync(Guid userId, Guid applicationId, Guid evidenceTypeId, string evidenceCategory,
-        string storageKey, string contentType, long sizeBytes, DateTimeOffset now, CancellationToken ct)
+    public async Task<bool> AddDocumentAsync(Guid userId, Guid applicationId, Guid evidenceTypeId, string evidenceCategory,
+        string storageKey, string contentType, long sizeBytes, int maxVersions, DateTimeOffset now, CancellationToken ct)
     {
-        // One document per evidence type: the previous upload of this type is replaced. The application is locked first,
+        // One current document per evidence type: the previous upload of this type is marked removed and kept. The application is locked first,
         // so two uploads at once cannot both stay.
         await QueryAsync<Guid>("SELECT id FROM verification_applications WHERE id = @Id FOR UPDATE", new { Id = applicationId }, ct).ConfigureAwait(false);
-        var replaced = await QueryAsync<string>("""
-            WITH old AS (
-              DELETE FROM verification_documents WHERE application_id = @ApplicationId AND evidence_type_id = @EvidenceTypeId
-              RETURNING file_id)
-            UPDATE files SET status = 'deleted', deleted_at = @Now WHERE id IN (SELECT file_id FROM old) RETURNING storage_key
+        var versions = (await QueryAsync<int>(
+            "SELECT count(*)::int FROM verification_documents WHERE application_id = @ApplicationId AND evidence_type_id = @EvidenceTypeId",
+            new { ApplicationId = applicationId, EvidenceTypeId = evidenceTypeId }, ct).ConfigureAwait(false))[0];
+        if (versions >= maxVersions) return false;
+
+        await ExecuteAsync("""
+            UPDATE verification_documents SET removed_at = @Now
+            WHERE application_id = @ApplicationId AND evidence_type_id = @EvidenceTypeId AND removed_at IS NULL
             """, new { ApplicationId = applicationId, EvidenceTypeId = evidenceTypeId, Now = now }, ct).ConfigureAwait(false);
 
         var fileId = Guid.CreateVersion7(now);
@@ -368,12 +371,12 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
             SizeBytes = sizeBytes,
             Now = now,
             ConsentId = consentId,
-            PolicyVersion = "2026-12-06",
+            PolicyVersion = "2026-12-30",
             DocumentId = Guid.CreateVersion7(now),
             ApplicationId = applicationId,
             EvidenceTypeId = evidenceTypeId,
         }, ct).ConfigureAwait(false);
-        return replaced;
+        return true;
     }
 
     public async Task<string?> SetProfilePhotoAsync(Guid providerId, Guid userId, string? storageKey, string? contentType, long sizeBytes,
@@ -418,12 +421,12 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
 
     private sealed record PhotoRow(string StorageKey, string ContentType, string ProviderStatus, Guid OwnerUserId);
 
-    public async Task<string?> DeleteDocumentAsync(Guid applicationId, Guid documentId, CancellationToken ct) =>
-        (await QueryAsync<string>("""
-            WITH old AS (
-              DELETE FROM verification_documents WHERE id = @Id AND application_id = @ApplicationId RETURNING file_id)
-            UPDATE files SET status = 'deleted', deleted_at = now() WHERE id IN (SELECT file_id FROM old) RETURNING storage_key
-            """, new { Id = documentId, ApplicationId = applicationId }, ct).ConfigureAwait(false)).FirstOrDefault();
+    public async Task<bool> RemoveDocumentAsync(Guid applicationId, Guid documentId, DateTimeOffset now, CancellationToken ct) =>
+        (await QueryAsync<Guid>("""
+            UPDATE verification_documents SET removed_at = @Now
+            WHERE id = @Id AND application_id = @ApplicationId AND removed_at IS NULL
+            RETURNING id
+            """, new { Id = documentId, ApplicationId = applicationId, Now = now }, ct).ConfigureAwait(false)).Count > 0;
 
     public Task SetApplicationStatusAsync(Guid applicationId, string fromStatus, string toStatus, Guid actorUserId, string? note,
         DateTimeOffset now, CancellationToken ct) =>
@@ -445,7 +448,7 @@ public sealed class ProviderRepository(DbSession session) : IProviderRepository
             FROM verification_documents d
             JOIN verification_applications a ON a.id = d.application_id
             JOIN files f ON f.id = d.file_id
-            WHERE d.id = @Id AND a.provider_id = @ProviderId AND f.status = 'uploaded'
+            WHERE d.id = @Id AND a.provider_id = @ProviderId AND d.removed_at IS NULL AND f.status = 'uploaded'
             """, new { Id = documentId, ProviderId = providerId }, ct).ConfigureAwait(false);
         return rows.Count == 0 ? null : (rows[0].StorageKey, rows[0].ContentType);
     }

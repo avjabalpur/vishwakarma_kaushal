@@ -267,7 +267,10 @@
     "required": "ज़रूरी",
     "accountType": "खाते का प्रकार",
     "individualAccount": "व्यक्तिगत पेशेवर",
-    "businessAccount": "टीम वाला व्यवसाय ({size})। मालिक का सत्यापन होता है; हर बुकिंग के लिए कर्मचारी का नाम दिया जाता है।"
+    "businessAccount": "टीम वाला व्यवसाय ({size})। मालिक का सत्यापन होता है; हर बुकिंग के लिए कर्मचारी का नाम दिया जाता है।",
+    "earlierDocuments": "पहले के दस्तावेज़ ({count})",
+    "earlierDocumentsNote": "फ़ैसले से पहले प्रोफ़ेशनल ने बदले या हटाए।",
+    "earlierDates": "{uploaded} को अपलोड, {removed} को बदला या हटाया"
   },
   "settings": {
     "title": "सेटिंग्स",

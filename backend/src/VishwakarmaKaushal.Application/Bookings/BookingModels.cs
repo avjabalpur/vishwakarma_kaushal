@@ -284,6 +284,12 @@ public sealed record BookingState(
     public bool UsesStartCode => IsBusiness && StartCode is not null;
 }
 
+/// <summary>
+/// Payments recorded on a booking. RecordedPaise leaves out the ones the customer disputed. FinalPayablePaise: what the
+/// customer owes after completion (the total less the welcome offer and booking credit); null before that.
+/// </summary>
+public sealed record BookingPaymentSummary(int Count, long RecordedPaise, long? FinalPayablePaise);
+
 public sealed record NewBooking(
     Guid Id,
     string Code,
@@ -368,6 +374,10 @@ public static class BookingErrors
 
     public static readonly Error InvalidPayment = Error.Validation(
         "booking.invalid_payment", "Enter an amount from ₹1 to ₹1,00,00,000 and how it was paid; keep the note under 300 characters.");
+
+    public static readonly Error PaymentTooLarge = Error.Validation(
+        "booking.payment_too_large",
+        "This is more than what is left to pay on this booking. Check the amount; if there was extra work, add it to the booking first.");
 
     public static readonly Error TooManyPayments = Error.Validation("booking.too_many_payments", "This booking has reached the limit of payments.");
 
@@ -548,7 +558,7 @@ public interface IBookingRepository
     Task AddUpdateAsync(Guid bookingId, Guid authorId, string kind, string note, DateOnly? nextVisitDate, DateOnly? newFinishDate,
         IReadOnlyList<UpdatePhoto> photos, DateTimeOffset now, CancellationToken ct);
 
-    Task<int> CountPaymentsAsync(Guid bookingId, CancellationToken ct);
+    Task<BookingPaymentSummary> GetPaymentSummaryAsync(Guid bookingId, CancellationToken ct);
 
     Task AddPaymentAsync(Guid bookingId, Guid recordedBy, PaymentInput input, DateTimeOffset now, CancellationToken ct);
 

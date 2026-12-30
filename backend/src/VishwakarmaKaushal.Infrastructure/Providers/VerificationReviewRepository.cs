@@ -24,7 +24,7 @@ public sealed class VerificationReviewRepository(DbSession session) : IVerificat
         var rows = await QueryAsync<QueueRow>($$"""
             SELECT a.id AS Id, a.provider_id AS ProviderId, COALESCE(u.display_name, '') AS DisplayName, u.phone_e164 AS PhoneE164,
                    a.status AS Status, a.submitted_at AS SubmittedAt,
-                   (SELECT count(*)::int FROM verification_documents d WHERE d.application_id = a.id) AS DocumentCount,
+                   (SELECT count(*)::int FROM verification_documents d WHERE d.application_id = a.id AND d.removed_at IS NULL) AS DocumentCount,
                    en.name AS CityNameEn, COALESCE(hi.name, en.name) AS CityNameHi,
                    count(*) OVER () AS TotalCount
             FROM verification_applications a
@@ -81,6 +81,20 @@ public sealed class VerificationReviewRepository(DbSession session) : IVerificat
         (await QueryAsync<bool>("SELECT EXISTS (SELECT 1 FROM provider_joining_fees WHERE provider_id = @Id)", new { Id = providerId }, ct)
             .ConfigureAwait(false))[0];
 
+    public async Task<IReadOnlyList<EarlierDocumentDto>> GetEarlierDocumentsAsync(Guid applicationId, CancellationToken ct) =>
+        (await QueryAsync<EarlierDocumentRow>("""
+            SELECT d.id AS Id, COALESCE(en.name, e.code) AS NameEn, COALESCE(hi.name, en.name, e.code) AS NameHi,
+                   d.created_at AS UploadedAt, d.removed_at AS RemovedAt
+            FROM verification_documents d
+            JOIN evidence_types e ON e.id = d.evidence_type_id
+            JOIN files f ON f.id = d.file_id
+            LEFT JOIN evidence_type_translations en ON en.evidence_type_id = e.id AND en.locale = 'en'
+            LEFT JOIN evidence_type_translations hi ON hi.evidence_type_id = e.id AND hi.locale = 'hi'
+            WHERE d.application_id = @Id AND d.removed_at IS NOT NULL AND f.status = 'uploaded'
+            ORDER BY e.sort_order, d.removed_at DESC
+            """, new { Id = applicationId }, ct).ConfigureAwait(false))
+        .Select(r => new EarlierDocumentDto(r.Id, r.NameEn, r.NameHi, DbTime.ToOffset(r.UploadedAt), DbTime.ToOffset(r.RemovedAt))).ToList();
+
     public async Task<(string StorageKey, string ContentType, Guid ApplicationId)?> GetDocumentFileAsync(Guid documentId, CancellationToken ct)
     {
         var rows = await QueryAsync<FileRow>("""
@@ -95,6 +109,15 @@ public sealed class VerificationReviewRepository(DbSession session) : IVerificat
     {
         var connection = await session.GetConnectionAsync(ct).ConfigureAwait(false);
         return (await connection.QueryAsync<T>(new CommandDefinition(sql, parameters, session.Transaction, cancellationToken: ct)).ConfigureAwait(false)).AsList();
+    }
+
+    private sealed class EarlierDocumentRow
+    {
+        public Guid Id { get; set; }
+        public string NameEn { get; set; } = "";
+        public string NameHi { get; set; } = "";
+        public DateTime UploadedAt { get; set; }
+        public DateTime RemovedAt { get; set; }
     }
 
     private sealed class QueueRow

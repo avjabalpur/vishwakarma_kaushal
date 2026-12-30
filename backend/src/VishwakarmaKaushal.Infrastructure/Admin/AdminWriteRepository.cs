@@ -94,7 +94,7 @@ public sealed class AdminWriteRepository(DbSession session) : IAdminWriteReposit
               SELECT 1 FROM verification_documents d
               JOIN verification_applications a ON a.id = d.application_id
               JOIN evidence_types e ON e.id = d.evidence_type_id
-              WHERE a.provider_id = @Id AND e.code = 'pm_vishwakarma_certificate')
+              WHERE a.provider_id = @Id AND e.code = 'pm_vishwakarma_certificate' AND d.removed_at IS NULL)
             """, new { Id = providerId }, cancellationToken).ConfigureAwait(false))[0];
 
     public Task SetPmVishwakarmaAsync(Guid providerId, Guid? adminId, DateTimeOffset? verifiedAt, CancellationToken cancellationToken) =>

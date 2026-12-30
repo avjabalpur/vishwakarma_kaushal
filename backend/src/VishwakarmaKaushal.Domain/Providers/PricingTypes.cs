@@ -140,5 +140,8 @@ public static class ProviderErrors
 
     public static readonly Error NotApproved = Error.Forbidden("provider.not_approved", "Your professional profile is not approved yet.");
 
+    public static readonly Error TooManyDocumentVersions = Error.Conflict(
+        "provider.too_many_document_versions", "You have uploaded this document 10 times. Please contact support.");
+
     public static readonly Error Suspended = Error.Forbidden("provider.suspended", "Your professional profile is suspended.");
 }

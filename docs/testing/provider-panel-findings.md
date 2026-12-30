@@ -1,7 +1,7 @@
 # Professional side: end-to-end test findings
 
 Tested 2026-12-30. Method: Chrome driven by script (Playwright) at 320px to 1366px in English and Hindi, plus direct API calls for negative cases, on a temporary copy of the database.
-Status: every finding in section 1 is **fixed and rechecked**. Section 2 needs a decision.
+Status: every finding in section 1 is **fixed and rechecked**. Section 2 lists the decisions that followed.
 
 ## 1. Findings (fixed)
 
@@ -18,11 +18,11 @@ Status: every finding in section 1 is **fixed and rechecked**. Section 2 needs a
 
 The header fault N1 from the admin list was fixed too, with two related ones: the header was too wide at 768px, and the account menu was cut off on phones.
 
-## 2. To decide
+## 2. Decided and built (2026-12-30)
 
-- A payment larger than the booking total can be recorded (tried: ₹9,99,999 on a ₹6,200 booking). The customer can dispute it.
-- A suspended professional loses the whole panel, so work already accepted cannot be started or finished on the website (the API allows it).
-- Documents can be deleted or replaced while a registration is a draft or sent back for changes, and the old file is deleted. Decision D12 says documents are never deleted.
+- A payment that would pass what the customer owes is refused.
+- A suspended professional can open bookings and finish accepted work. The dashboard, services, profile and portfolio pages stay closed, and new work is refused.
+- Documents replaced or removed during registration are kept, and reviewers can open them (migration `0045`). The website said documents are deleted 90 days after a decision, which was no longer true; the text is corrected.
 
 ## 3. Result
 

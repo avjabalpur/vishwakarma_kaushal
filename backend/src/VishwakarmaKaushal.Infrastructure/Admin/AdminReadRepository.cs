@@ -260,7 +260,7 @@ public sealed class AdminReadRepository(DbSession session) : IAdminReadRepositor
                      SELECT 1 FROM verification_documents d
                      JOIN verification_applications a ON a.id = d.application_id
                      JOIN evidence_types e ON e.id = d.evidence_type_id
-                     WHERE a.provider_id = p.id AND e.code = 'pm_vishwakarma_certificate') AS HasCertificate,
+                     WHERE a.provider_id = p.id AND e.code = 'pm_vishwakarma_certificate' AND d.removed_at IS NULL) AS HasCertificate,
                    p.pm_vishwakarma_verified_at AS VerifiedAt,
                    COALESCE(v.display_name, v.phone_e164) AS VerifiedByName
             FROM providers p

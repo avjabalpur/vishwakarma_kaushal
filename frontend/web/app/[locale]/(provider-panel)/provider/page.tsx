@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/shared/page-header";
 import { PanelContentSkeleton } from "@/components/shared/panel-page-skeleton";
 import { ProviderSchedule } from "@/features/bookings/server";
-import { ProviderDashboard } from "@/features/provider-panel/server";
+import { ApprovedOnly, ProviderDashboard } from "@/features/provider-panel/server";
 import { MyReferral } from "@/features/referrals/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,18 +22,20 @@ export default async function ProviderHomePage() {
     <>
       <PageHeader title={t("title")} description={t("description")} />
       <Suspense fallback={<PanelContentSkeleton />}>
-        <ProviderDashboard />
+        <ApprovedOnly>
+          <ProviderDashboard />
+          <div className="mt-6">
+            <Suspense>
+              <ProviderSchedule />
+            </Suspense>
+          </div>
+          <div className="mt-6">
+            <Suspense>
+              <MyReferral />
+            </Suspense>
+          </div>
+        </ApprovedOnly>
       </Suspense>
-      <div className="mt-6">
-        <Suspense>
-          <ProviderSchedule />
-        </Suspense>
-      </div>
-      <div className="mt-6">
-        <Suspense>
-          <MyReferral />
-        </Suspense>
-      </div>
     </>
   );
 }

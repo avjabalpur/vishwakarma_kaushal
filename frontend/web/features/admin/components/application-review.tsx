@@ -246,6 +246,39 @@ async function DocumentsSection({ detail, locale }: { detail: ApplicationDetail;
           );
         })}
       </ul>
+      {detail.earlierDocuments.length > 0 && (
+        <details className="text-sm">
+          <summary className="cursor-pointer font-medium">
+            {t("earlierDocuments", { count: detail.earlierDocuments.length })}
+          </summary>
+          <p className="mt-2 text-muted-foreground">{t("earlierDocumentsNote")}</p>
+          <ul className="mt-2 flex flex-col gap-2">
+            {detail.earlierDocuments.map((doc) => (
+              <li
+                key={doc.id}
+                className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-3"
+              >
+                <span className="flex-1 font-medium">{locale === "hi" ? doc.nameHi : doc.nameEn}</span>
+                <span className="text-muted-foreground">
+                  {t("earlierDates", {
+                    uploaded: formatDate(doc.uploadedAt, locale),
+                    removed: formatDate(doc.removedAt, locale),
+                  })}
+                </span>
+                <a
+                  href={`${publicEnv.NEXT_PUBLIC_API_BASE_URL}/api/v1/admin/verification/documents/${doc.id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={buttonVariants({ variant: "outline", size: "sm" })}
+                >
+                  <ExternalLink className="size-4" aria-hidden="true" />
+                  {t("viewDocument")}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </Section>
   );
 }

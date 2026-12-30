@@ -616,12 +616,16 @@ CREATE TABLE verification_documents (
   consent_id        uuid NOT NULL REFERENCES consents (id),   -- consent is mandatory for every document
   review_status     text NOT NULL DEFAULT 'pending' CHECK (review_status IN ('pending', 'accepted', 'rejected')),
   review_note       text,
-  created_at        timestamptz NOT NULL DEFAULT now()
+  created_at        timestamptz NOT NULL DEFAULT now(),
+  removed_at        timestamptz                               -- 0045: replaced or removed by the professional; kept
 );
 CREATE INDEX ix_verification_documents_app ON verification_documents (application_id);
 ```
 
 - Each submission attempt is its own application. A rejected provider who reapplies gets a **new** application; the old one and its documents stay for reviewers (documents are never deleted, section 14). Reapplying is possible only while the profile is not approved (`providers.status` = `onboarding`).
+- Replacing or removing a document before the decision sets `removed_at` (migration 0045, decision 2026-12-30); the row and the file stay, and reviewers see them as earlier documents. One type can be uploaded 10 times per application, because every upload is kept. Documents replaced before 0045 were deleted and cannot be brought back.
+- A payment on a booking is refused when all payments not disputed would pass what the customer owes: the agreed price plus the visit charge, or after completion the total less discount and credit. Before a price is agreed there is no such limit.
+- A suspended professional keeps bookings, payments to the platform, notifications and feedback in the panel, to finish accepted work; new work is refused.
 - Checked by the API (2026-12-30): listed prices are ₹1 to ₹1,00,00,000, and a GPS point is at most 100 km from the chosen city's centre.
 - Community details are stored **per application**, so reviewers see exactly what was submitted each time.
 

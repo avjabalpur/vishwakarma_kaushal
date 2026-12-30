@@ -247,7 +247,8 @@
     "save": "Save payment",
     "customerAsk": "Did you pay this?",
     "confirm": "Yes, I paid",
-    "dispute": "No, I didn't"
+    "dispute": "No, I didn't",
+    "left": "Left to pay: {amount}"
   },
   "slotPicker": {
     "loading": "Loading free times…",

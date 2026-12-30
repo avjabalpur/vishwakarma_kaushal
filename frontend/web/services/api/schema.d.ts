@@ -7080,6 +7080,7 @@ export interface components {
             services: components["schemas"]["ProviderServiceDto"][];
             community: null | components["schemas"]["CommunityDetailsDto"];
             documents: components["schemas"]["DocumentDto"][];
+            earlierDocuments: components["schemas"]["EarlierDocumentDto"][];
             evidenceTypes: components["schemas"]["EvidenceTypeDto"][];
             events: components["schemas"]["ApplicationEventDto"][];
         };
@@ -7607,6 +7608,16 @@ export interface components {
             reviewNote: null | string;
             /** Format: date-time */
             uploadedAt: string;
+        };
+        EarlierDocumentDto: {
+            /** Format: uuid */
+            id: string;
+            nameEn: string;
+            nameHi: string;
+            /** Format: date-time */
+            uploadedAt: string;
+            /** Format: date-time */
+            removedAt: string;
         };
         EvidenceTypeDto: {
             code: string;

@@ -267,7 +267,10 @@
     "required": "Required",
     "accountType": "Account type",
     "individualAccount": "Individual professional",
-    "businessAccount": "Business with a team ({size}). The owner is verified; workers are named for each booking."
+    "businessAccount": "Business with a team ({size}). The owner is verified; workers are named for each booking.",
+    "earlierDocuments": "Earlier documents ({count})",
+    "earlierDocumentsNote": "Replaced or removed by the professional before the decision.",
+    "earlierDates": "Uploaded {uploaded}, replaced or removed {removed}"
   },
   "settings": {
     "title": "Settings",

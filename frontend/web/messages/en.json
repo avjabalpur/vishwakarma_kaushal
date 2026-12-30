@@ -225,7 +225,8 @@
       "visit_fee_request_invalid": "Enter a visit charge different from your current one (₹1 to ₹1,00,000, or empty for free visits) and a reason of 5 to 500 characters.",
       "visit_fee_request_not_needed": "Your account is not approved yet, so you can change the visit charge yourself.",
       "visit_fee_request_pending": "You already have a visit charge request waiting. Withdraw it to send a different one.",
-      "no_visit_fee_request": "There is no waiting visit charge request to withdraw."
+      "no_visit_fee_request": "There is no waiting visit charge request to withdraw.",
+      "too_many_document_versions": "You have uploaded this document 10 times. Please contact support."
     },
     "verification": {
       "not_editable": "This application is with the review team and can't be changed now.",
@@ -296,7 +297,8 @@
       "worker_note_invalid": "Keep the reason under 300 characters.",
       "worker_not_confirmed": "Name the worker you are sending and wait for the customer to confirm them before starting the work.",
       "wrong_start_code": "That start code is not right. Ask the customer for the 4-digit start code in their booking.",
-      "start_code_replaced": "Too many wrong start codes. The customer now has a new start code in their booking; ask them for it."
+      "start_code_replaced": "Too many wrong start codes. The customer now has a new start code in their booking; ask them for it.",
+      "payment_too_large": "This is more than what is left to pay on this booking. Check the amount; if there was extra work, add it to the booking first."
     },
     "review": {
       "not_found": "Review not found.",

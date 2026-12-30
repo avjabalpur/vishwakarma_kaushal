@@ -19,7 +19,12 @@
     "openRegistration": "View my registration",
     "suspendedTitle": "Your professional profile is not active",
     "suspendedText": "Please contact support to know more.",
-    "suspendedReason": "Reason from the review team: {reason}. Please contact support if you have questions."
+    "suspendedReason": "Reason from the review team: {reason}. Please contact support if you have questions.",
+    "suspendedNoticeTitle": "Your professional profile is suspended",
+    "suspendedNoticeText": "You can finish the work you have already accepted, but you cannot take new work.",
+    "suspendedPageTitle": "Not available while you are suspended",
+    "suspendedPageText": "You can still open your bookings and finish the work you have accepted.",
+    "openBookings": "Open my bookings"
   },
   "dashboard": {
     "title": "Dashboard",

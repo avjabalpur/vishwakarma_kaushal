@@ -2,6 +2,7 @@ import { Ban, ClipboardCheck } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
+import { FormMessage } from "@/components/shared/form-message";
 import { buttonVariants } from "@/components/ui/button";
 import { getCurrentUser } from "@/features/auth/server";
 import { ONBOARDING_PATH } from "@/features/provider-onboarding";
@@ -10,7 +11,8 @@ import { PROVIDER_PANEL_PATH } from "../lib/paths";
 import { getProviderDashboard } from "../queries/get-dashboard";
 
 /**
- * Opens the professional panel only for approved providers; others are pointed to registration. This is for the
+ * Opens the professional panel for approved providers; others are pointed to registration. A suspended professional
+ * gets in with a notice, to finish the work they accepted (ApprovedOnly closes the other pages). This is for the
  * UI: every provider API call checks the permission and the approval again.
  */
 export async function ProviderAccessGate({ children }: { children: ReactNode }) {
@@ -25,8 +27,22 @@ export async function ProviderAccessGate({ children }: { children: ReactNode }) 
 
   if (status === "approved") return children;
 
-  if (status === "suspended" || status === "deactivated") {
-    const reason = dashboard?.profile.suspensionReason;
+  const reason = dashboard?.profile.suspensionReason;
+  if (status === "suspended") {
+    return (
+      <>
+        <div className="mb-6">
+          <FormMessage tone="error">
+            <span className="block font-semibold">{t("suspendedNoticeTitle")}</span>
+            {t("suspendedNoticeText")} {reason ? t("suspendedReason", { reason }) : t("suspendedText")}
+          </FormMessage>
+        </div>
+        {children}
+      </>
+    );
+  }
+
+  if (status === "deactivated") {
     return (
       <EmptyState
         icon={<Ban />}

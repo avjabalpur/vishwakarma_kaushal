@@ -881,7 +881,15 @@ export function FinishDateForm({ bookingId, current }: BookingId & { current: st
 }
 
 /** The professional records money received; the customer then confirms or disputes it. */
-export function RecordPaymentForm({ bookingId }: BookingId) {
+export function RecordPaymentForm({
+  bookingId,
+  leftPaise,
+  leftText,
+}: BookingId & {
+  /** The most that can still be recorded; null while the price is not agreed. */
+  leftPaise: number | null;
+  leftText: string | null;
+}) {
   const t = useTranslations("bookings.payments");
   const keep = useTranslations("bookings.actions")("keep");
   const { run, pending, error } = useMutation();
@@ -923,10 +931,11 @@ export function RecordPaymentForm({ bookingId }: BookingId) {
       <Input
         label={t("amount")}
         type="number"
-        inputMode="numeric"
+        inputMode="decimal"
         min={1}
-        max={10000000}
-        step={1}
+        max={leftPaise == null ? 10000000 : leftPaise / 100}
+        step={0.01}
+        hint={leftText ?? undefined}
         required
         value={amount}
         onChange={(e) => setAmount(e.target.value)}

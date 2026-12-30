@@ -371,7 +371,17 @@ public sealed class ProviderBookings(
         var booking = await bookings.LockAsync(bookingId, ct).ConfigureAwait(false);
         if (booking is null || booking.ProviderId != providerId) return BookingErrors.NotFound;
         if (!BookingProgress.AllowsPayments(booking.Status)) return BookingErrors.WrongStatus;
-        if (await bookings.CountPaymentsAsync(bookingId, ct).ConfigureAwait(false) >= BookingProgress.MaxPayments) return BookingErrors.TooManyPayments;
+
+        var recorded = await bookings.GetPaymentSummaryAsync(bookingId, ct).ConfigureAwait(false);
+        if (recorded.Count >= BookingProgress.MaxPayments) return BookingErrors.TooManyPayments;
+
+        // Never more than the customer owes. Before completion that is known once the price is agreed.
+        var payable = recorded.FinalPayablePaise
+            ?? (booking.AgreedAmountPaise is null
+                ? null
+                : BookingPricing.Settle(booking.VisitFeePaise, booking.VisitFeeWaivedAbovePaise, booking.AgreedAmountPaise)?.TotalPaise);
+        if (payable is { } most && recorded.RecordedPaise + input.AmountPaise > most) return BookingErrors.PaymentTooLarge;
+
 
         await bookings.AddPaymentAsync(bookingId, currentUser.RequireUserId(), input with { Note = note }, now, ct).ConfigureAwait(false);
         await notifications.AddAsync(booking.CustomerId, "booking.payment_recorded", new { bookingId, code = booking.Code }, ct).ConfigureAwait(false);

@@ -102,6 +102,14 @@ export async function BookingDetailView({
       : priceAgreed
         ? Number(booking.agreedAmountPaise) + expectedVisitCharge(booking)
         : null;
+  // What can still be recorded: payments the customer disputed do not count. Unknown until the price is agreed.
+  const leftToRecord =
+    expectedTotal == null
+      ? null
+      : expectedTotal -
+        booking.payments
+          .filter((payment) => payment.status !== "disputed")
+          .reduce((sum, payment) => sum + Number(payment.amountPaise), 0);
   const quotationText = {
     title: (kind: "main" | "extra") => t(`quotation.kinds.${kind}`),
     status: (value: "submitted" | "accepted" | "declined") => t(`quotation.status.${value}`),
@@ -529,7 +537,13 @@ export async function BookingDetailView({
               ))}
             </ul>
           )}
-          {!isCustomer && <RecordPaymentForm bookingId={booking.id} />}
+          {!isCustomer && (leftToRecord == null || leftToRecord >= 100) && (
+            <RecordPaymentForm
+              bookingId={booking.id}
+              leftPaise={leftToRecord}
+              leftText={leftToRecord == null ? null : t("payments.left", { amount: money(leftToRecord) })}
+            />
+          )}
         </Section>
       )}
 

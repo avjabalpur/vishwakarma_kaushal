@@ -145,3 +145,6 @@ public sealed class M0043CommissionDueDays() : SqlScriptMigration("0043_commissi
 
 [Migration(2026122902, "Super Admin role: the only role that manages roles and changes settings")]
 public sealed class M0044SuperAdmin() : SqlScriptMigration("0044_super_admin.sql");
+
+[Migration(2026123001, "Replaced and removed verification documents are kept")]
+public sealed class M0045KeepDocuments() : SqlScriptMigration("0045_keep_documents.sql");

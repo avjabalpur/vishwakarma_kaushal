@@ -94,7 +94,7 @@
   },
   "documents": {
     "heading": "Documents",
-    "help": "Upload clear photos or PDFs (JPG, PNG, WebP or PDF, up to 5 MB). Documents are private: only the verification team can see them, and they are deleted 90 days after a decision.",
+    "help": "Upload clear photos or PDFs (JPG, PNG, WebP or PDF, up to 5 MB). Documents are private: only the verification team can see them. They stay on record after the decision, and so do documents you replace or remove.",
     "required": "Required",
     "optional": "Optional",
     "uploaded": "Uploaded",
