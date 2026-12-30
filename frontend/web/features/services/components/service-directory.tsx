@@ -76,7 +76,7 @@ export async function ServiceDirectory({ city, query }: { city: RegionItem | nul
                       <Link
                         href={href(service.slug)}
                         className={cn(
-                          "inline-flex min-h-9 items-center gap-1 rounded-full border px-3 py-1 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                          "inline-flex min-h-9 items-center gap-1 rounded-full border px-3 py-1 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none pointer-coarse:min-h-11",
                           available
                             ? "border-success/40 bg-success-soft font-medium text-success-strong hover:border-success"
                             : "border-border bg-background text-muted-foreground hover:border-primary hover:text-foreground",

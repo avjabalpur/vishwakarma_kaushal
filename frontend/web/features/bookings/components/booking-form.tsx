@@ -89,7 +89,7 @@ export function BookingForm({
         ))}
         <Link
           href={addAddressHref}
-          className="self-start text-sm font-medium text-primary underline-offset-4 hover:underline"
+          className="tap-area self-start text-sm font-medium text-primary underline-offset-4 hover:underline"
         >
           {t("book.addAnother")}
         </Link>

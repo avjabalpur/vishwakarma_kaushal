@@ -42,7 +42,7 @@ export async function LedgerItems({
             {entry.bookingId && entry.bookingCode && (
               <Link
                 href={admin ? adminBookingPath(entry.bookingId) : bookingPath("provider", entry.bookingId)}
-                className="font-mono text-primary underline"
+                className="tap-area font-mono text-primary underline"
               >
                 {entry.bookingCode}
               </Link>

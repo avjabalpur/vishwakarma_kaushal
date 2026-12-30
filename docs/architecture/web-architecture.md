@@ -264,7 +264,7 @@ frontend/web/
 ├── hooks/                       # useMediaQuery, useDebouncedValue …
 ├── lib/                         # cn(), formatPaise(), formatDistance() …
 ├── config/
-│   ├── env.ts                   # Zod-validated environment variables
+│   ├── env.ts                   # validated environment variables
 │   └── site.ts                  # brand name, tagline, nav links
 ├── i18n/
 │   ├── routing.ts               # locales: ["en", "hi"], defaultLocale: "en"
@@ -626,6 +626,10 @@ If demo content is ever needed again, label it clearly, keep it out of `services
 - Static assets (`/_next/static`, images, fonts) are served from a CDN with long cache lifetimes.
 - With more than one instance, the Cache Components cache needs a **shared cache handler** (see [section 4](#4-rendering-strategy)).
 - Public pages are cached, so most traffic never reaches the .NET API.
+- **No jumping while loading** (layout shift below 0.1): the public `<main>` is at least one screen high, so the footer is never shown first and then pushed down. The announcement banner is part of the ready-made HTML (`SiteAnnouncementFallback`).
+- **Forms load on their own page:** a form with Zod or React Hook Form that a feature exports next to widely used components is exported through `next/dynamic` (see `login-form-lazy.tsx`), otherwise every page downloads it.
+- **Touch screens** (`pointer: coarse`): controls answer to about 44px. Small buttons and filter chips grow; a text link on its own line gets the `tap-area` utility (`globals.css`). Fields use 16px text, or iPhones zoom in.
+- Check changes at 320, 360, 412 and 768px in English and Hindi. Results of the last check: `docs/testing/speed-and-mobile-findings.md`.
 
 ---
 
@@ -686,7 +690,7 @@ Test principles:
 
 ## 21. Configuration and environments
 
-- All environment variables are declared and validated in `config/env.ts` with Zod. The app fails at startup if one is missing or malformed.
+- All environment variables are declared and validated in `config/env.ts` (public; checked by hand, because it is part of every page and Zod would add about 33 KB) and `config/server-env.ts` (server only, with Zod). The app fails at startup if one is missing or malformed.
 - `.env.example` lists every variable with placeholder values. Real values live in `.env.local` (git-ignored) or the hosting platform.
 
 | Variable | Exposed to browser? | Purpose |

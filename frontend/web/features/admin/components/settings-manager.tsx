@@ -128,7 +128,7 @@ function BooleanEditor({
         aria-label={label}
         disabled={!canManage || pending}
         onClick={() => save(!on)}
-        className="flex w-fit items-center gap-3 rounded-full focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60"
+        className="flex min-h-11 w-fit items-center gap-3 rounded-full focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60"
       >
         <span
           aria-hidden="true"

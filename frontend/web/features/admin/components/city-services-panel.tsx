@@ -4,7 +4,6 @@ import { ChevronDown } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { FormMessage } from "@/components/shared/form-message";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useMutation } from "@/hooks/use-mutation";
 import { cn } from "@/lib/cn";
@@ -251,8 +250,8 @@ function TradeItem({
   const tradeName = nameOf(trade, locale);
   return (
     <li className="rounded-lg border border-border bg-surface">
-      <div className="flex items-center gap-3 p-3">
-        <label className="flex min-h-8 flex-1 cursor-pointer items-center gap-3">
+      <div className="flex items-center gap-2 p-3 sm:gap-3">
+        <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
           <input
             ref={checkbox}
             type="checkbox"
@@ -264,17 +263,17 @@ function TradeItem({
             <span className="font-semibold">{tradeName}</span>
             <span className="text-xs text-muted-foreground">
               {t("chosenOf", { chosen, total: trade.services.length })}
+              {Number(trade.providers) > 0 && ` · ${t("providers", { count: Number(trade.providers) })}`}
             </span>
           </span>
         </label>
-        {Number(trade.providers) > 0 && <Badge>{t("providers", { count: Number(trade.providers) })}</Badge>}
         <button
           type="button"
           aria-expanded={open}
           aria-controls={panelId}
           aria-label={t("showServices", { trade: tradeName })}
           onClick={() => setOpen((v) => !v)}
-          className="flex size-11 items-center justify-center rounded-full hover:bg-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <ChevronDown
             className={cn("size-5 transition motion-reduce:transition-none", open && "rotate-180")}

@@ -177,7 +177,7 @@ function ServiceRow({
 
   return (
     <li className="rounded-lg border border-border p-3 has-checked:border-primary has-checked:bg-primary/5">
-      <label className="flex min-h-8 cursor-pointer items-center gap-3">
+      <label className="flex min-h-8 cursor-pointer items-center gap-3 pointer-coarse:min-h-11">
         <input type="checkbox" className="size-5 accent-primary" checked={!!draft} onChange={onToggle} />
         <span className="font-medium">{localizedName(service, locale)}</span>
       </label>

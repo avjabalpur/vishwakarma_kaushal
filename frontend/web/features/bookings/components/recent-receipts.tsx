@@ -29,7 +29,7 @@ export async function RecentReceipts() {
         </h2>
         <Link
           href={{ pathname: CUSTOMER_BOOKINGS_PATH, query: { past: "true" } }}
-          className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+          className="tap-area text-sm font-medium text-primary underline-offset-4 hover:underline"
         >
           {t("allPast")}
         </Link>

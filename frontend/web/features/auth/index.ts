@@ -1,4 +1,4 @@
-export { LoginForm } from "./components/login-form";
+export { LoginForm } from "./components/login-form-lazy";
 export { UserMenu, UserMenuSkeleton } from "./components/user-menu";
 export type { UserMenuLink } from "./components/user-menu-dropdown";
 export { AccountSummary } from "./components/account-summary";

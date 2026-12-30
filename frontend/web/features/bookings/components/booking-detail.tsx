@@ -162,7 +162,7 @@ export async function BookingDetailView({
     <div className="flex flex-col gap-5">
       <Link
         href={isCustomer ? CUSTOMER_BOOKINGS_PATH : PROVIDER_BOOKINGS_PATH}
-        className="flex items-center gap-1 self-start text-sm font-medium text-primary underline-offset-4 hover:underline"
+        className="tap-area flex items-center gap-1 self-start text-sm font-medium text-primary underline-offset-4 hover:underline"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
         {t("detail.back")}
@@ -595,7 +595,7 @@ export async function BookingDetailView({
               )}
               <Link
                 href={providerProfilePath(booking.providerId)}
-                className="self-start text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                className="tap-area self-start text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
                 {t("book.seeProfile")}
               </Link>

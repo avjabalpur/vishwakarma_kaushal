@@ -29,7 +29,7 @@ export function SearchForm() {
       onSubmit={submit}
       className="flex w-full flex-col gap-2 rounded-(--radius-card) bg-surface p-2 shadow-(--shadow-card) sm:flex-row sm:items-center"
     >
-      <label className="flex h-12 flex-1 items-center gap-2 rounded-(--radius-control) px-3 focus-within:bg-background">
+      <label className="flex h-12 shrink-0 items-center gap-2 rounded-(--radius-control) px-3 focus-within:bg-background sm:flex-1 sm:shrink">
         <Search className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
         <span className="sr-only">{t("serviceLabel")}</span>
         <input
@@ -40,7 +40,7 @@ export function SearchForm() {
         />
       </label>
       <span className="hidden h-8 w-px bg-border sm:block" aria-hidden="true" />
-      <label className="flex h-12 flex-1 items-center gap-2 rounded-(--radius-control) px-3 focus-within:bg-background">
+      <label className="flex h-12 shrink-0 items-center gap-2 rounded-(--radius-control) px-3 focus-within:bg-background sm:flex-1 sm:shrink">
         <MapPin className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
         <span className="sr-only">{t("locationLabel")}</span>
         <input

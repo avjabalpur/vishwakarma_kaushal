@@ -144,7 +144,7 @@ function WorkerLine({
       {worker.phone && (
         <a
           href={`tel:${worker.phone}`}
-          className="inline-flex items-center gap-1 text-sm text-primary underline-offset-2 hover:underline"
+          className="tap-area inline-flex items-center gap-1 text-sm text-primary underline-offset-2 hover:underline"
         >
           <Phone className="size-4" aria-hidden="true" />
           {formatIndianPhone(worker.phone)}

@@ -197,7 +197,7 @@ export async function ProviderDetail({ id }: { id: string }) {
                     </span>
                     <Link
                       href={`/admin/applications/${a.id}`}
-                      className="font-semibold text-primary hover:underline"
+                      className="tap-area font-semibold text-primary hover:underline"
                     >
                       {tApps("open")}
                     </Link>

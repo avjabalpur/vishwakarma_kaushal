@@ -15,7 +15,7 @@ type UsersFilterProps = {
 };
 
 const fieldClass =
-  "border-border bg-surface h-11 rounded-(--radius-control) border px-3 text-sm focus-visible:outline-2 focus-visible:outline-ring";
+  "border-border bg-surface h-11 rounded-(--radius-control) border px-3 text-sm pointer-coarse:text-base focus-visible:outline-2 focus-visible:outline-ring";
 
 /** Filters live in the URL, so a filtered list can be shared and survives a refresh. */
 export function UsersFilter({ roles, initial, sortOptions }: UsersFilterProps) {
@@ -36,8 +36,8 @@ export function UsersFilter({ roles, initial, sortOptions }: UsersFilterProps) {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-      <label className="flex flex-1 flex-col gap-1 text-sm font-medium">
+    <form onSubmit={submit} className="grid gap-3 sm:grid-cols-3 sm:items-end lg:flex">
+      <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-medium sm:col-span-3">
         {t("searchLabel")}
         <input
           value={search}
@@ -46,7 +46,7 @@ export function UsersFilter({ roles, initial, sortOptions }: UsersFilterProps) {
           inputMode="search"
         />
       </label>
-      <label className="flex flex-col gap-1 text-sm font-medium">
+      <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">
         {t("roleLabel")}
         <select value={role} onChange={(e) => setRole(e.target.value)} className={fieldClass}>
           <option value="">{tCommon("all")}</option>
@@ -57,7 +57,7 @@ export function UsersFilter({ roles, initial, sortOptions }: UsersFilterProps) {
           ))}
         </select>
       </label>
-      <label className="flex flex-col gap-1 text-sm font-medium">
+      <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">
         {t("statusLabel")}
         <select value={status} onChange={(e) => setStatus(e.target.value)} className={fieldClass}>
           <option value="">{tCommon("all")}</option>
@@ -65,8 +65,13 @@ export function UsersFilter({ roles, initial, sortOptions }: UsersFilterProps) {
           <option value="blocked">{t("statuses.blocked")}</option>
         </select>
       </label>
-      <SortSelect value={sort} onChange={setSort} options={sortOptions} className="h-11 text-sm" />
-      <Button type="submit">
+      <SortSelect
+        value={sort}
+        onChange={setSort}
+        options={sortOptions}
+        className="h-11 min-w-0 text-sm pointer-coarse:text-base"
+      />
+      <Button type="submit" className="sm:col-span-3">
         <Search className="size-4" aria-hidden="true" />
         {tCommon("search")}
       </Button>

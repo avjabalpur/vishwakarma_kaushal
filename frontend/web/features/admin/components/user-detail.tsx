@@ -26,7 +26,10 @@ export async function UserDetail({ id }: { id: string }) {
   ]);
 
   const back = (
-    <Link href="/admin/users" className="inline-flex items-center gap-1 text-sm font-semibold text-primary">
+    <Link
+      href="/admin/users"
+      className="tap-area inline-flex items-center gap-1 text-sm font-semibold text-primary"
+    >
       <ArrowLeft className="size-4" aria-hidden="true" />
       {t("back")}
     </Link>

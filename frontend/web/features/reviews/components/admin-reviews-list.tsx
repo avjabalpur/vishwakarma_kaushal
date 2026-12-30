@@ -33,7 +33,7 @@ export async function AdminReviewsList({ filters }: { filters: AdminReviewFilter
   const query = { ...keepListQuery(filters), status: filters.status, author: filters.author };
   const chip = (active: boolean) =>
     cn(
-      "inline-flex h-9 items-center rounded-full border px-3 text-sm font-medium",
+      "inline-flex h-9 pointer-coarse:h-11 items-center rounded-full border px-3 text-sm font-medium",
       active
         ? "border-primary bg-primary text-primary-foreground"
         : "border-border bg-surface hover:bg-background",

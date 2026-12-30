@@ -57,6 +57,25 @@
   }
 }
 
+/*
+ * Touch screens: a finger needs about 44px. Text links stay small to the eye, but answer to a tap in a taller area.
+ * For a link or text button on its own line; not for links inside a sentence or with "truncate" (it cuts the area off).
+ */
+@utility tap-area {
+  @media (pointer: coarse) {
+    position: relative;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset-inline: -0.25rem;
+      top: 50%;
+      height: 2.75rem;
+      translate: 0 -50%;
+    }
+  }
+}
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
@@ -65,6 +84,12 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-family: var(--font-sans);
+  }
+
+  /* A long label next to it must not squeeze the box. */
+  input[type="checkbox"],
+  input[type="radio"] {
+    flex-shrink: 0;
   }
 
   :focus-visible {

@@ -61,7 +61,7 @@ export async function LegalPage({ title, document }: { title: string; document: 
               <li>
                 <a
                   href={`tel:${support.phone.replace(/[^\d+]/g, "")}`}
-                  className="inline-flex items-center gap-2 font-medium text-primary hover:underline"
+                  className="tap-area inline-flex items-center gap-2 font-medium text-primary hover:underline"
                 >
                   <Phone className="size-4" aria-hidden="true" />
                   {support.phone}
@@ -72,7 +72,7 @@ export async function LegalPage({ title, document }: { title: string; document: 
               <li>
                 <a
                   href={`mailto:${support.email}`}
-                  className="inline-flex items-center gap-2 font-medium break-all text-primary hover:underline"
+                  className="tap-area inline-flex items-center gap-2 font-medium break-all text-primary hover:underline"
                 >
                   <Mail className="size-4 shrink-0" aria-hidden="true" />
                   {support.email}

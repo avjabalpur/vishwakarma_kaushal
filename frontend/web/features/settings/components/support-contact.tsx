@@ -7,11 +7,12 @@ export async function SupportContact() {
   const [{ support }, t] = await Promise.all([getPublicSettings(), getTranslations("settings.support")]);
   if (!support.phone && !support.email) return null;
 
-  const linkClass = "inline-flex items-center gap-2 text-sm text-white/70 hover:text-white";
+  const linkClass =
+    "inline-flex items-center gap-2 text-sm text-white/70 hover:text-white pointer-coarse:min-h-11";
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm font-semibold text-white">{t("title")}</p>
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-col gap-2 pointer-coarse:gap-0">
         {support.phone && (
           <li>
             <a href={`tel:${support.phone.replace(/[^\d+]/g, "")}`} className={linkClass}>

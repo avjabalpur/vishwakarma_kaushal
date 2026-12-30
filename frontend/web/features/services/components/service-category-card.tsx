@@ -11,12 +11,12 @@ export function ServiceCategoryCard({ trade }: { trade: Trade }) {
   return (
     <Link
       href={`/services/${trade.slug}`}
-      className="group flex h-full min-h-28 flex-col justify-between gap-3 rounded-(--radius-card) border border-border bg-surface p-4 shadow-(--shadow-card) transition hover:-translate-y-0.5 hover:border-accent sm:p-5"
+      className="group flex h-full min-h-28 flex-col justify-between gap-3 rounded-(--radius-card) border border-border bg-surface px-3 py-4 shadow-(--shadow-card) transition hover:-translate-y-0.5 hover:border-accent sm:p-5"
     >
       <span className="grid size-11 place-items-center rounded-xl bg-accent-soft text-navy-900">
         <Icon className="size-6" aria-hidden="true" />
       </span>
-      <span className="flex items-end justify-between gap-2">
+      <span className="flex items-end justify-between gap-1 sm:gap-2">
         <span className="text-sm leading-snug font-semibold text-foreground sm:text-base">
           {t(trade.slug)}
         </span>

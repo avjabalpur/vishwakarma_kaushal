@@ -139,7 +139,7 @@ export async function ProviderItems({
       <td className="lg:px-4 lg:py-3 lg:text-right">
         <Link
           href={`/admin/providers/${p.id}`}
-          className="font-semibold text-primary underline-offset-4 hover:underline"
+          className="tap-area font-semibold text-primary underline-offset-4 hover:underline"
         >
           {t("view")}
         </Link>

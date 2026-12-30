@@ -253,7 +253,7 @@ function CityRow({ city }: { city: AdminRegion }) {
                 disabled={pending}
                 onClick={() => choose(s)}
                 className={cn(
-                  "min-h-9 rounded-full px-3 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60",
+                  "min-h-9 rounded-full px-3 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60 pointer-coarse:min-h-11",
                   current === s
                     ? s === "live"
                       ? "bg-success text-white"
@@ -415,7 +415,7 @@ function CityForm({ stateId, city, onDone }: { stateId?: string; city?: AdminReg
           href={`https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=12/${latitude}/${longitude}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+          className="tap-area inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
         >
           <ExternalLink className="size-4" aria-hidden="true" />
           {t("checkOnMap")}

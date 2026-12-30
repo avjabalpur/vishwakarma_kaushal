@@ -37,7 +37,7 @@ export async function CommissionBanner() {
               date: formatDate(summary.nextDueOn, locale),
             })}
       </p>
-      <Link href={PROVIDER_PAYMENTS_PATH} className="shrink-0 font-semibold underline">
+      <Link href={PROVIDER_PAYMENTS_PATH} className="tap-area shrink-0 font-semibold underline">
         {t("banner.open")}
       </Link>
     </div>

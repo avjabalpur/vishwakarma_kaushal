@@ -95,7 +95,7 @@ export async function BookService({
             <RatingSummary avg={service.ratingAvg} count={service.ratingCount} />
             <Link
               href={providerProfilePath(service.id)}
-              className="self-start text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="tap-area self-start text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               {t("book.seeProfile")}
             </Link>

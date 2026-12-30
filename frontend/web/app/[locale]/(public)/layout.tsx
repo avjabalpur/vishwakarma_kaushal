@@ -1,7 +1,7 @@
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { Suspense } from "react";
-import { SiteAnnouncement } from "@/features/announcements/server";
+import { SiteAnnouncement, SiteAnnouncementFallback } from "@/features/announcements/server";
 import { UserMenu, UserMenuSkeleton } from "@/features/auth";
 import { NotificationBell } from "@/features/notifications/server";
 
@@ -11,7 +11,7 @@ export default function PublicLayout({ children }: LayoutProps<"/[locale]">) {
     <>
       {/* Site chrome is left out when printing (e.g. a booking receipt). */}
       <div className="contents print:hidden">
-        <Suspense>
+        <Suspense fallback={<SiteAnnouncementFallback />}>
           <SiteAnnouncement />
         </Suspense>
         <SiteHeader
@@ -24,7 +24,8 @@ export default function PublicLayout({ children }: LayoutProps<"/[locale]">) {
           accountFallback={<UserMenuSkeleton />}
         />
       </div>
-      <main id="main" className="flex flex-1 flex-col">
+      {/* At least one screen high, so the footer is never seen first and then pushed down while a page streams in. */}
+      <main id="main" className="flex min-h-svh flex-1 flex-col print:min-h-0">
         {children}
       </main>
       <div className="contents print:hidden">

@@ -99,7 +99,7 @@ export async function UserItems({
     status === "active" || status === "blocked" || status === "deleted" ? t(`statuses.${status}`) : status;
   return items.map((user) => (
     <tr key={user.id} className="flex flex-col gap-1 px-4 py-3 md:table-row md:px-0 md:py-0">
-      <td className="font-semibold md:px-4 md:py-3">{formatIndianPhone(user.phone)}</td>
+      <td className="font-semibold whitespace-nowrap md:px-4 md:py-3">{formatIndianPhone(user.phone)}</td>
       <td className="text-muted-foreground md:px-4 md:py-3">{user.displayName ?? "—"}</td>
       <td className="md:px-4 md:py-3">
         <span className="flex flex-wrap gap-1">
@@ -117,7 +117,7 @@ export async function UserItems({
       <td className="md:px-4 md:py-3 md:text-right">
         <Link
           href={`/admin/users/${user.id}`}
-          className="font-semibold text-primary underline-offset-4 hover:underline"
+          className="tap-area font-semibold text-primary underline-offset-4 hover:underline"
         >
           {t("view")}
         </Link>

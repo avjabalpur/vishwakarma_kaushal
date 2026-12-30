@@ -13,7 +13,7 @@ import type { ProviderFilters } from "../types/admin";
 type Option = { id: string; name: string };
 
 const fieldClass =
-  "border-border bg-surface h-11 rounded-(--radius-control) border px-3 text-sm focus-visible:outline-2 focus-visible:outline-ring";
+  "border-border bg-surface h-11 rounded-(--radius-control) border px-3 text-sm pointer-coarse:text-base focus-visible:outline-2 focus-visible:outline-ring";
 
 /** Filters live in the URL, so a filtered list can be shared and survives a refresh. */
 export function ProvidersFilter({
@@ -85,7 +85,12 @@ export function ProvidersFilter({
         setFollowUp,
         FOLLOW_UPS.map((f) => ({ id: f, name: t(`followUps.${f}`) })),
       )}
-      <SortSelect value={sort} onChange={setSort} options={sortOptions} className="h-11 min-w-0 text-sm" />
+      <SortSelect
+        value={sort}
+        onChange={setSort}
+        options={sortOptions}
+        className="h-11 min-w-0 text-sm pointer-coarse:text-base"
+      />
       <Button type="submit">
         <Search className="size-4" aria-hidden="true" />
         {t("apply")}

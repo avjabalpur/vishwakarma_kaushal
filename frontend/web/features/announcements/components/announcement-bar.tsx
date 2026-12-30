@@ -60,10 +60,11 @@ export function AnnouncementBar({
         <p className="min-w-0 flex-1 text-sm">
           <span className="font-semibold">{title}</span>
           {body && <span className="ms-1.5">{body}</span>}
+          {announcement.linkPath && " "}
           {announcement.linkPath && (
             <Link
               href={announcement.linkPath}
-              className="ms-2 inline-flex items-center gap-1 font-semibold whitespace-nowrap underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="tap-area inline-flex items-center gap-1 font-semibold whitespace-nowrap underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               {linkLabel}
               <ArrowRight className="size-4" aria-hidden="true" />
